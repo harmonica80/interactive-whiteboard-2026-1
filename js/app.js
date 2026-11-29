@@ -7577,17 +7577,10 @@ class App {
       if (el) el.innerHTML = html;
     });
 
-    // 確保管理後台總覽頂部操作列維持單行並列、說明文字強制換行且展開/折疊按鈕不掉行
+    // 確保管理後台總覽頂部操作列維持單行並列；說明文字維持單行（窄螢幕自動換行），展開/折疊按鈕靠右
     const topRow = document.querySelector('#adminDashboardView .admin-dashboard-top-row');
     if (topRow) {
       topRow.style.flexWrap = 'nowrap';
-      const pEl = topRow.querySelector('p');
-      if (pEl && !pEl.innerHTML.includes('<br>')) {
-        pEl.innerHTML = '請點選功能卡片進入該功能的獨立全頁操作模式。<br>點擊各類別標題可自由展開或折疊。';
-        pEl.style.fontSize = '14px';
-        pEl.style.lineHeight = '1.45';
-        pEl.style.whiteSpace = 'nowrap';
-      }
       // 若為舊版 HTML 結構（3 個直屬子區塊），自動將展開/折疊按鈕移至說明文字右側並列
       const dashSlot = document.getElementById('firebaseQuotaBannerDashboard');
       if (dashSlot && topRow.children.length === 3 && topRow.children[1] === dashSlot) {
