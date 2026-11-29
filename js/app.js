@@ -7577,6 +7577,30 @@ class App {
       if (el) el.innerHTML = html;
     });
 
+    // 後台總覽的額度說明為彈出式面板：點擊面板外或按 Esc 即收合（僅綁定一次）
+    if (!this._quotaPopoverCloseBound) {
+      this._quotaPopoverCloseBound = true;
+      const closeQuotaPopover = () => {
+        if (window.boardStorage.local.getItem('admin_firebase_quota_collapsed') === 'false') {
+          try { window.boardStorage.local.setItem('admin_firebase_quota_collapsed', 'true'); } catch (err) {}
+          this.renderFirebaseQuotaBanners();
+        }
+      };
+      document.addEventListener('click', (event) => {
+        const slot = document.getElementById('firebaseQuotaBannerDashboard');
+        const body = slot && slot.querySelector('.firebase-quota-body');
+        if (!body || body.style.display === 'none' || !slot.offsetParent) return;
+        if (slot.contains(event.target)) return;
+        closeQuotaPopover();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const slot = document.getElementById('firebaseQuotaBannerDashboard');
+        const body = slot && slot.querySelector('.firebase-quota-body');
+        if (body && body.style.display !== 'none' && slot.offsetParent) closeQuotaPopover();
+      });
+    }
+
     // 確保管理後台總覽頂部操作列維持單行並列；說明文字維持單行（窄螢幕自動換行），展開/折疊按鈕靠右
     const topRow = document.querySelector('#adminDashboardView .admin-dashboard-top-row');
     if (topRow) {

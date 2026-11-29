@@ -6300,6 +6300,25 @@ body {
   flex: 0 1 390px;
   max-width: 390px;
   min-width: 280px;
+  position: relative;
+}
+
+/* 後台總覽：額度說明以彈出式面板呈現，展開時不推擠下方功能分類 */
+.firebase-quota-banner-dashboard-slot .firebase-quota-body {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 1500;
+  margin-top: 0 !important;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--shadow-hover);
+  box-sizing: border-box;
 }
 
 @media (max-width: 820px) {
