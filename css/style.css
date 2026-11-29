@@ -6270,7 +6270,7 @@ body {
 .admin-dashboard-top-row {
   display: flex !important;
   justify-content: space-between !important;
-  align-items: center !important;
+  align-items: flex-start !important; /* 額度說明展開時，左側標題維持靠上對齊 */
   flex-wrap: nowrap !important;
   gap: 10px !important;
   margin-bottom: 10px !important;
