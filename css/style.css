@@ -6293,6 +6293,7 @@ body {
   flex-shrink: 0;
   align-self: flex-end;
   margin-bottom: 2px;
+  margin-left: auto; /* 靠右對齊，讓左側說明文字可完整單行顯示 */
 }
 
 .firebase-quota-banner-dashboard-slot {
