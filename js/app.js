@@ -12953,7 +12953,7 @@ class App {
         }
         if (draft.pending || draft.saving) throw new Error('簡報暫存尚未完成，請稍後再匯出');
       }
-      const [questionsSnap, imagesSnap, videosSnap, sharesSnap, quizSnap, whiteboardSnap, canvasesSnap, pagesSnap, settingsSnap, draftSnap, materialsSnap, materialDataSnap, archivesSnap, archiveDataSnap] = await Promise.all([
+      const [questionsSnap, imagesSnap, videosSnap, sharesSnap, quizSnap, whiteboardSnap, canvasesSnap, pagesSnap, settingsSnap, draftSnap, materialsSnap, materialDataSnap, archivesSnap, archiveDataSnap, imageBlobsSnap, videoBlobsSnap, attachmentsSnap] = await Promise.all([
         db.ref('questions').once('value'),
         db.ref('images').once('value'),
         db.ref('videos').once('value'),
@@ -12967,7 +12967,11 @@ class App {
         db.ref('presentation_materials').once('value'),
         db.ref('presentation_material_data').once('value'),
         db.ref('whiteboard_archives').once('value'),
-        db.ref('whiteboard_archive_data').once('value')
+        db.ref('whiteboard_archive_data').once('value'),
+        // 圖片／影片原圖本體與提問、分享附件獨立存放，需一併備份才能完整還原
+        db.ref('image_blobs').once('value'),
+        db.ref('video_blobs').once('value'),
+        db.ref('attachments').once('value')
       ]);
       
       const presentationMaterials=await BoardArchiveStore.normalizeExportPair(materialsSnap.val(),materialDataSnap.val(),'presentation');
@@ -12991,6 +12995,9 @@ class App {
         images: imagesSnap.val() || {},
         videos: videosSnap.val() || {},
         teacherShares: sharesSnap.val() || {},
+        imageBlobs: imageBlobsSnap.val() || {},
+        videoBlobs: videoBlobsSnap.val() || {},
+        attachments: attachmentsSnap.val() || {},
         whiteboard: whiteboardSnap.val() || {},
         whiteboardV2: { canvases: canvasesSnap.val() || null, pages: pagesSnap.val() || null, settings: settingsSnap.val() || null },
         courseMaterials: { version: 1, presentationDraft: draftSnap.val() || null, presentationMaterials, whiteboardArchives },
@@ -13103,6 +13110,16 @@ class App {
           }
         }
 
+        // 圖片／影片原圖本體與附件（舊版備份檔沒有這些欄位時，保留目前資料不覆寫）
+        const blobBackups = [['imageBlobs', 'image_blobs'], ['videoBlobs', 'video_blobs'], ['attachments', 'attachments']]
+          .filter(([key]) => Object.prototype.hasOwnProperty.call(importedData, key));
+        for (const [key] of blobBackups) {
+          const value = importedData[key];
+          const isMap = value && typeof value === 'object' && !Array.isArray(value);
+          if (value !== null && !isMap) throw new Error('圖片、影片原圖或附件備份格式不正確');
+          if (isMap && Object.keys(value).some(id => !id || /[.#$\[\]/\x00-\x1f\x7f]/.test(id))) throw new Error('圖片、影片原圖或附件備份包含不正確的項目代碼');
+        }
+
         // 解析備份檔案空間資訊與目前空間
         const fileClassCode = importedData.classCode ? String(importedData.classCode).trim().toUpperCase() : null;
         const fileClassName = importedData.className ? String(importedData.className).trim() : '';
@@ -13206,6 +13223,18 @@ class App {
             }
           };
           promises.push(writeSharesSequentially());
+
+          // 逐筆還原圖片／影片原圖本體與附件，避免大型檔案合併成單次寫入
+          const writeBlobsSequentially = async () => {
+            for (const [key, path] of blobBackups) {
+              await db.ref(path).remove();
+              const items = importedData[key] || {};
+              for (const id of Object.keys(items)) {
+                await db.ref(`${path}/${id}`).set(items[id]);
+              }
+            }
+          };
+          promises.push(writeBlobsSequentially());
           
           // Set subnodes of quiz explicitly (excluding presence to prevent connection issues)
           const quizNode = importedData.quiz || {};
