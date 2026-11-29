@@ -12451,15 +12451,27 @@ class App {
               const pendingUrl = this.pendingMusicUrl;
               this.pendingMusicUrl = null;
               if (pendingUrl) {
-                // 更新來源只準備影片，由 playAudio 統一負責開始播放。
-                const playing = this.currentAudioPlaying;
-                this.currentAudioPlaying = 'none';
-                this.updateMusicSource(pendingUrl);
-                this.currentAudioPlaying = playing;
+                // 只記錄待播放的影片，不呼叫 cueVideoById。
+                // 修正首次播放失敗：若在此 cue 影片，緊接著 playAudio 的 loadVideoById 會與 cue 競爭，
+                // cue 較晚完成時播放器會停在「已載入未播放」(CUED)，第一次倒數就沒有音樂。
+                const { videoId, startTime } = this.parseYoutubeUrl(pendingUrl);
+                this.currentMusicUrl = pendingUrl;
+                this.isHtml5Audio = false;
+                this.currentVideoId = videoId;
+                this.currentVideoStart = startTime;
               }
               if (this.isAdmin && this.currentAudioPlaying === 'canon') this.playAudio('canon');
             },
             onStateChange: (event) => {
+              // 保險機制：倒數進行中卻停在「已載入未播放」(CUED) 時自動補播。
+              // 例如老師先換曲目（updateMusicSource 會 cue 影片）後立刻啟動倒數。
+              if (event.data === YT.PlayerState.CUED && this.isAdmin && this.currentAudioPlaying === 'canon' && !this.isHtml5Audio && this.timerState?.isActive && !this.timerState.isPaused && !this.isTimerExpired(this.timerState)) {
+                if (this.playerCanon && typeof this.playerCanon.playVideo === 'function') {
+                  if (!this.timerMuted && typeof this.playerCanon.unMute === 'function') this.playerCanon.unMute();
+                  this.playerCanon.playVideo();
+                }
+                return;
+              }
               // Loop video: when ended, seek to start time and play
               if (event.data === YT.PlayerState.ENDED && this.isAdmin && this.currentAudioPlaying === 'canon' && !this.isHtml5Audio && this.timerState?.isActive && !this.timerState.isPaused && !this.isTimerExpired(this.timerState)) {
                 if (this.playerCanon && typeof this.playerCanon.seekTo === 'function') {
