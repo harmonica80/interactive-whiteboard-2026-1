@@ -2562,11 +2562,15 @@
                     <span>🔄</span> 班級資料重設
                   </h3>
                   <p style="font-size: 15px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 18px;">
-                    ⚠️ 注意：重設將清除目前班級的所有資料，請謹慎操作！
+                    ⚠️ 注意：重設將清除目前班級的所有課堂資料與學生記錄（提問、測驗、圖片、影片、白板、同步簡報、文字雲、遊戲、留言、出缺席、點數、分組等），請謹慎操作！其他班級與一次性課堂不受影響。
                   </p>
+                  <label for="resetIncludeLibrary" style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; font-size: 15px; color: var(--text-primary); line-height: 1.5; cursor: pointer;">
+                    <input type="checkbox" id="resetIncludeLibrary" style="width: 18px; height: 18px; margin-top: 2px; accent-color: var(--danger-color); cursor: pointer;">
+                    <span>同時清除題庫、教材庫與各項設定（選擇題題庫、文字雲題庫、影片測驗題組、簡報教材庫、白板封存、自訂頭像、系統設定）</span>
+                  </label>
                   <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                     <button class="presentation-tool-btn danger" onclick="confirmReset()" style="flex: 1; min-width: 130px; justify-content: center; padding: 12px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px; box-sizing: border-box; margin: 0;">
-                      🔄 清除所有資料 (提問、測驗、圖片及白板)
+                      🔄 重設班級資料
                     </button>
                   </div>
                 </div>
@@ -6707,7 +6711,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c13"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c67"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c68"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c13"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>

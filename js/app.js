@@ -30904,12 +30904,17 @@ function endQuiz() {
 
 // 重設功能
 function confirmReset() {
+  const libraryCheckbox = document.getElementById('resetIncludeLibrary');
+  const includeLibrary = !!(libraryCheckbox && libraryCheckbox.checked);
+  const message = includeLibrary
+    ? '這將清除目前班級的所有課堂資料與學生記錄，並「一併清除」題庫、教材庫與各項設定，無法復原。其他班級與一次性課堂不受影響。'
+    : '這將清除目前班級的所有課堂資料與學生記錄（提問、測驗、圖片、影片、白板、同步簡報、文字雲、遊戲、留言、出缺席、點數、分組等）。題庫、教材庫與各項設定會保留。其他班級與一次性課堂不受影響。';
   window.app.showConfirmModal(
     '🔄',
     '確定要重設嗎？',
-    '這將清除所有提問、測驗、圖片及互動白板內容。',
+    message,
     () => {
-      resetAll();
+      resetAll({ includeLibrary });
     }
   );
 }
@@ -30922,7 +30927,9 @@ function closeNotifyModal() {
   document.getElementById('notifyModal').classList.remove('active');
 }
 
-function resetAll() {
+function resetAll(options = {}) {
+  const includeLibrary = !!options.includeLibrary;
+
   // 清除選擇題測驗畫面與結果
   if (window.quiz && typeof window.quiz.clearQuizResults === 'function') {
     window.quiz.clearQuizResults();
@@ -30932,38 +30939,96 @@ function resetAll() {
     ? window.ClassRoomManager.isOneOffClass()
     : !window.currentClassCode;
 
-  const classKey = window.currentClassCode ? `class_${window.currentClassCode}` : 'one_off_root';
+  const classCode = window.currentClassCode;
+  const classKey = classCode ? `class_${classCode}` : 'one_off_root';
 
-  const promises = [
-    db.ref('questions').remove(),
-    db.ref('attachments').remove(),
-    db.ref('quiz/questionFolders').remove(),
-    db.ref('quiz/current').remove(),
-    db.ref('quiz/answers').remove(),
-    db.ref('images').remove(),
-    db.ref('quiz/imageFolders').remove(),
-    db.ref('videos').remove(),
-    db.ref('quiz/videoFolders').remove(),
-    db.ref('quiz/broadcastVideo').remove(),
-    db.ref('teacherShares').remove(),
-    db.ref('quiz/teacherShareFolders').remove(),
-    db.ref('quiz/luckyWheel').remove(),
-    db.ref('quiz/videoQuizSession').remove(),
-    db.ref('quiz/videoQuizSettings').remove(),
-    db.ref('quiz/videoQuizAnswers').remove(),
-    db.ref('quiz/videoQuizRuns').remove(),
-    db.ref('quiz/videoQuizLastRound').remove(),
-    db.ref('quiz/students').remove(),
-    db.ref('student_roster').remove(),
-    db.ref('quiz/profileSettings/rosterEnabled').remove(),
-    db.ref('student_real_names').remove(),
-    db.ref('student_reaction_counts').remove(),
-    db.ref('quiz/presence').remove(), // 徹底清除線上連線與快取記錄，避免舊名稱殘留
-    db.ref('whiteboard').remove(),
-    db.ref('whiteboard_v2').remove(),
-    db.ref('system/quotaStats/classStorageMap').child(classKey).set(0),
-    db.ref('quiz/resetTimestamp').set(Date.now()) // 廣播重設事件至所有線上學生端
+  // 所有路徑皆經由 db.ref 透明分流：專屬班級自動導向 classes/{班級代碼}/...，
+  // 一次性課堂則為根目錄路徑，因此只會清除「目前所在班級」的資料，不影響其他班級。
+  const classDataPaths = [
+    // 提問、附件與分享
+    'questions',
+    'attachments',
+    'quiz/questionFolders',
+    'images',
+    'image_blobs', // 圖片原圖本體（清單刪除後若保留會持續佔用空間）
+    'quiz/imageFolders',
+    'videos',
+    'video_blobs', // 影片本體
+    'quiz/videoFolders',
+    'quiz/broadcastVideo',
+    'teacherShares',
+    'quiz/teacherShareFolders',
+    'comments',
+    // 選擇題測驗與歷史結果
+    'quiz/current',
+    'quiz/answers',
+    'quiz/history',
+    // 影片測驗進行資料
+    'quiz/videoQuizSession',
+    'quiz/videoQuizSettings',
+    'quiz/videoQuizAnswers',
+    'quiz/videoQuizRuns',
+    'quiz/videoQuizLastRound',
+    'videoQuiz',
+    // 遊戲與課堂活動
+    'quiz/luckyWheel',
+    'quiz/focusGame',
+    'quiz/buzzGame',
+    'quiz/dilemmaVotes',
+    'quiz/timer',
+    'quiz/whispers',
+    'quiz/liveReactions',
+    'classroom',
+    // 文字雲（題庫 quiz/wordCloud/questionBank 依勾選決定）
+    'quiz/wordCloud/active',
+    'quiz/wordCloud/submissions',
+    'quiz/wordCloud/history',
+    'quiz/wordCloud/hiddenWords',
+    'quiz/wordCloud/focusWords',
+    'wordCloud',
+    // 同步簡報（權限設定 presentation/settings 依勾選決定）
+    'presentation/slides',
+    'presentation/live',
+    'presentation/annotations',
+    'presentation/laser',
+    'presentation/submissions',
+    'presentation_draft',
+    // 互動白板
+    'whiteboard',
+    'whiteboard_v2',
+    // 學生名冊、出缺席、點數與分組
+    'quiz/students',
+    'student_roster',
+    'quiz/profileSettings/rosterEnabled',
+    'student_real_names',
+    'student_reaction_counts',
+    'quiz/presence', // 徹底清除線上連線與快取記錄，避免舊名稱殘留
+    'attendance',
+    'points',
+    classCode ? `classes/${classCode}/activeGroups` : 'groups/activeGroups',
+    classCode ? `classes/${classCode}/groupSets` : 'groups/groupSets'
   ];
+
+  // 老師自建的題庫、教材庫與各項設定：僅在勾選時一併清除
+  const libraryPaths = [
+    'quiz/questionBank',
+    'quiz/wordCloud/questionBank',
+    'quiz/videoQuizzes',
+    'quiz/videoQuizCustomSets',
+    'presentation_materials',
+    'presentation_material_data',
+    'whiteboard_archives',
+    'whiteboard_archive_data',
+    'quiz/customAvatars',
+    'quiz/profileSettings',
+    'presentation/settings',
+    'settings'
+  ];
+
+  const removePaths = includeLibrary ? classDataPaths.concat(libraryPaths) : classDataPaths;
+  const tasks = removePaths.map(path => ({ path, promise: db.ref(path).remove() }));
+  tasks.push({ path: 'system/quotaStats/classStorageMap', promise: db.ref('system/quotaStats/classStorageMap').child(classKey).set(0) });
+  tasks.push({ path: 'quiz/resetTimestamp', promise: db.ref('quiz/resetTimestamp').set(Date.now()) }); // 廣播重設事件至所有線上學生端
 
   if (isOneOff) {
     // 一次性課堂清除資料時，一併清除本機學生名稱記錄
@@ -30977,15 +31042,35 @@ function resetAll() {
     window.app.onlinePresence = {};
   }
 
-  Promise.all(promises).then(() => {
-    if (window.app) window.app.showNotification('成功', '所有資料與學生登入名稱已成功清除重設！');
+  // 個別路徑失敗不中斷整體重設；資料庫規則不允許寫入的路徑（PERMISSION_DENIED）
+  // 代表該處本來就無法存放資料，視為已略過，不算失敗。
+  Promise.allSettled(tasks.map(t => t.promise)).then(results => {
+    const failed = [];
+    results.forEach((r, i) => {
+      if (r.status !== 'rejected') return;
+      const msg = String((r.reason && (r.reason.code || r.reason.message)) || r.reason || '');
+      if (/permission[_ ]denied/i.test(msg)) {
+        console.warn('Reset skipped (permission denied):', tasks[i].path);
+        return;
+      }
+      console.error('Reset failed:', tasks[i].path, r.reason);
+      failed.push(tasks[i].path);
+    });
+
+    if (failed.length) {
+      const text = `部分資料未能清除（${failed.join('、')}），請確認網路連線後再試一次。`;
+      if (window.app) window.app.showNotification('錯誤', text);
+      else alert(text);
+      return;
+    }
+
+    const doneText = includeLibrary
+      ? '班級所有資料、題庫、教材庫與設定已清除重設！'
+      : '班級課堂資料與學生記錄已清除重設，題庫、教材庫與設定已保留！';
+    if (window.app) window.app.showNotification('成功', doneText);
     setTimeout(() => {
       location.reload();
     }, 500);
-  }).catch(err => {
-    console.error("Reset failed:", err);
-    if (window.app) window.app.showNotification('錯誤', '重設失敗: ' + err.message);
-    else alert('重設失敗: ' + err.message);
   });
 }
 
