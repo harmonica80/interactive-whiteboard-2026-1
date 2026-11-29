@@ -60,7 +60,45 @@
     }
     return normalized;
   }
+  // 舊版（2026-11-07 前）教材與白板歷程把完整內容直接存在清單項目內，沒有 format 欄位。
+  // 取出內嵌內容；格式不完整時回傳 null。
+  function legacyContent(item, kind) {
+    const map = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (!map(item)) return null;
+    if (kind === 'presentation') {
+      let slides = item.slides;
+      if (slides === null || typeof slides !== 'object') return null;
+      if (!Array.isArray(slides)) {
+        const keys = Object.keys(slides);
+        if (keys.some(key => !/^\d+$/.test(key))) return null;
+        slides = keys.sort((a, b) => Number(a) - Number(b)).map(key => slides[key]);
+      }
+      if (slides.some(slide => !map(slide))) return null;
+      return { slides, annotations: map(item.annotations) ? item.annotations : {} };
+    }
+    if (!map(item.canvases) || !map(item.pages)) return null;
+    return { canvases: item.canvases, pages: item.pages };
+  }
+  // 清單項目去除內嵌內容後的摘要資料
+  function legacyMetadata(item, kind) {
+    const metadata = { ...item };
+    if (kind === 'presentation') { delete metadata.slides; delete metadata.annotations; delete metadata.submissions; }
+    else { delete metadata.canvases; delete metadata.pages; }
+    return metadata;
+  }
   window.BoardArchiveStore = {
+    legacyContent, legacyMetadata,
+    // 依清單項目格式載入內容：新格式下載壓縮內容；舊版內嵌格式直接使用清單內容，
+    // 並在背景無損轉存為新格式（轉存成功後呼叫 onMigrated(新摘要)）。
+    async loadItem(root, listPath, dataPath, id, item, kind, onMigrated) {
+      if (item && item.format === 'zip-json-v1') return this.load(root, dataPath, id);
+      const content = legacyContent(item, kind);
+      if (!content) throw new Error(kind === 'presentation' ? '此教材缺少完整內容，無法載入' : '此歷程缺少完整內容，無法載入');
+      this.save(root, listPath, dataPath, id, legacyMetadata(item, kind), content)
+        .then(summary => { if (typeof onMigrated === 'function') onMigrated(summary); })
+        .catch(error => console.warn('舊版歷程轉存新格式失敗（不影響本次載入）:', error));
+      return content;
+    },
     async save(root, listPath, dataPath, id, metadata, content) {
       const packed = await pack(content);
       const summary = { ...metadata, format: 'zip-json-v1', contentBytes: packed.length };

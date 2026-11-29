@@ -924,12 +924,21 @@ window.ClassRoomManager = {
 
     let archivePayload = null;
     if (moduleType === 'whiteboardArchive' || moduleType === 'presentationMaterial') {
-      if (itemData.format !== 'zip-json-v1') throw new Error('此歷程不是目前支援的新格式');
-      const dataPath = moduleType === 'whiteboardArchive' ? 'whiteboard_archive_data' : 'presentation_material_data';
-      const payloadSnap = await rawRef(srcPath(`${dataPath}/${itemId}`)).once('value');
-      archivePayload = payloadSnap.val();
-      if (typeof archivePayload !== 'string' || !archivePayload) throw new Error('來源歷程內容不存在，無法複製');
-      const decoded = await BoardArchiveStore.unpack(archivePayload);
+      const archiveKind = moduleType === 'whiteboardArchive' ? 'whiteboard' : 'presentation';
+      let decoded;
+      if (itemData.format === 'zip-json-v1') {
+        const dataPath = moduleType === 'whiteboardArchive' ? 'whiteboard_archive_data' : 'presentation_material_data';
+        const payloadSnap = await rawRef(srcPath(`${dataPath}/${itemId}`)).once('value');
+        archivePayload = payloadSnap.val();
+        if (typeof archivePayload !== 'string' || !archivePayload) throw new Error('來源歷程內容不存在，無法複製');
+        decoded = await BoardArchiveStore.unpack(archivePayload);
+      } else {
+        // 2026-11-07 前的舊版內嵌格式：取出內嵌內容壓縮後，以新格式複製到目標班級（不變更來源資料）
+        decoded = BoardArchiveStore.legacyContent(itemData, archiveKind);
+        if (!decoded) throw new Error('來源歷程內容不完整，無法複製');
+        archivePayload = await BoardArchiveStore.pack(decoded);
+        itemData = { ...BoardArchiveStore.legacyMetadata(itemData, archiveKind), format: 'zip-json-v1' };
+      }
       if (!decoded || (moduleType === 'whiteboardArchive' ? (!decoded.canvases || !decoded.pages) : !Array.isArray(decoded.slides))) throw new Error('來源歷程內容不完整，無法複製');
       if (moduleType === 'presentationMaterial') { delete decoded.submissions; archivePayload = await BoardArchiveStore.pack(decoded); }
     }

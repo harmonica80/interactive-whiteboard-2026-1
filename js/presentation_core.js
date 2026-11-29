@@ -3461,8 +3461,9 @@
 
       try {
         // 1. 僅在載入時下載壓縮教材並檢查內容
-        if (material.format !== 'zip-json-v1') throw new Error('此教材不是目前支援的新格式');
-        const content = await BoardArchiveStore.load(db.ref(), 'presentation_material_data', materialId);
+        // 支援 2026-11-07 前的舊版內嵌教材，並於背景自動轉存為新格式
+        const content = await BoardArchiveStore.loadItem(db.ref(), 'presentation_materials', 'presentation_material_data', materialId, material, 'presentation',
+          summary => { if (this.materialsBank) this.materialsBank[materialId] = summary; });
         if (!content || !Array.isArray(content.slides)) throw new Error('教材內容不完整');
         this.slides = JSON.parse(JSON.stringify(content.slides));
         this.annotations = JSON.parse(JSON.stringify(content.annotations || {}));
@@ -3506,8 +3507,8 @@
       if (!material) return;
       let content;
       try {
-        if (material.format !== 'zip-json-v1') throw new Error('此教材不是目前支援的新格式');
-        content = await BoardArchiveStore.load(db.ref(), 'presentation_material_data', materialId);
+        content = await BoardArchiveStore.loadItem(db.ref(), 'presentation_materials', 'presentation_material_data', materialId, material, 'presentation',
+          summary => { if (this.materialsBank) this.materialsBank[materialId] = summary; });
         if (!content || !Array.isArray(content.slides)) throw new Error('教材內容不完整');
       } catch (error) { this.notify('下載失敗', error.message); return; }
       const backupData = {

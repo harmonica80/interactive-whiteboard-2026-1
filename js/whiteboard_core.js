@@ -4242,8 +4242,9 @@
     flashToast('正在載入白板歷程檔案...');
 
     try {
-      if (archive.format !== 'zip-json-v1') throw new Error('此歷程不是目前支援的新格式');
-      const content = await BoardArchiveStore.load(db.ref(), 'whiteboard_archive_data', archiveId);
+      // 支援 2026-11-07 前的舊版內嵌歷程，並於背景自動轉存為新格式
+      const content = await BoardArchiveStore.loadItem(db.ref(), 'whiteboard_archives', 'whiteboard_archive_data', archiveId, archive, 'whiteboard',
+        summary => { archiveBank[archiveId] = summary; });
       if (!content || !content.canvases || !content.pages || !Object.keys(content.canvases).length) throw new Error('歷程內容不完整，未載入白板');
       const canvasesData = content.canvases;
       const pagesData = content.pages;
@@ -4282,8 +4283,8 @@
     if (!archive) return;
     let content;
     try {
-      if (archive.format !== 'zip-json-v1') throw new Error('此歷程不是目前支援的新格式');
-      content = await BoardArchiveStore.load(db.ref(), 'whiteboard_archive_data', archiveId);
+      content = await BoardArchiveStore.loadItem(db.ref(), 'whiteboard_archives', 'whiteboard_archive_data', archiveId, archive, 'whiteboard',
+        summary => { archiveBank[archiveId] = summary; });
       if (!content || !content.canvases || !content.pages) throw new Error('歷程內容不完整');
     } catch (error) { flashToast('❌ 下載失敗：' + error.message); return; }
     const backupData = {
