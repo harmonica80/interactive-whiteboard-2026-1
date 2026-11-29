@@ -5264,6 +5264,9 @@ class App {
       if (vid.type === 'youtube' && vid.youtubeId) {
         return `https://img.youtube.com/vi/${vid.youtubeId}/0.jpg`;
       }
+      if (vid.type === 'ganjing' && !vid.thumbnail) {
+        return GANJING_THUMBNAIL;
+      }
       if (vid.thumbnail) {
         return vid.thumbnail;
       }
@@ -5976,6 +5979,9 @@ class App {
       if (vid.type === 'youtube') {
         downloadBtn.textContent = '⬇ 觀看 YouTube 影片';
         downloadBtn.removeAttribute('download');
+      } else if (vid.type === 'ganjing') {
+        downloadBtn.textContent = '⬇ 前往乾淨世界觀看';
+        downloadBtn.removeAttribute('download');
       } else {
         downloadBtn.textContent = '⬇ 下載影片';
         downloadBtn.setAttribute('download', vid.filename || 'video');
@@ -5987,6 +5993,10 @@ class App {
 
     if (vid.type === 'youtube' && vid.youtubeId) {
       playerContainer.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid.youtubeId}?autoplay=1&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen style="width: 100%; height: 100%; border: none;"></iframe>`;
+    } else if (vid.type === 'ganjing' && (vid.ganjingId || parseGanjingVideoId(vid.url))) {
+      // 不自動播放：由使用者在播放器內點擊播放，才能直接以有聲方式播放
+      const gjwId = vid.ganjingId || parseGanjingVideoId(vid.url);
+      playerContainer.innerHTML = `<iframe src="${ganjingEmbedUrl(gjwId)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="width: 100%; height: 100%; border: none;"></iframe>`;
     } else if (vid.type === 'drive') {
       const driveMatch = vid.url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || vid.url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       const embedUrl = driveMatch ? `https://drive.google.com/file/d/${driveMatch[1]}/preview` : vid.url;
@@ -6091,6 +6101,11 @@ class App {
 
     if (broadcastObj.type === 'youtube' && broadcastObj.youtubeId) {
       container.innerHTML = `<iframe id="broadcastIframe" src="https://www.youtube.com/embed/${broadcastObj.youtubeId}?autoplay=1&mute=1&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen style="width:100%; height:100%;"></iframe>`;
+    } else if (broadcastObj.type === 'ganjing' && (broadcastObj.ganjingId || parseGanjingVideoId(broadcastObj.url))) {
+      // 乾淨世界播放器會靜音自動播放，且無法由程式解除靜音：隱藏解除靜音按鈕，由使用者點播放器內的「TAP TO UNMUTE」
+      const gjwId = broadcastObj.ganjingId || parseGanjingVideoId(broadcastObj.url);
+      if (unmuteBtn) unmuteBtn.style.display = 'none';
+      container.innerHTML = `<iframe id="broadcastIframe" src="${ganjingEmbedUrl(gjwId, { autoplay: true })}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="width:100%; height:100%;"></iframe>`;
     } else if (broadcastObj.type === 'drive') {
       const driveMatch = broadcastObj.url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || broadcastObj.url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       const embedUrl = driveMatch ? `https://drive.google.com/file/d/${driveMatch[1]}/preview` : broadcastObj.url;
@@ -6140,6 +6155,7 @@ class App {
       type: vid.type,
       filename: vid.filename,
       youtubeId: vid.youtubeId || null,
+      ganjingId: vid.ganjingId || null,
       timestamp: Date.now()
     }).then(() => {
       this.showNotification('成功', '已對全班廣播播放該影片！');
@@ -9538,6 +9554,7 @@ class App {
     this.lastVideoUploadTime = now;
 
     let ytId = null;
+    let ganjingId = null;
     let type = '';
     
     const ytReg1 = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/;
@@ -9545,6 +9562,8 @@ class App {
     if (match1) {
       ytId = match1[1];
       type = 'youtube';
+    } else if ((ganjingId = parseGanjingVideoId(url))) {
+      type = 'ganjing';
     } else if (url.includes('drive.google.com')) {
       type = 'drive';
     } else {
@@ -9559,6 +9578,8 @@ class App {
     let filename = '分享影片';
     if (type === 'youtube') {
       filename = `YouTube 影片 (${ytId})`;
+    } else if (type === 'ganjing') {
+      filename = '乾淨世界影片';
     } else if (type === 'drive') {
       filename = 'Google Drive 共享影片';
     } else {
@@ -9578,6 +9599,7 @@ class App {
         timestamp: Date.now(),
         type: type,
         youtubeId: ytId || null,
+        ganjingId: ganjingId || null,
         thumbnail: thumb || null
       }).then(() => {
         input.value = '';
@@ -11256,6 +11278,9 @@ class App {
     const getThumbnailUrl = (vid) => {
       if (vid.type === 'youtube' && vid.youtubeId) {
         return `https://img.youtube.com/vi/${vid.youtubeId}/0.jpg`;
+      }
+      if (vid.type === 'ganjing' && !vid.thumbnail) {
+        return GANJING_THUMBNAIL;
       }
       if (vid.thumbnail) {
         return vid.thumbnail;
@@ -12977,6 +13002,30 @@ class App {
       const presentationMaterials=await BoardArchiveStore.normalizeExportPair(materialsSnap.val(),materialDataSnap.val(),'presentation');
       const whiteboardArchives=await BoardArchiveStore.normalizeExportPair(archivesSnap.val(),archiveDataSnap.val(),'whiteboard');
       const quizData = quizSnap.val() || {};
+      // 班級經營資料：留言、學生名冊、出缺席、點數、分組、影片測驗題組、自訂頭像與各項設定
+      const groupBase = window.currentClassCode ? `classes/${window.currentClassCode}` : 'groups';
+      const classDataSources = {
+        comments: 'comments',
+        quizStudents: 'quiz/students',
+        studentRoster: 'student_roster',
+        studentRealNames: 'student_real_names',
+        studentReactionCounts: 'student_reaction_counts',
+        profileSettings: 'quiz/profileSettings',
+        attendance: 'attendance',
+        points: 'points',
+        activeGroups: `${groupBase}/activeGroups`,
+        groupSets: `${groupBase}/groupSets`,
+        videoQuizzes: 'quiz/videoQuizzes',
+        videoQuizCustomSets: 'quiz/videoQuizCustomSets',
+        videoQuizSettings: 'quiz/videoQuizSettings',
+        customAvatars: 'quiz/customAvatars',
+        settings: 'settings',
+        presentationSettings: 'presentation/settings'
+      };
+      const classDataEntries = Object.entries(classDataSources);
+      const classDataSnaps = await Promise.all(classDataEntries.map(([, path]) => db.ref(path).once('value')));
+      const classData = { version: 1 };
+      classDataEntries.forEach(([key], i) => { classData[key] = classDataSnaps[i].val() ?? null; });
       const currentCode = (window.ClassRoomManager && typeof window.ClassRoomManager.getActiveClassCode === 'function')
         ? window.ClassRoomManager.getActiveClassCode()
         : (window.currentClassCode || '');
@@ -13001,6 +13050,7 @@ class App {
         whiteboard: whiteboardSnap.val() || {},
         whiteboardV2: { canvases: canvasesSnap.val() || null, pages: pagesSnap.val() || null, settings: settingsSnap.val() || null },
         courseMaterials: { version: 1, presentationDraft: draftSnap.val() || null, presentationMaterials, whiteboardArchives },
+        classData,
         quiz: {
           history: quizData.history || null,
           questionBank: quizData.questionBank || null,
@@ -13120,6 +13170,38 @@ class App {
           if (isMap && Object.keys(value).some(id => !id || /[.#$\[\]/\x00-\x1f\x7f]/.test(id))) throw new Error('圖片、影片原圖或附件備份包含不正確的項目代碼');
         }
 
+        // 班級經營資料（舊版備份檔沒有 classData 時保留目前資料不覆寫）
+        const classDataBackup = importedData.classData;
+        const classDataPaths = {
+          comments: 'comments',
+          quizStudents: 'quiz/students',
+          studentRoster: 'student_roster',
+          studentRealNames: 'student_real_names',
+          studentReactionCounts: 'student_reaction_counts',
+          profileSettings: 'quiz/profileSettings',
+          attendance: 'attendance',
+          points: 'points',
+          activeGroups: null, // 依目前空間決定路徑
+          groupSets: null,
+          videoQuizzes: 'quiz/videoQuizzes',
+          videoQuizCustomSets: 'quiz/videoQuizCustomSets',
+          videoQuizSettings: 'quiz/videoQuizSettings',
+          customAvatars: 'quiz/customAvatars',
+          settings: 'settings',
+          presentationSettings: 'presentation/settings'
+        };
+        if (classDataBackup !== undefined) {
+          const isMap = v => v && typeof v === 'object' && !Array.isArray(v);
+          if (!isMap(classDataBackup) || classDataBackup.version !== 1) throw new Error('班級經營資料備份格式不正確');
+          for (const key of Object.keys(classDataPaths)) {
+            if (!Object.prototype.hasOwnProperty.call(classDataBackup, key)) continue;
+            const value = classDataBackup[key];
+            if (value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).some(id => !id || /[.#$\[\]/\x00-\x1f\x7f]/.test(id))) {
+              throw new Error('班級經營資料包含不正確的項目代碼');
+            }
+          }
+        }
+
         // 解析備份檔案空間資訊與目前空間
         const fileClassCode = importedData.classCode ? String(importedData.classCode).trim().toUpperCase() : null;
         const fileClassName = importedData.className ? String(importedData.className).trim() : '';
@@ -13235,6 +13317,27 @@ class App {
             }
           };
           promises.push(writeBlobsSequentially());
+
+          // 逐項還原班級經營資料：物件逐筆寫入，避免大型資料（如自訂頭像）合併成單次寫入
+          if (classDataBackup !== undefined) {
+            const groupBase = window.currentClassCode ? `classes/${window.currentClassCode}` : 'groups';
+            const writeClassDataSequentially = async () => {
+              for (const [key, fixedPath] of Object.entries(classDataPaths)) {
+                if (!Object.prototype.hasOwnProperty.call(classDataBackup, key)) continue;
+                const path = fixedPath || `${groupBase}/${key}`;
+                const value = classDataBackup[key];
+                const ref = db.ref(path);
+                await ref.remove();
+                if (value === null || value === undefined) continue;
+                if (typeof value === 'object' && !Array.isArray(value)) {
+                  for (const [id, item] of Object.entries(value)) await ref.child(id).set(item);
+                } else {
+                  await ref.set(value);
+                }
+              }
+            };
+            promises.push(writeClassDataSequentially());
+          }
           
           // Set subnodes of quiz explicitly (excluding presence to prevent connection issues)
           const quizNode = importedData.quiz || {};
@@ -13315,7 +13418,7 @@ class App {
             </div>
             <div style="color: var(--text-primary); font-size: 13px; line-height: 1.6; margin-bottom: 8px;">
               確定要將此份歷史記錄匯入至 <strong>${currentDesc}</strong> 嗎？<br>
-              <span style="color: #ff3b30; font-weight: bold;">⚠️ 備份包含的提問、測驗、圖片、白板、簡報暫存及雲端教材歷程將覆蓋目前班級資料。</span>
+              <span style="color: #ff3b30; font-weight: bold;">⚠️ 備份包含的提問、測驗、圖片、影片、附件、白板、簡報暫存、雲端教材歷程，以及留言、學生名冊、出缺席、點數、分組、影片測驗題組、自訂頭像與各項設定將覆蓋目前班級資料。</span>
             </div>
           `;
           this.showConfirmModal(
@@ -31395,6 +31498,23 @@ function adminCancelEditVideo(id) {
 }
 window.app && (window.app.adminCancelEditVideo = adminCancelEditVideo);
 
+// ===== 乾淨世界（Gan Jing World）影片支援 =====
+// 網址格式：https://www.ganjingworld.com/video/{id}（亦支援 embed、shorts、live、語系前綴與 ganjing.com 鏡像網址）
+// 嵌入播放器僅支援網址參數（autoplay、t），無法像 YouTube 由程式控制暫停與音量，
+// 且瀏覽器自動播放時一律靜音，需在影片畫面上點「TAP TO UNMUTE」開啟聲音。
+function parseGanjingVideoId(url) {
+  const match = String(url || '').match(/(?:^|\/\/)(?:www\.)?ganjing(?:world)?\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(?:video|embed|shorts|live|s)\/([A-Za-z0-9]{10,40})/i);
+  return match ? match[1] : null;
+}
+function ganjingEmbedUrl(id, options = {}) {
+  const params = new URLSearchParams();
+  if (options.autoplay) params.set('autoplay', '1');
+  if (options.start) params.set('t', String(Math.max(0, Math.floor(options.start))));
+  const query = params.toString();
+  return `https://www.ganjingworld.com/embed/${encodeURIComponent(id)}${query ? '?' + query : ''}`;
+}
+const GANJING_THUMBNAIL = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><rect width='100%' height='100%' fill='%23f6efe0'/><circle cx='70' cy='58' r='26' fill='%23c8a24a'/><path d='M62,45 L84,58 L62,71 Z' fill='%23ffffff'/><text x='70' y='112' font-size='16' text-anchor='middle' fill='%237a5c1e' font-family='sans-serif' font-weight='bold'>乾淨世界</text></svg>`;
+
 function adminSaveVideo(id) {
   const urlInput  = document.getElementById('v-url-'  + id);
   const nameInput = document.getElementById('v-name-' + id);
@@ -31406,8 +31526,10 @@ function adminSaveVideo(id) {
   // 重新判斷是否為 YouTube 以更新 youtubeId
   const ytMatch = newUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
   const ytId = ytMatch ? ytMatch[1] : null;
-  const updates = { url: newUrl, filename: newName, youtubeId: ytId || null };
+  const gjwId = ytId ? null : parseGanjingVideoId(newUrl);
+  const updates = { url: newUrl, filename: newName, youtubeId: ytId || null, ganjingId: gjwId || null };
   if (ytId) updates.type = 'youtube';
+  else if (gjwId) updates.type = 'ganjing';
   db.ref('videos').child(id).update(updates)
     .then(() => {
       window.app.showNotification('成功', '影片資訊已更新！');

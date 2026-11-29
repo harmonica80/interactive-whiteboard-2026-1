@@ -4274,6 +4274,13 @@
         }
         return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0${timeParam}`;
       }
+
+      // 乾淨世界影片：轉為官方嵌入播放器（支援 t= 起始秒數；自動播放時為靜音，需點播放器內「TAP TO UNMUTE」）
+      const gjwMatch = url.match(/ganjing(?:world)?\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(?:video|embed|shorts|live|s)\/([A-Za-z0-9]{10,40})/i);
+      if (gjwMatch && gjwMatch[1]) {
+        const tMatch = url.match(/[?&]t=(\d+)/);
+        return `https://www.ganjingworld.com/embed/${gjwMatch[1]}${tMatch ? '?t=' + tMatch[1] : ''}`;
+      }
       return url;
     }
 

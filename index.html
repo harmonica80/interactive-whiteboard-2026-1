@@ -221,7 +221,7 @@
       <div class="panel-card" id="panel-videos">
         <div class="panel-body">
           <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-            <input type="text" id="videoLinkInput" class="question-input" placeholder="貼上 YouTube 或 Google Drive 影片網址..." style="flex: 1; margin: 0; min-height: 38px;">
+            <input type="text" id="videoLinkInput" class="question-input" placeholder="貼上 YouTube、乾淨世界或 Google Drive 影片網址..." style="flex: 1; margin: 0; min-height: 38px;">
             <button id="videoLinkBtn" onclick="window.app.submitVideoLink()" class="ask-btn" style="white-space: nowrap; padding: 0 16px;">分享連結</button>
           </div>
           
@@ -234,7 +234,7 @@
           <div id="videoPreview" class="image-preview" style="margin-bottom: 16px; margin-top: 12px;"></div>
           <div id="videosGroupedContainer" class="grouped-folders-container"></div>
           <div class="upload-note" style="margin-top: 16px; font-size: 14px; color: var(--text-muted); text-align: center; line-height: 1.5;">
-            💡 提示：影片大小上限為 10MB（支援 100MB 影片自動壓縮）。較大影片請上傳至 YouTube 或 Google Drive 後貼上連結分享。
+            💡 提示：影片大小上限為 10MB（支援 100MB 影片自動壓縮）。較大影片請上傳至 YouTube、乾淨世界或 Google Drive 後貼上連結分享。
           </div>
         </div>
       </div>
@@ -3594,9 +3594,9 @@
                         <div id="quizVideoDropdown" class="quiz-editor-dropdown-menu" style="min-width: 290px;">
                           <div style="padding: 8px 12px;" onclick="event.stopPropagation()">
                             <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 5px; font-weight: bold;">🎬 貼上影片或音樂網址：</div>
-                            <input type="text" id="quizEditorVideoUrlInput" placeholder="YouTube / Google Drive 影音 / MP3 / MP4..." style="width: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 14px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 6px; outline: none; background: var(--bg-input); color: var(--text-primary);">
+                            <input type="text" id="quizEditorVideoUrlInput" placeholder="YouTube / 乾淨世界 / Google Drive 影音 / MP3 / MP4..." style="width: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 14px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 6px; outline: none; background: var(--bg-input); color: var(--text-primary);">
                             <div style="background: rgba(102, 126, 234, 0.08); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; color: var(--text-secondary); line-height: 1.5;">
-                              💡 <strong>支援說明：</strong>支援 YouTube、Google 雲端硬碟（影片與音樂錄音檔皆可直接播放）及 MP4/MP3 直連網址。
+                              💡 <strong>支援說明：</strong>支援 YouTube、乾淨世界、Google 雲端硬碟（影片與音樂錄音檔皆可直接播放）及 MP4/MP3 直連網址。
                             </div>
                             <div style="display: flex; justify-content: flex-end; align-items: center;">
                               <button type="button" class="presentation-tool-btn active" onclick="window.quiz && window.quiz.insertVideoFromUrl()" style="padding: 0 14px; height: 34px; font-size: 14px; font-weight: bold; border-radius: 8px;">嵌入</button>
@@ -6710,8 +6710,8 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c2"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/quiz.js?v=c13"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c69"></script>
+  <script type="application/x-board-script" data-src="js/quiz.js?v=c14"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c70"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c13"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>
@@ -6722,7 +6722,7 @@ Python</pre>
   <script type="application/x-board-script" data-src="js/video_quiz.js?v=c11"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c11"></script>
+  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c12"></script>
   <script type="application/x-board-script" data-src="js/group_manager.js?v=c1"></script>
   
   <!-- 問題彈出視窗 -->

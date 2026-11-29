@@ -2056,6 +2056,10 @@ class Quiz {
     if (ytMatch && ytMatch[1]) {
       const ytId = ytMatch[1];
       embedHtml = `<p><iframe src="https://www.youtube.com/embed/${ytId}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="width: 100%; max-width: 500px; aspect-ratio: 16/9; border: none; border-radius: 8px; margin: 6px 0; display: block;"></iframe></p><p><br></p>`;
+    } else if (/ganjing(?:world)?\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(?:video|embed|shorts|live|s)\/[A-Za-z0-9]{10,40}/i.test(cleanUrl)) {
+      // 乾淨世界影片：轉為官方嵌入播放器網址
+      const gjwId = cleanUrl.match(/ganjing(?:world)?\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(?:video|embed|shorts|live|s)\/([A-Za-z0-9]{10,40})/i)[1];
+      embedHtml = `<p><iframe src="https://www.ganjingworld.com/embed/${gjwId}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="width: 100%; max-width: 500px; aspect-ratio: 16/9; border: none; border-radius: 8px; margin: 6px 0; display: block;"></iframe></p><p><br></p>`;
     } else if (cleanUrl.includes('drive.google.com')) {
       const driveEmbed = cleanUrl.replace(/\/view(\?.*)?$/, '/preview');
       embedHtml = `<p><iframe src="${driveEmbed}" allow="autoplay" allowfullscreen style="width: 100%; max-width: 500px; aspect-ratio: 16/9; border: none; border-radius: 8px; margin: 6px 0; display: block;"></iframe></p><p><br></p>`;
