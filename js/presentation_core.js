@@ -3620,10 +3620,20 @@
       this.renderQuestionsBuilderList();
       this.onDisplayModeChange(slide.displayMode || 'step');
 
-      // 分區收合：有外部連結才預設展開連結區；學生端互動區預設展開
+      // 分區收合（一次只展開一個）：預設展開學生端互動區
       const linksSection = document.getElementById('presSettingsLinksSection');
-      if (linksSection) linksSection.open = this.tempExternalLinks.length > 0;
       const interactionSection = document.getElementById('presSettingsInteractionSection');
+      [linksSection, interactionSection].forEach((section) => {
+        if (!section || section.dataset.accordionBound) return;
+        section.dataset.accordionBound = '1';
+        section.addEventListener('toggle', () => {
+          if (!section.open) return;
+          [linksSection, interactionSection].forEach((other) => {
+            if (other && other !== section) other.open = false;
+          });
+        });
+      });
+      if (linksSection) linksSection.open = false;
       if (interactionSection) interactionSection.open = true;
       this.updateSlideSettingsSectionMeta();
 
