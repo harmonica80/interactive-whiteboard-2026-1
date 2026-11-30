@@ -18,34 +18,37 @@
       <h4 class="board-step-heading"><span class="board-step-num">1</span>貼上 Realtime Database 網址</h4>
       <p class="board-step-desc">在 Firebase 主控台的 Realtime Database 頁面上方，複製以 <code>https://</code> 開頭、<code>firebasedatabase.app</code> 結尾的資料庫網址，貼到下方欄位。</p>
       <label>Realtime Database 網址<input required type="url" name="database" placeholder="https://…firebasedatabase.app"></label>
-      <div data-secure-settings hidden>
-      <details class="board-guide">
-        <summary>查看 Firebase 設定啟用匿名登入與網頁應用程式操作畫面</summary>
+      </section>
+      <section class="board-step-block" data-secure-step hidden>
+      <h4 class="board-step-heading"><span class="board-step-num">2</span>請在自己的專案啟用 Authentication 的匿名登入</h4>
+      <p class="board-step-desc">在建立好 Realtime Database 的同一個 Firebase 專案中，開啟 Authentication，並啟用「匿名」登入方式。</p>
+      <details class="board-guide" data-secure-guide>
+        <summary>查看設定啟用匿名登入的操作畫面</summary>
         <div class="board-guide-content">
-          <section data-guide-secure hidden>
-            <h3>啟用匿名登入</h3>
-            <p>在建立好 Realtime Database 的同一個 Firebase 專案中，開啟 Authentication。</p>
             <figure><figcaption>1. 在左側選單點選「安全性」，再選擇「Authentication」。</figcaption><img src="images/guide/board-setup-2.webp" alt="在安全性選單中選擇 Authentication" loading="lazy"></figure>
             <figure><figcaption>2. 第一次設定時，點選「開始使用」。若已設定過，請到「登入方式」頁籤。</figcaption><img src="images/guide/board-setup-3.webp" alt="Authentication 首次設定的開始使用按鈕" loading="lazy"></figure>
             <figure><figcaption>3. 在登入資訊提供者中選擇「匿名」。</figcaption><img src="images/guide/board-setup-4.webp" alt="在登入資訊提供者選擇匿名" loading="lazy"></figure>
             <figure><figcaption>4. 開啟「啟用」，再點選「儲存」。</figcaption><img src="images/guide/board-setup-5.webp" alt="啟用匿名登入並儲存" loading="lazy"></figure>
-            <h3>取得 Firebase Web App 設定</h3>
+        </div>
+      </details>
+      </section>
+      <section class="board-step-block" data-secure-step hidden>
+      <h4 class="board-step-heading"><span class="board-step-num">3</span>貼上 Firebase Web App 網頁應用程式設定</h4>
+      <label data-config>Firebase Web App 網頁應用程式設定
+        <textarea name="config" rows="6" required placeholder="貼上 Firebase 控制台的 firebaseConfig 物件"></textarea>
+      </label>
+      <details class="board-guide" data-secure-guide>
+        <summary>查看如何取得 Firebase Web App 設定</summary>
+        <div class="board-guide-content">
             <figure><figcaption>1. 點選左側「設定」，再進入「專案設定」的「一般」。</figcaption><img src="images/guide/board-setup-6.webp" alt="在設定選單中開啟專案設定一般頁面" loading="lazy"></figure>
             <figure><figcaption>2. 往下找到「您的應用程式」。若尚未新增網頁應用程式，點選網頁圖示 &lt;/&gt;；若已有，選擇現有的網頁應用程式。</figcaption><img src="images/guide/board-setup-7.webp" alt="在您的應用程式選擇新增網頁應用程式" loading="lazy"></figure>
             <figure><figcaption>3. 輸入方便辨識的應用程式名稱，點選「註冊應用程式」。</figcaption><img src="images/guide/board-setup-8.webp" alt="輸入應用程式名稱並註冊應用程式" loading="lazy"></figure>
-            <figure><figcaption>4. 複製完整的 <code>const firebaseConfig = { … };</code>，貼到下方「Firebase Web App 設定」。設定中若沒有 databaseURL，請另外在下方填入資料庫網址。</figcaption><img src="images/guide/board-setup-config-v2.webp" alt="複製 firebaseConfig 設定物件" loading="lazy"></figure>
-          </section>
-
+            <figure><figcaption>4. 複製完整的 <code>const firebaseConfig = { … };</code>，貼到上方欄位。設定中若沒有 databaseURL，系統會使用步驟 1 填入的資料庫網址。</figcaption><img src="images/guide/board-setup-config-v2.webp" alt="複製 firebaseConfig 設定物件" loading="lazy"></figure>
         </div>
       </details>
-      <label data-config>Firebase Web App 設定
-        <textarea name="config" rows="6" required placeholder="貼上 Firebase 控制台的 firebaseConfig 物件"></textarea>
-      </label>
-      <p data-help></p>
-      </div>
       </section>
       <section class="board-step-block">
-      <h4 class="board-step-heading"><span class="board-step-num">2</span>複製資料庫規則並在 Firebase 發布</h4>
+      <h4 class="board-step-heading"><span class="board-step-num" data-step-rules>2</span>複製資料庫規則並在 Firebase 發布</h4>
       <ol class="board-step-list">
         <li>按下方「複製資料庫規則」。</li>
         <li>回到 Firebase 主控台，開啟 Realtime Database 的「規則」頁籤。</li>
@@ -60,8 +63,8 @@
       <div class="board-rule-action"><button type="button" data-copy-rules class="presentation-tool-btn">📋 複製資料庫規則</button></div>
       </section>
       <section class="board-step-block">
-      <h4 class="board-step-heading"><span class="board-step-num">3</span>產生老師專屬的即時互動白板連結</h4>
-      <p class="board-step-desc">完成步驟 1、2 後按下按鈕，系統會產生你專屬的白板連結與 QR Code。請保存這個連結，之後上課都從這個連結進入。</p>
+      <h4 class="board-step-heading"><span class="board-step-num" data-step-generate>3</span>產生老師專屬的即時互動白板連結</h4>
+      <p class="board-step-desc">完成<span data-step-done>步驟 1、2</span> 後按下按鈕，系統會產生你專屬的白板連結與 QR Code。請保存這個連結，之後上課都從這個連結進入。</p>
       <div class="board-generate">
         <button type="submit" class="presentation-tool-btn">🚀 產生老師專屬的即時互動白板連結</button>
       </div>
@@ -143,16 +146,14 @@
   }
   function refresh() {
     const secure = mode.value === 'secure';
-    host.querySelector('[data-secure-settings]').hidden = !secure;
-    host.querySelector('[data-config]').hidden = !secure;
-    host.querySelector('[data-guide-secure]').hidden = !secure;
+    host.querySelectorAll('[data-secure-step]').forEach(el => { el.hidden = !secure; });
     host.querySelector('[data-guide-secure-rule]').hidden = !secure;
     config.required = secure;
     config.disabled = !secure;
-    if (!secure) host.querySelector('[data-secure-settings] details').open = false;
-    host.querySelector('[data-help]').textContent = secure
-      ? '請在自己的專案啟用 Authentication 的匿名登入並貼上網頁應用程式的公開設定。以下規則允許該專案的已登入者讀寫資料；任何取得專案設定的人都可能匿名登入，規則無法區分老師與學生。'
-      : '請自行設定資料庫規則。若開放公開讀寫，知道網址的人就可能讀取、修改或刪除資料。';
+    if (!secure) host.querySelectorAll('[data-secure-guide]').forEach(el => { el.open = false; });
+    host.querySelector('[data-step-rules]').textContent = secure ? '4' : '2';
+    host.querySelector('[data-step-generate]').textContent = secure ? '5' : '3';
+    host.querySelector('[data-step-done]').textContent = secure ? '步驟 1～4' : '步驟 1、2';
     const access = secure ? 'auth != null' : true;
     host.querySelector('[data-rules]').value = JSON.stringify({
       rules: { '$node': { '.read': access, '.write': access } }
