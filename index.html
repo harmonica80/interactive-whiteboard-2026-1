@@ -10,7 +10,7 @@
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
   <link rel="stylesheet" href="css/style.css?v=522">
-  <link rel="stylesheet" href="css/presentation.css?v=c4">
+  <link rel="stylesheet" href="css/presentation.css?v=c5">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -18,7 +18,7 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
   </script>
-  <link rel="stylesheet" href="css/board-setup.css?v=c14">
+  <link rel="stylesheet" href="css/board-setup.css?v=c15">
   <link rel="stylesheet" href="css/classroom-practice.css?v=c8">
   <link rel="stylesheet" href="css/dilemma-game.css?v=c11">
   <link rel="stylesheet" href="css/system-faq.css?v=c3">
@@ -115,7 +115,7 @@
       </div>
 
       <!-- ⚠️ 提醒訊息：若老師註冊後還未設定專屬密碼，在已登入管理後台時顯示即將失效提醒 -->
-      <div id="defaultPasswordWarningBanner" class="default-pwd-warning-banner" style="display: none; align-items: center; gap: 6px; background: rgba(255, 149, 0, 0.12); border: 1.5px solid rgba(255, 149, 0, 0.35); border-radius: 20px; padding: 3px 10px; font-size: 14px; color: #b45309; font-weight: 600; cursor: pointer; transition: all 0.2s ease; margin: 0 auto; box-shadow: 0 2px 6px rgba(0,0,0,0.03); white-space: nowrap; flex-shrink: 0;" onclick="window.app && window.app.openTeacherSecuritySettingsFromBanner()" title="點擊立即前往設定專屬密碼與安全自救">
+      <div id="defaultPasswordWarningBanner" class="default-pwd-warning-banner" style="display: none; align-items: center; gap: 6px; background: rgba(255, 149, 0, 0.12); border: 1.5px solid rgba(255, 149, 0, 0.35); border-radius: 20px; padding: 3px 10px; font-size: 14px; color: #b45309; font-weight: 600; cursor: pointer; transition: all 0.2s ease; margin: 0 auto; box-shadow: 0 2px 6px rgba(0,0,0,0.03); white-space: nowrap; flex-shrink: 0;" onclick="window.app && window.app.openTeacherSecuritySettingsFromBanner()" title="點擊立即前往設定專屬密碼與密碼提示">
         <span style="font-size: 14px; flex-shrink: 0;">⚠️</span>
         <span id="txtDefaultPasswordWarning">您尚未設定專屬密碼，若未在 <strong>--</strong> 前設定好，預設密碼將失效！</span>
         <button type="button" style="background: #f59e0b; color: white; border: none; padding: 2px 8px; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); white-space: nowrap; flex-shrink: 0; margin-left: 2px;">
@@ -1042,6 +1042,13 @@
         <button type="button" onclick="window.presentationManager.closeSlideSettingsModal()" style="border: none; background: none; font-size: 18px; cursor: pointer; color: var(--text-secondary);">✕</button>
       </div>
       <div class="presentation-modal-body" style="overflow-y: auto; max-height: calc(90vh - 120px);">
+        <!-- 分區一：外部連結（可展開／收合） -->
+        <details class="pres-settings-section" id="presSettingsLinksSection">
+          <summary class="pres-settings-summary">
+            <span class="pres-settings-summary-title">🔗 外部連結設定</span>
+            <span class="pres-settings-summary-meta" id="presSettingsLinksMeta"></span>
+          </summary>
+          <div class="pres-settings-section-body">
         <!-- 外部 URL (最多 3 個，可自訂名稱，刪除原冗餘文字) -->
         <div>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
@@ -1080,6 +1087,16 @@
           </select>
         </div>
 
+          </div>
+        </details>
+
+        <!-- 分區二：學生端互動（可展開／收合） -->
+        <details class="pres-settings-section" id="presSettingsInteractionSection" open>
+          <summary class="pres-settings-summary">
+            <span class="pres-settings-summary-title">🙋 學生端互動設定</span>
+            <span class="pres-settings-summary-meta" id="presSettingsInteractionMeta"></span>
+          </summary>
+          <div class="pres-settings-section-body">
         <!-- 學生端呈現模式 -->
         <div>
           <label style="display: block; font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">
@@ -1148,6 +1165,8 @@
           </div>
           <div id="presQuestionsBuilderList" style="display: flex; flex-direction: column; gap: 8px;"></div>
         </div>
+          </div>
+        </details>
       </div>
       <div class="presentation-modal-footer">
         <button type="button" class="presentation-tool-btn" onclick="window.presentationManager.closeSlideSettingsModal()">取消</button>
@@ -1423,7 +1442,7 @@
 
             <!-- 圖檔導引流程圖 -->
             <div style="margin-left: 42px; margin-bottom: 20px;" class="step-img-box">
-              <img src="images/guide/step12_security_guide.svg?v=3" alt="步驟5 教師專屬安全設定流程" class="step-img" style="max-width: 100%; width: 100%; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 4px 16px rgba(0,0,0,0.12);">
+              <img src="images/guide/step12_security_guide.svg?v=4" alt="步驟5 教師專屬安全設定流程" class="step-img" style="max-width: 100%; width: 100%; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 4px 16px rgba(0,0,0,0.12);">
             </div>
 
             <ol style="font-size: 16px; margin: 0 0 16px 0; padding-left: 64px; color: var(--text-primary); line-height: 1.8;">
@@ -1434,7 +1453,7 @@
                 <strong>設定教師專屬密碼</strong>：登入後，請於「系統設定」選單點選「<span style="color: #4f46e5; font-weight: bold;">教師身分與密碼安全設定</span>」。在此自訂您的專屬管理密碼（至少 8 碼）。<strong>一旦設定完成，舊預設密碼即刻失效</strong>，避免他人任意進入。
               </li>
               <li style="margin-bottom: 12px;">
-                <strong>填寫安全提示與自救問題</strong>：強烈建議設定「密碼提示」與「安全自救問題」（例如：第一所任教學校）。若日後遺忘密碼，不需外部 Email，點選登入畫面的「❓ 忘記密碼？」即可回答題目秒自救重設！
+                <strong>填寫密碼提示</strong>：建議設定只有自己看得懂的「密碼提示」（請勿直接寫出密碼）。若日後遺忘密碼，點選登入畫面的「❓ 忘記密碼？」即可查看提示；為避免答案被他人猜中，系統已不再提供「安全問題」重設方式。
               </li>
               <li style="margin-bottom: 8px;">
                 <strong>一組密碼，所有班級白板通用</strong>：同一位老師所建立的多個班級白板，均自動共用您所設定的專屬密碼，免除記憶多組密碼的負擔。
@@ -1445,8 +1464,8 @@
               <strong style="color: #16a34a; font-size: 16px; display: block; margin-bottom: 6px;">💡 密碼自救與自主架設安全保障（各自獨立，自給自足）：</strong>
               <div style="margin-bottom: 6px;">本白板採「完全獨立與去中心化」架構，您的白板資料與 Firebase 完全由您自主掌控，系統無任何全域萬能鑰匙或後門。若遺忘密碼時的自救途徑如下：</div>
               <ul style="margin: 0; padding-left: 20px; font-size: 16px; color: var(--text-secondary); line-height: 1.65;">
-                <li><strong>第一線自救（安全問題）</strong>：只要您有在後台設定「安全問題」，在登入畫面點選「❓ 忘記密碼？」並回答問題，即可即時驗證並重設密碼（答案經 SHA-256 加密儲存，無洩漏風險）。</li>
-                <li><strong>終極自救（Firebase 控制台）</strong>：若連安全問題都忘了，由於您是資料庫的擁有者，您只需登入自己的 Firebase 控制台，在 <code>teachers/</code> 節點下刪除密碼欄位（或直接刪除該教師節點），重新整理白板網頁即可直接重新設定密碼！</li>
+                <li><strong>第一線自救（密碼提示）</strong>：在登入畫面點選「❓ 忘記密碼？」，即可查看您在後台設定的「密碼提示」，協助回想密碼。</li>
+                <li><strong>終極自救（Firebase 控制台）</strong>：若看了提示仍想不起來，由於您是資料庫的擁有者，您只需登入自己的 Firebase 控制台，在 <code>teachers/</code> 節點下刪除密碼欄位（或直接刪除該教師節點），重新整理白板網頁即可直接重新設定密碼！</li>
               </ul>
               <figure class="board-recovery-illustration"><img src="images/guide/board-teacher-node-recovery.webp" alt="Firebase 資料庫的 teachers 節點下，選擇並刪除該教師節點的示意圖" loading="lazy"></figure>
             </div>
@@ -1940,7 +1959,7 @@
                       <img src="images/admin_icons/class_security.svg" width="64" height="64" alt="教師身分與密碼安全設定">
                     </div>
                     <div class="admin-feature-card-title">教師身分與密碼安全設定</div>
-                    <div class="admin-feature-card-desc">自訂教師專屬密碼（多班級通用）、密碼提示、安全提問自救與防暴力破解保護。</div>
+                    <div class="admin-feature-card-desc">自訂教師專屬密碼（多班級通用）、密碼提示、Firebase 控制台自救說明與防暴力破解保護。</div>
                     <div class="admin-feature-btn-pill">進入全頁功能 ➔</div>
                   </div>
                   <div class="admin-feature-card" onclick="window.app.openAdminFeature('cloudCleanup')"><div class="admin-feature-icon-box" style="font-size:40px">🧹</div><div class="admin-feature-card-title">Firebase 資料庫深度清理大檔案</div><div class="admin-feature-card-desc">按教室掃描可清理的檔案，核選要刪除的項目。</div><div class="admin-feature-btn-pill">進入全頁功能 ➔</div></div>
@@ -2606,7 +2625,7 @@
             </div>
             <div class="admin-section-body">
               <p style="font-size: 14px; color: var(--text-secondary); margin: 0 0 16px 0; line-height: 1.6;">
-                🛡️ <strong>認老師架構</strong>：每位老師只需設定一組專屬管理員密碼，由您所建立登記的所有班級白板將自動套用此密碼！支援 SHA-256 加密存儲、防暴力破解保護與雙重自救救援機制。
+                🛡️ <strong>認老師架構</strong>：每位老師只需設定一組專屬管理員密碼，由您所建立登記的所有班級白板將自動套用此密碼！支援 SHA-256 加密存儲、防暴力破解保護與「密碼提示＋Firebase 控制台」自救機制。
               </p>
 
               <!-- 目前身分狀態與保護資訊卡片 -->
@@ -2654,8 +2673,8 @@
                 </div>
               </div>
 
-              <!-- 兩欄式設定網格：自訂密碼 vs 安全提問自救 -->
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 22px;">
+              <!-- 自訂密碼設定（已移除安全提問，避免答案被猜中而遭他人重設密碼） -->
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 22px;">
                 <!-- 左欄：修改管理員專屬密碼 -->
                 <div style="background: var(--bg-card); border: 1.5px solid rgba(0, 122, 255, 0.25); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(0,122,255,0.04);">
                   <h4 style="margin: 0 0 12px 0; font-size: 16px; font-weight: bold; color: var(--accent-color); display: flex; align-items: center; gap: 8px;">
@@ -2693,40 +2712,6 @@
                   </div>
                 </div>
 
-                <!-- 右欄：忘記密碼安全提問自救設定 -->
-                <div style="background: var(--bg-card); border: 1.5px solid rgba(52, 199, 89, 0.25); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(52,199,89,0.04);">
-                  <h4 style="margin: 0 0 12px 0; font-size: 16px; font-weight: bold; color: #16a34a; display: flex; align-items: center; gap: 8px;">
-                    <span>🛡️</span> 忘記密碼自救提問 (安全問題)
-                  </h4>
-                  <p style="font-size: 14px; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.5;">
-                    當您不慎忘記密碼時，無需外部郵件，只要正確回答此問題即可立即重設密碼！
-                  </p>
-
-                  <div style="margin-bottom: 12px;">
-                    <label for="secSecurityQuestionSelect" style="display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text-primary);">
-                      選擇安全問題：
-                    </label>
-                    <select id="secSecurityQuestionSelect" onchange="window.app.onSecurityQuestionSelectChange(this.value)" style="width: 100%; padding: 8px 10px; font-size: 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-weight: 500;">
-                      <option value="我的第一所任教學校名稱？">🏫 我的第一所任教學校名稱？</option>
-                      <option value="我的第一隻寵物叫什麼名字？">🐾 我的第一隻寵物叫什麼名字？</option>
-                      <option value="我最崇拜的一位歷史人物？">📜 我最崇拜的一位歷史人物？</option>
-                      <option value="我就讀的國小學校名稱？">🎒 我就讀的國小學校名稱？</option>
-                      <option value="我人生中購買的第一本書名？">📖 我人生中購買的第一本書名？</option>
-                      <option value="custom">✏️ 自訂其他題目...</option>
-                    </select>
-                    <input type="text" id="secCustomQuestionInput" class="question-input" placeholder="請輸入您的自訂安全問題題目" style="display: none; margin-top: 8px; width: 100%; font-size: 14px;">
-                  </div>
-
-                  <div>
-                    <label for="secSecurityAnswerInput" style="display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text-primary);">
-                      安全問題解答：
-                    </label>
-                    <input type="text" id="secSecurityAnswerInput" class="question-input" placeholder="請輸入解答（不分大小寫）" style="margin: 0; width: 100%; font-size: 14px;" maxlength="50">
-                    <div style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">
-                      🔒 提示：解答將進行 SHA-256 不可逆雜湊，任何人都無法在資料庫窺視明文。
-                    </div>
-                  </div>
-                </div>
               </div>
 
               <!-- 系統安全特色小百科卡片 -->
@@ -2738,7 +2723,7 @@
                   <li><strong>防暴力破解鎖定</strong>：密碼連續輸入錯誤 5 次，系統自動安全鎖定 180 秒（3 分鐘），按鈕禁用並出現即時倒數。</li>
                   <li><strong>單一密碼多白板通用</strong>：您日後新登記的任何班級代碼，皆自動享有此組專屬密碼，不必每班重複設定。</li>
                   <li><strong>一週初始密碼寬限機制</strong>：系統初始預設密碼僅供新註冊後一週（7 天）內過渡使用，逾期預設密碼將失效，無法再以預設密碼登入！請務必於一週內設定您的專屬管理密碼，以確保班級資訊安全。</li>
-                  <li><strong>終極自救保障</strong>：系統採各自獨立架構，無任何全域萬能鑰匙後門。若連安全問題都遺忘，您作為 Firebase 擁有者只需登入 Firebase 控制台刪除 <code>teachers/</code> 節點的密碼資料，重新整理白板即可重新設定，既安全又保有 100% 自主掌控權。</li>
+                  <li><strong>終極自救保障</strong>：系統採各自獨立架構，無任何全域萬能鑰匙後門。若遺忘密碼，可先參考「密碼自訂提示」；仍想不起來時，您作為 Firebase 擁有者只需登入 Firebase 控制台刪除 <code>teachers/</code> 節點的密碼資料，重新整理白板即可重新設定，既安全又保有 100% 自主掌控權。</li>
                 </ul>
 
                 <!-- 終極自救截圖指引 (Firebase Console 刪除 teachers 節點示範) -->
@@ -6703,7 +6688,7 @@ Python</pre>
   <script src="js/archive-store.js?v=c3"></script>
   <script src="js/firebase-config.js?v=c10"></script>
   <script defer src="js/board-start.js?v=c12"></script>
-  <script type="application/x-board-script" data-src="js/teacher_auth_manager.js?v=c4"></script>
+  <script type="application/x-board-script" data-src="js/teacher_auth_manager.js?v=c5"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/character_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/classics_quiz_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/song_quiz_pool.js?v=c1"></script>
@@ -6711,18 +6696,18 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c14"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c72"></script>
-  <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c13"></script>
-  <script type="application/x-board-script" data-src="js/system-faq.js?v=c4"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c73"></script>
+  <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c14"></script>
+  <script type="application/x-board-script" data-src="js/system-faq.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/song_quiz.js?v=c7"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-question-bank.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-bank-manager.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/dilemma-game.js?v=c8"></script>
-  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c11"></script>
+  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c12"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c12"></script>
+  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c13"></script>
   <script type="application/x-board-script" data-src="js/group_manager.js?v=c1"></script>
   
   <!-- 問題彈出視窗 -->
@@ -7003,7 +6988,7 @@ Python</pre>
         <div id="recoveryErrorMsg" style="display: none; background: rgba(255, 59, 48, 0.1); border: 1.5px solid #ff3b30; color: #ff3b30; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: bold; margin-bottom: 12px; line-height: 1.4; text-align: left;">
         </div>
 
-        <!-- 途徑 1：密碼提示 -->
+        <!-- 途徑一：密碼提示 -->
         <div style="background: rgba(255, 149, 0, 0.08); border-left: 4px solid #ff9500; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px;">
           <div style="font-size: 14px; font-weight: bold; color: #d97706; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
             <span>💡</span> 密碼記憶提示 (Hint)：
@@ -7013,41 +6998,14 @@ Python</pre>
           </div>
         </div>
 
-        <!-- 途徑 2：安全提問自救 (不需外部郵件) -->
-        <div id="recoveryQuestionContainer" style="background: var(--bg-card); border: 1.5px solid rgba(52, 199, 89, 0.35); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;">
-          <h4 style="margin: 0 0 10px 0; font-size: 14px; font-weight: bold; color: #16a34a; display: flex; align-items: center; gap: 6px;">
-            <span>1️⃣</span> 途徑一：回答安全提問立即自救重設
-          </h4>
-          
-          <div style="margin-bottom: 10px;">
-            <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 4px;">安全問題題目：</div>
-            <div id="recoveryQuestionLabel" style="font-size: 14px; font-weight: bold; color: var(--text-primary); background: var(--bg-input); padding: 8px 12px; border-radius: 8px;">
-              載入題目中...
-            </div>
-          </div>
-
-          <div style="margin-bottom: 10px;">
-            <input type="text" id="recoveryQuestionAnswer" class="question-input" placeholder="請輸入答案 (不分大小寫)" style="margin: 0; width: 100%; font-size: 14px;" oninput="window.teacherAuthManager.clearRecoveryError()">
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <input type="password" id="recoveryNewPassword" minlength="8" autocomplete="new-password" class="question-input" placeholder="新密碼 (至少 8 碼)" style="margin: 0; width: 100%; font-size: 14px;" oninput="window.teacherAuthManager.clearRecoveryError()">
-            <input type="password" id="recoveryNewPasswordConfirm" minlength="8" autocomplete="new-password" class="question-input" placeholder="確認新密碼" style="margin: 0; width: 100%; font-size: 14px;" oninput="window.teacherAuthManager.clearRecoveryError()">
-          </div>
-
-          <button type="button" class="ask-btn" onclick="window.teacherAuthManager.submitQuestionRecovery()" style="width: 100%; height: 36px; font-size: 14px; font-weight: bold; border-radius: 8px; justify-content: center;">
-            🔑 驗證答案並重設新密碼
-          </button>
-        </div>
-
         <!-- 終極自救保障說明 (Firebase Console Self-Reset) -->
         <div style="background: rgba(0, 122, 255, 0.04); border: 1.5px dashed rgba(0, 122, 255, 0.3); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
             <span style="font-size: 15px;">🛡️</span>
-            <span style="font-size: 14px; font-weight: bold; color: var(--accent-color);">未設定安全提問或忘記答案？終極自救指南</span>
+            <span style="font-size: 14px; font-weight: bold; color: var(--accent-color);">想不起密碼？Firebase 控制台自救指南</span>
           </div>
           <p style="font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.6;">
-            本白板為各自獨立、完全自給自足架構，系統不設任何全域後門金鑰以維護最高安全性。若無法透過安全問題重設，請作為資料庫擁有者登入您的 <strong>Firebase 控制台</strong>，在 <code>teachers/</code> 節點下刪除該教師的 <code>passwordHash</code> 欄位，回到此網頁重新整理即可重新設定新密碼！
+            本白板為各自獨立、完全自給自足架構，系統不設任何全域後門金鑰，也不提供可被猜中的安全提問重設，以維護最高安全性。若看了密碼提示仍想不起來，請作為資料庫擁有者登入您的 <strong>Firebase 控制台</strong>，在 <code>teachers/</code> 節點下刪除該教師的 <code>passwordHash</code> 欄位，回到此網頁重新整理即可重新設定新密碼！
           </p>
         </div>
       </div>
@@ -9884,6 +9842,6 @@ Python</pre>
       </div>
     </div>
   </div>
-  <script src="js/board-setup.js?v=c13"></script>
+  <script src="js/board-setup.js?v=c14"></script>
 </body>
 </html>

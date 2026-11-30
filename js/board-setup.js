@@ -14,7 +14,10 @@
         <p><strong>安全模式</strong>　加入 Firebase Web App 設定並啟用匿名登入；任何取得設定的人都可能登入並讀寫，規則不區分老師與學生。</p>
         </div>
       </div>
-      <label>Realtime Database 網址<span class="board-url-hint">💡 請貼上剛才複製的資料庫 URL 網址</span><input required type="url" name="database" placeholder="https://…firebasedatabase.app"></label>
+      <section class="board-step-block">
+      <h4 class="board-step-heading"><span class="board-step-num">1</span>貼上 Realtime Database 網址</h4>
+      <p class="board-step-desc">在 Firebase 主控台的 Realtime Database 頁面上方，複製以 <code>https://</code> 開頭、<code>firebasedatabase.app</code> 結尾的資料庫網址，貼到下方欄位。</p>
+      <label>Realtime Database 網址<input required type="url" name="database" placeholder="https://…firebasedatabase.app"></label>
       <div data-secure-settings hidden>
       <details class="board-guide">
         <summary>查看 Firebase 設定啟用匿名登入與網頁應用程式操作畫面</summary>
@@ -40,17 +43,29 @@
       </label>
       <p data-help></p>
       </div>
-      <p>請將以下規則貼到 Firebase 的 Realtime Database「規則」頁籤並發布。規則會套用至資料庫的各個頂層項目。</p>
+      </section>
+      <section class="board-step-block">
+      <h4 class="board-step-heading"><span class="board-step-num">2</span>複製資料庫規則並在 Firebase 發布</h4>
+      <ol class="board-step-list">
+        <li>按下方「複製資料庫規則」。</li>
+        <li>回到 Firebase 主控台，開啟 Realtime Database 的「規則」頁籤。</li>
+        <li>刪除編輯區原本的內容，貼上剛才複製的規則，再按「發布」。</li>
+      </ol>
       <details data-guide-secure-rule class="board-guide" hidden><summary>查看發布資料庫規則的操作畫面</summary><div class="board-guide-content">
         <h3>發布資料庫規則</h3>
         <p>在 Firebase 選擇 Realtime Database 的「規則」頁籤。按下方「複製資料庫規則」，貼到規則編輯區後，再點選「發布」。</p>
         <figure><figcaption>1. 請使用下方安全模式產生的規則。</figcaption><img src="images/guide/board-setup-secure-rules.webp" alt="Realtime Database 規則頁面，貼上匿名登入規則後按發布" loading="lazy"></figure>
       </div></details>
       <label>資料庫規則<textarea data-rules rows="8" readonly aria-label="資料庫規則"></textarea></label>
-      <div class="board-rule-action"><button type="button" data-copy-rules class="presentation-tool-btn">複製資料庫規則</button></div>
+      <div class="board-rule-action"><button type="button" data-copy-rules class="presentation-tool-btn">📋 複製資料庫規則</button></div>
+      </section>
+      <section class="board-step-block">
+      <h4 class="board-step-heading"><span class="board-step-num">3</span>產生老師專屬的即時互動白板連結</h4>
+      <p class="board-step-desc">完成步驟 1、2 後按下按鈕，系統會產生你專屬的白板連結與 QR Code。請保存這個連結，之後上課都從這個連結進入。</p>
       <div class="board-generate">
-        <button type="submit" class="presentation-tool-btn">🚀 產生白板連結</button>
+        <button type="submit" class="presentation-tool-btn">🚀 產生老師專屬的即時互動白板連結</button>
       </div>
+      </section>
       <p role="status" data-status></p>
     </form>
     <section class="board-link-result" data-result hidden>

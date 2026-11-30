@@ -6,7 +6,7 @@
  * 2. 認老師架構：單一教師設定專屬密碼，所建所有白板自動套用；一次性/公共白板全相容
  * 3. 防暴力破解鎖定：連續錯誤 5 次自動鎖定 180 秒 (3 分鐘)，帶即時倒數與狀態保護
  * 4. 忘記密碼自救機制：
- *    - 第一線自救：密碼提示 + 安全提問自救 (不需外部郵件，自給自足，SHA-256 零明文)
+ *    - 第一線：密碼提示（已移除安全提問，避免答案被猜中而遭他人重設密碼）
  *    - 終極自救保障：資料庫擁有者登入 Firebase 控制台刪除密碼節點即可自救重設 (徹底脫鉤，無全域萬能鑰匙後門)
  * 5. 向下相容：初次使用或舊班級預設密碼 1234 仍可登入，後台顯示琥珀色警告提醒儘速修改
  */
@@ -351,8 +351,6 @@
         name: window.boardStorage.local.getItem(STORAGE_KEYS.ACTIVE_TEACHER_NAME) || '授課老師',
         passwordHash: DEFAULT_PASSWORD_HASH, // 預設 1234
         passwordHint: '',
-        recoveryQuestion: '',
-        recoveryAnswerHash: '',
         isDefault: true,
         defaultPasswordCreatedAt: now,
         createdAt: now
@@ -371,8 +369,6 @@
         name: (data.name !== undefined ? data.name : existing.name) || '授課老師',
         passwordHash: data.passwordHash !== undefined ? data.passwordHash : existing.passwordHash,
         passwordHint: data.passwordHint !== undefined ? data.passwordHint : (existing.passwordHint || ''),
-        recoveryQuestion: data.recoveryQuestion !== undefined ? data.recoveryQuestion : (existing.recoveryQuestion || ''),
-        recoveryAnswerHash: data.recoveryAnswerHash !== undefined ? data.recoveryAnswerHash : (existing.recoveryAnswerHash || ''),
         defaultPasswordCreatedAt: data.defaultPasswordCreatedAt !== undefined ? data.defaultPasswordCreatedAt : (existing.defaultPasswordCreatedAt || Date.now()),
         updatedAt: Date.now(),
         createdAt: existing.createdAt || Date.now()
@@ -441,7 +437,7 @@
             success: false,
             locked: false,
             isExpiredDefault: true,
-            message: '⛔ 系統安全政策：此班級管理密碼仍為初始預設密碼 1234，已超過一週（7天）寬限期並正式停用！請點選下方「忘記密碼？」進行安全自救重設。'
+            message: '⛔ 系統安全政策：此班級管理密碼仍為初始預設密碼 1234，已超過一週（7天）寬限期並正式停用！請點選下方「忘記密碼？」查看重設方式（Firebase 控制台自救）。'
           };
         }
 
@@ -550,7 +546,7 @@
               success: false,
               locked: false,
               isExpiredDefault: true,
-              message: '⛔ 系統安全政策：初始預設密碼 1234 已超過一週（7天）寬限期並正式停用！為保障課堂安全，請點選下方「忘記密碼？」使用安全提問自救重設專屬密碼。'
+              message: '⛔ 系統安全政策：初始預設密碼 1234 已超過一週（7天）寬限期並正式停用！為保障課堂安全，請點選下方「忘記密碼？」查看重設方式（Firebase 控制台自救）。'
             };
           }
           this.clearLockout();
@@ -577,7 +573,7 @@
           success: false,
           locked: true,
           remainingSeconds: record.remainingSeconds,
-          message: `密碼錯誤次數達 ${MAX_FAILED_ATTEMPTS} 次！帳號已被安全鎖定，請於 3 分鐘後再試，或使用忘記密碼自救。`
+          message: `密碼錯誤次數達 ${MAX_FAILED_ATTEMPTS} 次！帳號已被安全鎖定，請於 3 分鐘後再試，或點選「忘記密碼？」查看自救方式。`
         };
       }
 
@@ -622,7 +618,6 @@
               if (!t || !t.teacherId) continue;
               const isConfigured = (t.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH) ||
                 Boolean(t.passwordHint) ||
-                Boolean(t.recoveryQuestion && t.recoveryAnswerHash) ||
                 Boolean(classMapByTeacher[t.teacherId] && classMapByTeacher[t.teacherId].length > 0);
               if (isConfigured || tid === this.getActiveTeacherId()) {
                 seenIds.add(t.teacherId);
@@ -630,7 +625,6 @@
                   teacherId: t.teacherId,
                   name: t.name || '授課老師',
                   classes: classMapByTeacher[t.teacherId] || [],
-                  hasQuestion: Boolean(t.recoveryQuestion && t.recoveryAnswerHash),
                   hasHint: Boolean(t.passwordHint),
                   isCustomPassword: Boolean(t.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH)
                 });
@@ -649,16 +643,15 @@
           teacherId: localProfile.teacherId,
           name: localProfile.name || '授課老師 (本機)',
           classes: classMapByTeacher[localProfile.teacherId] || [],
-          hasQuestion: Boolean(localProfile.recoveryQuestion && localProfile.recoveryAnswerHash),
           hasHint: Boolean(localProfile.passwordHint),
           isCustomPassword: Boolean(localProfile.passwordHash && localProfile.passwordHash !== DEFAULT_PASSWORD_HASH)
         });
       }
 
-      // 優先排序：已設定安全問題或專屬密碼的教師排在前面
+      // 優先排序：已設定專屬密碼或密碼提示的教師排在前面
       list.sort((a, b) => {
-        const scoreA = (a.hasQuestion ? 4 : 0) + (a.isCustomPassword ? 2 : 0) + (a.classes.length > 0 ? 1 : 0);
-        const scoreB = (b.hasQuestion ? 4 : 0) + (b.isCustomPassword ? 2 : 0) + (b.classes.length > 0 ? 1 : 0);
+        const scoreA = (a.isCustomPassword ? 4 : 0) + (a.hasHint ? 2 : 0) + (a.classes.length > 0 ? 1 : 0);
+        const scoreB = (b.isCustomPassword ? 4 : 0) + (b.hasHint ? 2 : 0) + (b.classes.length > 0 ? 1 : 0);
         return scoreB - scoreA;
       });
 
@@ -682,10 +675,10 @@
       // 若在公共課堂且本機為全新的未設定預設帳號（例如換教室電腦／無痕視窗），自動優先帶入雲端已設定專屬密碼的教師帳號
       if (!overrideTeacherId && !classCode) {
         const isUnconfiguredLocal = (!profile.passwordHash || profile.passwordHash === DEFAULT_PASSWORD_HASH) &&
-          !profile.passwordHint && !profile.recoveryAnswerHash;
+          !profile.passwordHint;
         if (isUnconfiguredLocal) {
           const available = await this.getAvailableTeachersForRecovery();
-          const configuredCandidate = available.find(item => item.isCustomPassword || item.hasQuestion || item.hasHint);
+          const configuredCandidate = available.find(item => item.isCustomPassword || item.hasHint);
           if (configuredCandidate) {
             teacherId = configuredCandidate.teacherId;
             profile = await this.getTeacherProfile(teacherId);
@@ -698,44 +691,8 @@
         name: profile.name || '授課老師',
         classCode: classCode || '公共課堂',
         hasHint: !!profile.passwordHint,
-        passwordHint: profile.passwordHint || '未設定密碼提示',
-        hasQuestion: !!(profile.recoveryQuestion && profile.recoveryAnswerHash),
-        recoveryQuestion: profile.recoveryQuestion || '未設定安全問題'
+        passwordHint: profile.passwordHint || '未設定密碼提示'
       };
-    }
-
-    /**
-     * 透過安全問題答案重設密碼
-     */
-    async verifyAndResetViaQuestion(teacherId, answer, newPassword) {
-      if (!answer || !newPassword) {
-        throw new Error('請輸入安全問題的答案與新密碼！');
-      }
-      const trimmedPassword = newPassword.trim();
-      if (this.isPasswordTooShort(trimmedPassword)) {
-        throw new Error(`新密碼長度至少需 ${MIN_PASSWORD_LENGTH} 碼！`);
-      }
-
-      const profile = await this.getTeacherProfile(teacherId);
-      if (!profile.recoveryAnswerHash) {
-        throw new Error('此教師帳號尚未設定安全問題！若遺忘密碼，請登入您的 Firebase 控制台，在 teachers/ 節點下刪除該老師密碼資料即可重新設定。');
-      }
-
-      const normalizedAnswer = answer.trim().toLowerCase();
-      const answerHash = await this.sha256(normalizedAnswer);
-
-      if (answerHash !== profile.recoveryAnswerHash) {
-        throw new Error('安全問題答案不正確，請重新確認！');
-      }
-
-      const newPasswordHash = await this.createPasswordHash(trimmedPassword);
-      await this.saveTeacherProfile(teacherId, {
-        passwordHash: newPasswordHash
-      });
-      this.setActiveTeacher(teacherId, profile.name || '授課老師');
-
-      this.clearLockout();
-      return true;
     }
 
     // ==========================================
@@ -940,17 +897,6 @@
         hintText.textContent = info.passwordHint || '（此教師帳號尚未填寫密碼提示）';
       }
 
-      const qBox = document.getElementById('recoveryQuestionContainer');
-      const qText = document.getElementById('recoveryQuestionLabel');
-      if (qBox && qText) {
-        if (info.hasQuestion) {
-          qBox.style.display = 'block';
-          qText.textContent = info.recoveryQuestion;
-        } else {
-          qBox.style.display = 'none';
-        }
-      }
-
       modal.setAttribute('data-target-teacher-id', info.teacherId);
     }
 
@@ -995,7 +941,7 @@
 
       this._applyRecoveryContextToUI(info);
 
-      // 若在公共課堂或雲端有多位教師帳號，顯示跨電腦教師選擇器，解決換電腦／無痕視窗找不到安全提問的盲點
+      // 若在公共課堂或雲端有多位教師帳號，顯示跨電腦教師選擇器，方便換電腦／無痕視窗時查看正確帳號的密碼提示
       const selectorWrapper = document.getElementById('recoveryTeacherSelectorWrapper');
       const selectEl = document.getElementById('recoveryTeacherSelect');
       if (selectorWrapper && selectEl) {
@@ -1003,7 +949,7 @@
           selectorWrapper.style.display = 'block';
           selectEl.innerHTML = availableTeachers.map(t => {
             const classLabel = t.classes && t.classes.length > 0 ? ` [班級: ${t.classes.join(', ')}]` : '';
-            const qBadge = t.hasQuestion ? ' ✓已設安全提問' : '';
+            const qBadge = t.hasHint ? ' ✓已設密碼提示' : '';
             const selectedAttr = t.teacherId === info.teacherId ? 'selected' : '';
             return `<option value="${t.teacherId}" ${selectedAttr}>👨‍🏫 ${t.name}${classLabel}${qBadge}</option>`;
           }).join('');
@@ -1011,15 +957,6 @@
           selectorWrapper.style.display = 'none';
         }
       }
-
-      // 清空輸入框
-      const answerInput = document.getElementById('recoveryQuestionAnswer');
-      const newPwd1 = document.getElementById('recoveryNewPassword');
-      const newPwd2 = document.getElementById('recoveryNewPasswordConfirm');
-
-      if (answerInput) answerInput.value = '';
-      if (newPwd1) newPwd1.value = '';
-      if (newPwd2) newPwd2.value = '';
     }
 
     closeRecoveryModal(skipReopenLogin = false) {
@@ -1035,43 +972,6 @@
         if (window.app && typeof window.app.openAdminPasswordModal === 'function') {
           window.app.openAdminPasswordModal();
         }
-      }
-    }
-
-    /**
-     * 執行安全提問重設
-     */
-    async submitQuestionRecovery() {
-      const modal = document.getElementById('adminPasswordRecoveryModal');
-      const teacherId = modal ? modal.getAttribute('data-target-teacher-id') : null;
-      const answerInput = document.getElementById('recoveryQuestionAnswer');
-      const newPwd1 = document.getElementById('recoveryNewPassword');
-      const newPwd2 = document.getElementById('recoveryNewPasswordConfirm');
-
-      const answer = answerInput ? answerInput.value : '';
-      const p1 = newPwd1 ? newPwd1.value : '';
-      const p2 = newPwd2 ? newPwd2.value : '';
-
-      if (!answer) {
-        this.showRecoveryError('請填寫安全問題的正確答案！', answerInput);
-        return;
-      }
-      if (this.isPasswordTooShort(p1)) {
-        this.showRecoveryError(`新密碼長度至少需 ${MIN_PASSWORD_LENGTH} 碼！`, newPwd1);
-        return;
-      }
-      if (p1 !== p2) {
-        this.showRecoveryError('兩次輸入的新密碼不相符，請重新確認！', newPwd2);
-        return;
-      }
-
-      try {
-        await this.verifyAndResetViaQuestion(teacherId, answer, p1);
-        this.closeRecoveryModal();
-        this.updatePasswordModalUI();
-        window.app.showNotification('🎉 重設成功', '管理員密碼已成功更新！請使用新密碼登入。');
-      } catch (e) {
-        this.showRecoveryError(e.message || '安全提問驗證錯誤', answerInput);
       }
     }
 
@@ -1103,9 +1003,6 @@
       const idInput = document.getElementById('secTeacherIdDisplay');
       const statusBadge = document.getElementById('secPasswordStatusBadge');
       const hintInput = document.getElementById('secPasswordHintInput');
-      const questionSelect = document.getElementById('secSecurityQuestionSelect');
-      const customQuestionInput = document.getElementById('secCustomQuestionInput');
-      const answerInput = document.getElementById('secSecurityAnswerInput');
       const boundClassInfo = document.getElementById('secBoundClassesInfo');
 
       if (nameInput) nameInput.value = profile.name || '授課老師';
@@ -1124,34 +1021,6 @@
         } else {
           statusBadge.innerHTML = `<span style="background: rgba(52, 199, 89, 0.15); color: #16a34a; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid rgba(52, 199, 89, 0.4); display: inline-flex; align-items: center; gap: 4px;">🛡️ 已啟用專屬安全密碼 (SHA-256 加密守護中)</span>`;
         }
-      }
-
-      // 安全問題下拉選單
-      if (questionSelect) {
-        let found = false;
-        for (let i = 0; i < questionSelect.options.length; i++) {
-          if (questionSelect.options[i].value === profile.recoveryQuestion) {
-            questionSelect.selectedIndex = i;
-            found = true;
-            break;
-          }
-        }
-        if (!found && profile.recoveryQuestion) {
-          questionSelect.value = 'custom';
-          if (customQuestionInput) {
-            customQuestionInput.style.display = 'block';
-            customQuestionInput.value = profile.recoveryQuestion;
-          }
-        } else {
-          if (customQuestionInput) {
-            customQuestionInput.style.display = (questionSelect.value === 'custom') ? 'block' : 'none';
-          }
-        }
-      }
-
-      if (answerInput) {
-        answerInput.value = '';
-        answerInput.placeholder = profile.recoveryAnswerHash ? '（已設定安全答案，若不修改請留空）' : '請輸入解答';
       }
 
       // 查詢該老師名下所擁有的班級代碼
@@ -1189,30 +1058,15 @@
       const newPwd1 = document.getElementById('secNewPasswordInput');
       const newPwd2 = document.getElementById('secNewPasswordConfirmInput');
       const hintInput = document.getElementById('secPasswordHintInput');
-      const questionSelect = document.getElementById('secSecurityQuestionSelect');
-      const customQuestionInput = document.getElementById('secCustomQuestionInput');
-      const answerInput = document.getElementById('secSecurityAnswerInput');
 
       const name = nameInput ? nameInput.value.trim() : '授課老師';
       const p1 = newPwd1 ? newPwd1.value : '';
       const p2 = newPwd2 ? newPwd2.value : '';
       const hint = hintInput ? hintInput.value.trim() : '';
-      
-      let question = '';
-      if (questionSelect) {
-        if (questionSelect.value === 'custom') {
-          question = customQuestionInput ? customQuestionInput.value.trim() : '';
-        } else {
-          question = questionSelect.value;
-        }
-      }
-
-      const answer = answerInput ? answerInput.value.trim() : '';
 
       const updateData = {
         name: name || '授課老師',
-        passwordHint: hint,
-        recoveryQuestion: question
+        passwordHint: hint
       };
 
       // 檢查密碼更新
@@ -1227,11 +1081,6 @@
         }
       }
 
-      // 檢查安全提問更新
-      if (answer) {
-        updateData.recoveryAnswerHash = await this.sha256(answer.toLowerCase());
-      }
-
       try {
         if (p1) updateData.passwordHash = await this.createPasswordHash(p1);
         await this.saveTeacherProfile(teacherId, updateData);
@@ -1240,7 +1089,6 @@
         // 清空密碼欄位
         if (newPwd1) newPwd1.value = '';
         if (newPwd2) newPwd2.value = '';
-        if (answerInput) answerInput.value = '';
 
         this.renderSecurityPanel();
       } catch (e) {
@@ -1256,11 +1104,9 @@
       await this.saveTeacherProfile(teacherId, {
         passwordHash: DEFAULT_PASSWORD_HASH,
         passwordHint: '',
-        recoveryQuestion: '',
-        recoveryAnswerHash: '',
         defaultPasswordCreatedAt: Date.now()
       });
-      window.app.showNotification('🔄 已重設為預設', '密碼已恢復為預設密碼 1234（寬限期 7 天）。請務必及時設定專屬安全密碼與自救問題。');
+      window.app.showNotification('🔄 已重設為預設', '密碼已恢復為預設密碼 1234（寬限期 7 天）。請務必及時設定專屬安全密碼。');
       this.renderSecurityPanel();
     }
   }

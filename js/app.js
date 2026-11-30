@@ -18665,18 +18665,6 @@ class App {
     }
   }
 
-  onSecurityQuestionSelectChange(val) {
-    const customInput = document.getElementById('secCustomQuestionInput');
-    if (customInput) {
-      if (val === 'custom') {
-        customInput.style.display = 'block';
-        customInput.focus();
-      } else {
-        customInput.style.display = 'none';
-      }
-    }
-  }
-
   async saveTeacherSecuritySettings() {
     if (window.teacherAuthManager) {
       await window.teacherAuthManager.saveSecurityPanelSettings();
@@ -31346,7 +31334,7 @@ async function submitAdminPassword() {
         const errBox = document.getElementById('adminPasswordErrorMsg');
         if (errBox) {
           errBox.style.display = 'block';
-          errBox.innerHTML = '⛔ 初始預設密碼已超過一週（7天）寬限期並已失效！請使用專屬密碼或忘記密碼自救。';
+          errBox.innerHTML = '⛔ 初始預設密碼已超過一週（7天）寬限期並已失效！請使用專屬密碼，或點選「忘記密碼？」查看 Firebase 控制台自救方式。';
         }
         return;
       }

@@ -1196,6 +1196,62 @@
   gap: 14px;
 }
 
+/* 本頁設定彈窗：外部連結／學生端互動 可展開收合分區 */
+.pres-settings-section {
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.pres-settings-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.pres-settings-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pres-settings-summary::before {
+  content: '▸';
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.pres-settings-section[open] > .pres-settings-summary::before {
+  transform: rotate(90deg);
+}
+
+.pres-settings-summary-title {
+  flex: 1;
+}
+
+.pres-settings-summary-meta {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.pres-settings-section[open] > .pres-settings-summary {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pres-settings-section-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .presentation-modal-tip {
   font-size: 14px;
   color: var(--text-secondary);

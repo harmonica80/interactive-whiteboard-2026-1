@@ -99,6 +99,13 @@
             background: var(--bg-input); color: var(--text-primary);
             font: 600 14px system-ui; white-space: nowrap; cursor: pointer;
           }
+          .mini-toggle { position: fixed; top: 6px; right: 6px; padding: 2px 8px; line-height: 1.2; z-index: 2; }
+          /* 最小化：只保留剩餘時間與還原按鈕，視窗縮小後仍維持置頂 */
+          body.is-mini { padding: 4px 44px 4px 8px; }
+          body.is-mini .timer > p, body.is-mini .controls, body.is-mini img { display: none; }
+          body.is-mini .readout { min-height: 0; }
+          body.is-mini strong { font-size: 34px; }
+          body.is-mini .mini-toggle { top: 50%; transform: translateY(-50%); }
         `;
         d.head.appendChild(style);
         const box=d.createElement('div'), label=d.createElement('p'), value=d.createElement('strong'), settings=d.createElement('button'), picture=d.createElement('img'), controls=d.createElement('div'); label.textContent='⏱️ 課堂計時器'; value.id='pipTime'; picture.id='pipAnimation';picture.alt='計時動畫';picture.hidden=true; controls.className='controls';
@@ -117,6 +124,27 @@
         box.className = 'timer';
         box.append(label, readout, controls);
         d.body.appendChild(box);
+        // 最小化／還原：縮成小長條暫時讓出畫面，需要時一鍵還原（皆維持置頂）
+        const fullSize = { width: pip.outerWidth || 340, height: pip.outerHeight || 200 };
+        const miniBtn = d.createElement('button');
+        miniBtn.type = 'button';
+        miniBtn.className = 'mini-toggle';
+        const syncMiniBtn = () => {
+          const mini = d.body.classList.contains('is-mini');
+          miniBtn.textContent = mini ? '⤢' : '—';
+          miniBtn.title = mini ? '還原計時器' : '最小化計時器';
+          miniBtn.setAttribute('aria-label', miniBtn.title);
+        };
+        miniBtn.addEventListener('click', () => {
+          const toMini = !d.body.classList.contains('is-mini');
+          // resizeTo 以含瀏覽器標題列的外框尺寸計算，因此記錄與還原都用 outerWidth／outerHeight
+          if (toMini) { fullSize.width = pip.outerWidth || fullSize.width; fullSize.height = pip.outerHeight || fullSize.height; }
+          d.body.classList.toggle('is-mini', toMini);
+          syncMiniBtn();
+          try { pip.resizeTo(toMini ? 250 : fullSize.width, toMini ? 100 : fullSize.height); } catch (_) {}
+        });
+        syncMiniBtn();
+        d.body.appendChild(miniBtn);
         timer.setAnimation($('practiceTimerAnimation')?.value || 'none');
         update();
       } catch (_) { alert('無法開啟置頂視窗，請確認瀏覽器允許畫中畫視窗。'); }

@@ -1381,7 +1381,14 @@
     }
 
     // 時間檢查核心引擎：防止漏題、防多題重複觸發、支援快進與倒轉出題規則
+    // 目前播放器是否為「編輯題目」的預覽播放器
+    isEditorPreviewPlayer() {
+      return this.playerContainerId === 'vqEditorPlayerContainer';
+    }
+
     checkTimeline(currentTime) {
+      // 編輯題目時的預覽播放器只用來找時間點：拖曳時間軸或播放都不自動跳出題目
+      if (this.isEditorPreviewPlayer()) return;
       if (this.isQuestionOverlayShowing || this.currentActiveQuestion) return;
 
       if (this.activeQuiz && this.activeQuiz.endTime > 0 && this.activeQuiz.endTime > (this.activeQuiz.startTime || 0)) {
@@ -1713,6 +1720,8 @@
 
     // 核心時間軸判斷引擎：防止漏題、防重複出題、支援快進停在首題、向後重播依設定處理
     processTimelineTick(currentTime, isTeacherMode) {
+      // 編輯題目時的預覽播放器只用來找時間點：拖曳時間軸或播放都不自動跳出題目
+      if (this.isEditorPreviewPlayer()) return;
       if (!this.activeQuiz || !this.activeQuiz.questions || this.activeQuiz.questions.length === 0) return;
       if (this.isQuestionOverlayShowing || this.currentActiveQuestion) return;
 

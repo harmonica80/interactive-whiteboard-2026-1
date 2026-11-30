@@ -3620,10 +3620,36 @@
       this.renderQuestionsBuilderList();
       this.onDisplayModeChange(slide.displayMode || 'step');
 
+      // 分區收合：有外部連結才預設展開連結區；學生端互動區預設展開
+      const linksSection = document.getElementById('presSettingsLinksSection');
+      if (linksSection) linksSection.open = this.tempExternalLinks.length > 0;
+      const interactionSection = document.getElementById('presSettingsInteractionSection');
+      if (interactionSection) interactionSection.open = true;
+      this.updateSlideSettingsSectionMeta();
+
       this.openModal(modal);
     }
 
+    /** 更新本頁設定兩個收合分區標題右側的摘要文字 */
+    updateSlideSettingsSectionMeta() {
+      const linksMeta = document.getElementById('presSettingsLinksMeta');
+      if (linksMeta) {
+        const count = Array.isArray(this.tempExternalLinks)
+          ? this.tempExternalLinks.filter(item => item && String(item.url || '').trim()).length
+          : 0;
+        linksMeta.textContent = count > 0 ? `已設定 ${count} 個連結` : '未設定';
+      }
+      const interactionMeta = document.getElementById('presSettingsInteractionMeta');
+      if (interactionMeta) {
+        const mode = (document.getElementById('selPresDisplayMode') || {}).value || 'step';
+        const modeLabel = { step: '分步卡片', scroll: '整頁捲動', floating: '浮動表情條' }[mode] || '分步卡片';
+        const qCount = Array.isArray(this.tempQuestions) ? this.tempQuestions.length : 0;
+        interactionMeta.textContent = mode === 'floating' ? modeLabel : `${modeLabel}・${qCount} 題`;
+      }
+    }
+
     onDisplayModeChange(mode) {
+      if (typeof this.updateSlideSettingsSectionMeta === 'function') this.updateSlideSettingsSectionMeta();
       const emojiSection = document.getElementById('presFloatingEmojiConfigSection');
       const questionsSection = document.getElementById('presQuestionsBuilderSection');
       if (mode === 'floating') {
@@ -3799,6 +3825,7 @@
 
     // 渲染本頁外部連結設定清單 (需求 1: 最多可設定 3 個外部連結，並可自訂名稱)
     renderExternalLinksConfigList() {
+      if (typeof this.updateSlideSettingsSectionMeta === 'function') this.updateSlideSettingsSectionMeta();
       const container = document.getElementById('presExternalLinksList');
       const addBtn = document.getElementById('btnAddExternalLink');
       if (!container) return;
@@ -3904,6 +3931,7 @@
 
     // 渲染本頁多題互動建構清單 (圖 2: 選擇題選項設定、圖 3: 手繪標記作答)
     renderQuestionsBuilderList() {
+      if (typeof this.updateSlideSettingsSectionMeta === 'function') this.updateSlideSettingsSectionMeta();
       const container = document.getElementById('presQuestionsBuilderList');
       if (!container) return;
       container.innerHTML = '';
