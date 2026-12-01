@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=522">
+  <link rel="stylesheet" href="css/style.css?v=523">
   <link rel="stylesheet" href="css/presentation.css?v=c7">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -2967,10 +2967,26 @@
                   </button>
                   <input type="file" id="studentRosterCsvFile" accept=".csv,text/csv" hidden onchange="window.app?.importStudentRosterCsv(this)">
                   <button type="button" class="presentation-tool-btn" onclick="window.app?.downloadStudentRosterSample()">📄 下載 CSV 範例</button>
-                  <label style="font-size:14px"><input type="checkbox" id="allowStudentNicknameEdit" checked onchange="window.app?.saveStudentProfileSettings(this)"> 允許同學修改「姓名或暱稱」</label>
-                  <label style="font-size:14px"><input type="checkbox" id="allowStudentRealNameEdit" onchange="window.app?.saveStudentProfileSettings(this)"> 允許同學修改「真實姓名」</label>
-                  <label style="font-size:14px"><input type="checkbox" id="allowOutsideRoster" onchange="window.app?.saveStudentProfileSettings(this)"> 允許目前名單以外的同學加入</label>
-
+                </div>
+                <div class="roster-permission-panel" role="group" aria-label="同學資料權限設定">
+                  <div class="roster-permission-title">🔐 同學資料權限設定</div>
+                  <div class="roster-permission-grid">
+                    <label class="roster-permission-option">
+                      <input type="checkbox" id="allowStudentNicknameEdit" checked onchange="window.app?.saveStudentProfileSettings(this)">
+                      <span class="roster-permission-switch" aria-hidden="true"></span>
+                      <span class="roster-permission-text"><strong>允許同學修改「姓名或暱稱」</strong><small>同學可自行更改顯示在白板上的名稱</small></span>
+                    </label>
+                    <label class="roster-permission-option">
+                      <input type="checkbox" id="allowStudentRealNameEdit" onchange="window.app?.saveStudentProfileSettings(this)">
+                      <span class="roster-permission-switch" aria-hidden="true"></span>
+                      <span class="roster-permission-text"><strong>允許同學修改「真實姓名」</strong><small>同學可自行更改老師端看到的真實姓名</small></span>
+                    </label>
+                    <label class="roster-permission-option">
+                      <input type="checkbox" id="allowOutsideRoster" onchange="window.app?.saveStudentProfileSettings(this)">
+                      <span class="roster-permission-switch" aria-hidden="true"></span>
+                      <span class="roster-permission-text"><strong>允許目前名單以外的同學加入</strong><small>關閉時只有名冊內的座號／學號可以登入</small></span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
