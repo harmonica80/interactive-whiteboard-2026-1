@@ -284,7 +284,9 @@ window.ClassRoomManager = {
       teacherShareFolders: 0,
       quiz: 0,
       videoQuizSets: 0,
-      wordCloud: 0
+      wordCloud: 0,
+      whiteboard: 0,
+      presentation: 0
     };
 
     try {
@@ -300,6 +302,10 @@ window.ClassRoomManager = {
         rawRef(getPath('quiz/questionBank')).once('value'),
         rawRef(getPath('quiz/videoQuizCustomSets')).once('value'),
         rawRef(getPath('quiz/wordCloud/questionBank')).once('value')
+      ]);
+      const [wbSnap, presSnap] = await Promise.all([
+        rawRef(getPath('whiteboard_archives')).once('value'),
+        rawRef(getPath('presentation_materials')).once('value')
       ]);
 
       const countVal = (val) => {
@@ -319,6 +325,8 @@ window.ClassRoomManager = {
       counts.quiz = countVal(qzSnap.val());
       counts.videoQuizSets = countVal(vqSnap.val());
       counts.wordCloud = countVal(wcSnap.val());
+      counts.whiteboard = countVal(wbSnap.val());
+      counts.presentation = countVal(presSnap.val());
     } catch (err) {
       console.warn('getModuleCounts error:', err);
     }
@@ -326,7 +334,7 @@ window.ClassRoomManager = {
     return counts;
   },
 
-  // 跨班複製核心方法（支援提問、圖片、影片、教師分享、選擇題庫、影片測驗組合、文字雲題庫與分類資料夾）
+  // 跨班複製核心方法（支援提問、圖片、影片、教師分享、選擇題庫、影片測驗組合、文字雲題庫、互動白板歷程、同步簡報教材與分類資料夾）
   async copyModuleData({
     sourceCode = '',
     targetCodes = [],
@@ -368,6 +376,12 @@ window.ClassRoomManager = {
     if (modules.wordCloud) {
       readPromises.wordCloudQuestionBank = rawRef(srcPath('quiz/wordCloud/questionBank')).once('value');
     }
+    if (modules.whiteboard) {
+      readPromises.whiteboardArchives = rawRef(srcPath('whiteboard_archives')).once('value');
+    }
+    if (modules.presentation) {
+      readPromises.presentationMaterials = rawRef(srcPath('presentation_materials')).once('value');
+    }
 
     const srcData = {};
     for (const [key, promise] of Object.entries(readPromises)) {
@@ -396,6 +410,46 @@ window.ClassRoomManager = {
     };
 
     const results = [];
+
+    // 互動白板歷程／同步簡報教材：清單只存摘要，內容另存壓縮檔；舊版內嵌格式複製時轉為新格式（不變更來源）
+    const archiveDefs = [
+      { flag: 'whiteboard', srcKey: 'whiteboardArchives', kind: 'whiteboard', list: 'whiteboard_archives', data: 'whiteboard_archive_data' },
+      { flag: 'presentation', srcKey: 'presentationMaterials', kind: 'presentation', list: 'presentation_materials', data: 'presentation_material_data' }
+    ];
+    const archiveCache = {};
+    const archiveSkipped = [];
+    const getArchive = async (def, id, item) => {
+      const cacheKey = `${def.kind}/${id}`;
+      if (cacheKey in archiveCache) return archiveCache[cacheKey];
+      let result = null;
+      try {
+        let meta, decoded = null, payload = null;
+        if (item.format === 'zip-json-v1') {
+          payload = (await rawRef(srcPath(`${def.data}/${id}`)).once('value')).val();
+          if (typeof payload !== 'string' || !payload) throw new Error('缺少內容');
+          if (def.kind === 'presentation') decoded = await BoardArchiveStore.unpack(payload);
+          meta = { ...item };
+        } else {
+          decoded = BoardArchiveStore.legacyContent(item, def.kind);
+          if (!decoded) throw new Error('內容不完整');
+          meta = { ...BoardArchiveStore.legacyMetadata(item, def.kind), format: 'zip-json-v1' };
+        }
+        if (decoded) {
+          if (def.kind === 'presentation') {
+            if (!Array.isArray(decoded.slides)) throw new Error('內容不完整');
+            delete decoded.submissions; // 不帶入學生作答
+          }
+          payload = await BoardArchiveStore.pack(decoded);
+        }
+        delete meta.submissions;
+        result = { meta, payload };
+      } catch (err) {
+        console.warn(`跨班複製略過 ${def.kind} 項目 ${id}:`, err);
+        archiveSkipped.push(item.title || item.name || id);
+      }
+      archiveCache[cacheKey] = result;
+      return result;
+    };
 
     // 2. 處理各目標班級寫入
     for (const tCode of targets) {
@@ -667,10 +721,36 @@ window.ClassRoomManager = {
         if (Object.keys(updates).length) await targetRef.update(updates);
       }
 
+      // H. 互動白板歷程與同步簡報教材（附加模式略過目標班級已有同名項目）
+      for (const def of archiveDefs) {
+        if (!modules[def.flag]) continue;
+        const targetRoot = rawRef(tCode ? `classes/${tCode}` : '/');
+        const existingTitles = new Set();
+        if (copyMode === 'overwrite') {
+          await targetRoot.update({ [def.list]: null, [def.data]: null });
+        } else {
+          const existList = (await rawRef(tgtPath(tCode, def.list)).once('value')).val() || {};
+          Object.values(existList).forEach(item => { if (item && item.title) existingTitles.add(item.title); });
+        }
+        for (const [id, item] of Object.entries(srcData[def.srcKey] || {})) {
+          if (!item || typeof item !== 'object') continue;
+          if (copyMode !== 'overwrite' && item.title && existingTitles.has(item.title)) continue;
+          const archive = await getArchive(def, id, item);
+          if (!archive) continue;
+          const newId = `${def.kind === 'whiteboard' ? 'wb' : 'pres'}_copy_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+          await targetRoot.update({
+            [`${def.list}/${newId}`]: { ...archive.meta, id: newId, createdAt: Date.now(), contentBytes: archive.payload.length },
+            [`${def.data}/${newId}`]: archive.payload
+          });
+          if (item.title) existingTitles.add(item.title);
+        }
+      }
+
       await Promise.all(writePromises);
       results.push(tCode);
     }
 
+    results.skipped = Array.from(new Set(archiveSkipped));
     return results;
   },
 

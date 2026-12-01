@@ -28103,6 +28103,8 @@ class App {
     const bQuiz = document.getElementById('badgeCopyQuizCount');
     const bVideoQuiz = document.getElementById('badgeCopyVideoQuizCount');
     const bWordCloud = document.getElementById('badgeCopyWordCloudCount');
+    const bWhiteboard = document.getElementById('badgeCopyWhiteboardCount');
+    const bPresentation = document.getElementById('badgeCopyPresentationCount');
 
     if (bQuestions) bQuestions.textContent = '計算中...';
     if (bImages) bImages.textContent = '計算中...';
@@ -28111,6 +28113,8 @@ class App {
     if (bQuiz) bQuiz.textContent = '計算中...';
     if (bVideoQuiz) bVideoQuiz.textContent = '計算中...';
     if (bWordCloud) bWordCloud.textContent = '計算中...';
+    if (bWhiteboard) bWhiteboard.textContent = '計算中...';
+    if (bPresentation) bPresentation.textContent = '計算中...';
 
     try {
       if (window.ClassRoomManager && typeof window.ClassRoomManager.getModuleCounts === 'function') {
@@ -28122,6 +28126,8 @@ class App {
         if (bQuiz) bQuiz.textContent = `${counts.quiz || 0}題`;
         if (bVideoQuiz) bVideoQuiz.textContent = `${counts.videoQuizSets || 0}組`;
         if (bWordCloud) bWordCloud.textContent = `${counts.wordCloud || 0}題`;
+        if (bWhiteboard) bWhiteboard.textContent = `${counts.whiteboard || 0}份`;
+        if (bPresentation) bPresentation.textContent = `${counts.presentation || 0}份`;
       }
     } catch (e) {
       console.warn('refreshCopySourceCounts error:', e);
@@ -28129,7 +28135,7 @@ class App {
   }
 
   toggleSelectAllCopyModules(forcedState = undefined) {
-    const chkIds = ['chkCopyQuestions', 'chkCopyImages', 'chkCopyVideos', 'chkCopyTeacherShares', 'chkCopyQuiz', 'chkCopyVideoQuiz', 'chkCopyWordCloud'];
+    const chkIds = ['chkCopyQuestions', 'chkCopyImages', 'chkCopyVideos', 'chkCopyTeacherShares', 'chkCopyQuiz', 'chkCopyVideoQuiz', 'chkCopyWordCloud', 'chkCopyWhiteboard', 'chkCopyPresentation'];
     const chks = chkIds.map(id => document.getElementById(id)).filter(Boolean);
     const anyUnchecked = chks.some(c => !c.checked);
     const targetState = forcedState !== undefined ? forcedState : anyUnchecked;
@@ -28154,7 +28160,9 @@ class App {
       teacherShares: Boolean(document.getElementById('chkCopyTeacherShares')?.checked),
       quiz: Boolean(document.getElementById('chkCopyQuiz')?.checked),
       videoQuiz: Boolean(document.getElementById('chkCopyVideoQuiz')?.checked),
-      wordCloud: Boolean(document.getElementById('chkCopyWordCloud')?.checked)
+      wordCloud: Boolean(document.getElementById('chkCopyWordCloud')?.checked),
+      whiteboard: Boolean(document.getElementById('chkCopyWhiteboard')?.checked),
+      presentation: Boolean(document.getElementById('chkCopyPresentation')?.checked)
     };
 
     const hasAnyModule = Object.values(modules).some(Boolean);
@@ -28198,7 +28206,8 @@ class App {
 
       const srcName = sourceCode ? `班級【${sourceCode}】` : '免代碼公開課堂';
       const tgtNames = results.map(c => c ? `【${c}】` : '【免代碼公開課堂】').join('、');
-      this.showNotification('🎉 複製成功', `已成功將 ${srcName} 的教材複製同步至 ${tgtNames}！學生進入即可看到最新教材。`);
+      const skippedNote = results.skipped && results.skipped.length ? `\n\n⚠️ 以下白板歷程／簡報教材內容不完整，已略過：${results.skipped.join('、')}` : '';
+      this.showNotification('🎉 複製成功', `已成功將 ${srcName} 的教材複製同步至 ${tgtNames}！學生進入即可看到最新教材。${skippedNote}`);
     } catch (err) {
       console.error('startCrossClassCopy error:', err);
       this.showNotification('複製失敗', err.message || '跨班複製時發生錯誤');

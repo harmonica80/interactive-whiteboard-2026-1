@@ -1677,7 +1677,7 @@
                       <img src="images/admin_icons/class_copy.svg" width="64" height="64" alt="跨班教材與測驗複製">
                     </div>
                     <div class="admin-feature-card-title">跨班教材與測驗複製</div>
-                    <div class="admin-feature-card-desc">多班級一鍵同步教材、影片與題庫，自動排除個人記錄。</div>
+                    <div class="admin-feature-card-desc">多班級一鍵同步教材、影片、題庫、白板歷程與同步簡報，自動排除個人記錄。</div>
                     <div class="admin-feature-btn-pill">進入全頁功能 ➔</div>
                   </div>
 
@@ -2193,7 +2193,7 @@
             </div>
             <div class="admin-section-body">
               <p style="font-size: 14px; color: var(--text-secondary); margin: 0 0 14px 0;">
-                💡 讓您將目前或指定班級準備好的教材（提問、圖片、影片、教師分享、選擇題庫、影片測驗組合及各分類資料夾），一鍵複製到其他多個班級，免除重複出題與備課！
+                💡 讓您將目前或指定班級準備好的教材（提問、圖片、影片、教師分享、選擇題庫、影片測驗組合、文字雲題庫、互動白板歷程、同步簡報教材及各分類資料夾），一鍵複製到其他多個班級，免除重複出題與備課！
               </p>
 
               <!-- 第 1 步：選擇來源班級 -->
@@ -2262,9 +2262,21 @@
                     <span>☁️ 文字雲題庫</span>
                     <span id="badgeCopyWordCloudCount" style="font-size: 14px; background: rgba(0,122,255,0.1); color: var(--accent-color); padding: 2px 6px; border-radius: 10px; margin-left: auto;">0題</span>
                   </label>
+
+                  <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 8px 10px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
+                    <input type="checkbox" id="chkCopyWhiteboard" style="cursor: pointer;">
+                    <span>🖍️ 互動白板歷程</span>
+                    <span id="badgeCopyWhiteboardCount" style="font-size: 14px; background: rgba(0,122,255,0.1); color: var(--accent-color); padding: 2px 6px; border-radius: 10px; margin-left: auto;">0份</span>
+                  </label>
+
+                  <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 8px 10px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
+                    <input type="checkbox" id="chkCopyPresentation" style="cursor: pointer;">
+                    <span>📽️ 同步簡報教材</span>
+                    <span id="badgeCopyPresentationCount" style="font-size: 14px; background: rgba(0,122,255,0.1); color: var(--accent-color); padding: 2px 6px; border-radius: 10px; margin-left: auto;">0份</span>
+                  </label>
                 </div>
                 <div style="margin-top: 8px; font-size: 14px; color: var(--text-secondary);">
-                  📁 備註：提問、圖片、影片、教師分享之<strong>分類資料夾將自動完整隨附複製</strong>，保持分類井然有序。
+                  📁 備註：提問、圖片、影片、教師分享之<strong>分類資料夾將自動完整隨附複製</strong>，保持分類井然有序。同步簡報教材不含學生作答記錄；「累加追加」模式會略過目標班級已有同名的白板歷程與簡報教材。
                 </div>
               </div>
 
@@ -6688,7 +6700,7 @@ Python</pre>
   
   <script src="js/board-connection.js?v=c3"></script>
   <script src="js/archive-store.js?v=c3"></script>
-  <script src="js/firebase-config.js?v=c10"></script>
+  <script src="js/firebase-config.js?v=c11"></script>
   <script defer src="js/board-start.js?v=c12"></script>
   <script type="application/x-board-script" data-src="js/teacher_auth_manager.js?v=c5"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/character_pool.js?v=c1"></script>
@@ -6698,7 +6710,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c14"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c74"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c75"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c14"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>
