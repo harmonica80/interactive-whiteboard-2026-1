@@ -23753,13 +23753,13 @@ class App {
             <div style="font-size: 14px; font-weight: bold; color: var(--text-primary);">⏱️ 簽到限時：</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(30)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec30">30 秒</button>
-              <button type="button" class="presentation-tool-btn purple active" onclick="window.app && window.app.setCheckInDuration(60)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec60">60 秒 (推薦)</button>
+              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(60)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec60">60 秒</button>
               <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(90)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec90">90 秒</button>
               <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(120)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec120">2 分鐘</button>
-              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(180)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec180">3 分鐘</button>
+              <button type="button" class="presentation-tool-btn purple active" onclick="window.app && window.app.setCheckInDuration(180)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec180">3 分鐘</button>
               <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.setCheckInDuration(0)" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;" id="btnSec0">不限時</button>
             </div>
-            <input type="hidden" id="selectedCheckInDuration" value="60">
+            <input type="hidden" id="selectedCheckInDuration" value="180">
           </div>
 
           <!-- 獎勵點數選項 -->
@@ -23839,7 +23839,7 @@ class App {
     const title = titleInput && titleInput.value.trim() ? titleInput.value.trim() : '課堂限時簽到';
 
     const durInput = document.getElementById('selectedCheckInDuration');
-    const duration = durInput ? parseInt(durInput.value, 10) : 60;
+    const duration = durInput ? parseInt(durInput.value, 10) : 180;
 
     const rewardCheck = document.getElementById('checkInRewardPointsCheck');
     const rewardPoints = (rewardCheck && rewardCheck.checked) ? 1 : 0;
