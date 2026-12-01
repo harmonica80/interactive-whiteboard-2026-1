@@ -1237,7 +1237,9 @@
 .pres-settings-summary-title {
   flex: 1;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
+  /* 微軟正黑體在部分 Windows 環境中文粗體不明顯，加描邊確保標題看得出加粗 */
+  -webkit-text-stroke: 0.5px currentColor;
 }
 
 .pres-settings-summary-meta {
