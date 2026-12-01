@@ -10755,7 +10755,10 @@ body.is-admin-logged-in .floating-student-avatar-container {
 
 /* 學生名冊：同學資料權限設定（獨立一行、醒目開關） */
 .roster-permission-panel {
-  margin-top: 12px;
+  flex: 1 1 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0;
   padding: 12px 14px;
   border: 1.5px solid var(--accent-color);
   border-radius: 12px;
