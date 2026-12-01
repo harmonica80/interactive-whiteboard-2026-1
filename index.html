@@ -10,7 +10,7 @@
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
   <link rel="stylesheet" href="css/style.css?v=522">
-  <link rel="stylesheet" href="css/presentation.css?v=c5">
+  <link rel="stylesheet" href="css/presentation.css?v=c6">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -1447,13 +1447,13 @@
 
             <ol style="font-size: 16px; margin: 0 0 16px 0; padding-left: 64px; color: var(--text-primary); line-height: 1.8;">
               <li style="margin-bottom: 12px;">
-                <strong>首次進入管理後台</strong>：點選白板畫面右下角的「<span style="color: var(--accent-color); font-weight: bold;">💡 燈泡</span>」，再選擇「<span style="color: var(--accent-color); font-weight: bold;">管理後台</span>」按鈕。首次登入時可使用初始預設密碼 <code>1234</code> 進入（享有自首次啟用起算一週／7 天寬限期）；登入後請及早設定專屬密碼與安全自救問題。
+                <strong>首次進入管理後台</strong>：點選白板畫面右下角的「<span style="color: var(--accent-color); font-weight: bold;">💡 燈泡</span>」，再選擇「<span style="color: var(--accent-color); font-weight: bold;">管理後台</span>」按鈕。首次登入時可使用初始預設密碼 <code>1234</code> 進入（享有自首次啟用起算一週／7 天寬限期）；登入後請及早設定專屬密碼與密碼提示。
               </li>
               <li style="margin-bottom: 12px;">
                 <strong>設定教師專屬密碼</strong>：登入後，請於「系統設定」選單點選「<span style="color: #4f46e5; font-weight: bold;">教師身分與密碼安全設定</span>」。在此自訂您的專屬管理密碼（至少 8 碼）。<strong>一旦設定完成，舊預設密碼即刻失效</strong>，避免他人任意進入。
               </li>
               <li style="margin-bottom: 12px;">
-                <strong>填寫密碼提示</strong>：建議設定只有自己看得懂的「密碼提示」（請勿直接寫出密碼）。若日後遺忘密碼，點選登入畫面的「❓ 忘記密碼？」即可查看提示；為避免答案被他人猜中，系統已不再提供「安全問題」重設方式。
+                <strong>填寫密碼提示</strong>：建議設定只有自己看得懂的「密碼提示」（請勿直接寫出密碼）。若日後遺忘密碼，點選登入畫面的「❓ 忘記密碼？」即可查看提示。
               </li>
               <li style="margin-bottom: 8px;">
                 <strong>一組密碼，所有班級白板通用</strong>：同一位老師所建立的多個班級白板，均自動共用您所設定的專屬密碼，免除記憶多組密碼的負擔。
@@ -1794,7 +1794,9 @@
               <div class="admin-cat-body">
                 <div class="admin-features-grid">
                   <div class="admin-feature-card" role="button" tabindex="0" onclick="window.classroomPracticeTimer.open()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.classroomPracticeTimer.open()}">
-                    <div class="admin-feature-icon-box" aria-hidden="true" style="font-size:40px">⏱️</div>
+                    <div class="admin-feature-icon-box">
+                      <img src="images/admin_icons/game_timer.svg" width="64" height="64" alt="課堂計時器">
+                    </div>
                     <div class="admin-feature-card-title">課堂計時器</div>
                     <div class="admin-feature-card-desc">自訂練習時間、儲存常用設定、最後 10 秒倒數提示音，並可開啟獨立置頂視窗。</div>
                     <div class="admin-feature-btn-pill">開啟計時器 ➔</div>
@@ -1841,8 +1843,8 @@
 
                   <!-- 即時文字雲 -->
                   <div class="admin-feature-card" onclick="window.app.openAdminFeature('gameWordCloud')">
-                    <div class="admin-feature-icon-box" style="display: flex; align-items: center; justify-content: center; font-size: 40px;">
-                      ☁️
+                    <div class="admin-feature-icon-box">
+                      <img src="images/admin_icons/game_wordcloud.svg" width="64" height="64" alt="即時文字雲">
                     </div>
                     <div class="admin-feature-card-title">即時文字雲</div>
                     <div class="admin-feature-card-desc">文字與圖片題型出題 (支援直接 Ctrl+V 貼上截圖與圖檔上傳)、全班即時詞頻螺旋雲演算、排行與高畫質 PNG 匯出。</div>
@@ -1936,8 +1938,8 @@
               <div class="admin-cat-body"><div class="admin-features-grid">
                   <!-- 功能模組啟用設定 -->
                   <div class="admin-feature-card" onclick="window.app.openAdminFeature('whiteboardFeatures')">
-                    <div class="admin-feature-icon-box" style="display: flex; align-items: center; justify-content: center; font-size: 38px;">
-                      🎛️
+                    <div class="admin-feature-icon-box">
+                      <img src="images/admin_icons/system_features.svg" width="64" height="64" alt="功能模組啟用設定">
                     </div>
                     <div class="admin-feature-card-title">功能模組啟用設定</div>
                     <div class="admin-feature-card-desc">自訂各教學功能模組啟用狀態（提問、圖片、影片、測驗、抽人、文字雲、白板、同步簡報、專注力等），未啟用之功能前台選單與後台總覽皆自動隱藏。</div>
@@ -1945,14 +1947,14 @@
                   </div>
                   <!-- 懸浮按鈕顯示位置設定 -->
                   <div class="admin-feature-card" onclick="window.app.openAdminFeature('floatingButtonPosition')">
-                    <div class="admin-feature-icon-box" style="display: flex; align-items: center; justify-content: center; font-size: 38px;">
-                      🧭
+                    <div class="admin-feature-icon-box">
+                      <img src="images/admin_icons/system_float_position.svg" width="64" height="64" alt="懸浮按鈕顯示位置設定">
                     </div>
                     <div class="admin-feature-card-title">懸浮按鈕顯示位置設定</div>
                     <div class="admin-feature-card-desc">自訂預設在右下角的懸浮按鈕顯示於左側或右側，並可自由選擇僅老師或全班一起同步調整。</div>
                     <div class="admin-feature-btn-pill">進入全頁功能 ➔</div>
                   </div>
-                  <div class="admin-feature-card" onclick="window.app.openAdminFeature('systemFaq')"><div class="admin-feature-icon-box" style="font-size:40px">❔</div><div class="admin-feature-card-title">常見問題 FAQ</div><div class="admin-feature-card-desc">查看、編輯常見問題並調整顯示順序。</div><div class="admin-feature-btn-pill">進入全頁功能 ➔</div></div>
+                  <div class="admin-feature-card" onclick="window.app.openAdminFeature('systemFaq')"><div class="admin-feature-icon-box"><img src="images/admin_icons/system_faq.svg" width="64" height="64" alt="常見問題 FAQ"></div><div class="admin-feature-card-title">常見問題 FAQ</div><div class="admin-feature-card-desc">查看、編輯常見問題並調整顯示順序。</div><div class="admin-feature-btn-pill">進入全頁功能 ➔</div></div>
                   <!-- 教師身分與密碼安全設定 -->
                   <div class="admin-feature-card" onclick="window.app.openAdminFeature('classSecurity')">
                     <div class="admin-feature-icon-box">
@@ -1962,7 +1964,7 @@
                     <div class="admin-feature-card-desc">自訂教師專屬密碼（多班級通用）、密碼提示、Firebase 控制台自救說明與防暴力破解保護。</div>
                     <div class="admin-feature-btn-pill">進入全頁功能 ➔</div>
                   </div>
-                  <div class="admin-feature-card" onclick="window.app.openAdminFeature('cloudCleanup')"><div class="admin-feature-icon-box" style="font-size:40px">🧹</div><div class="admin-feature-card-title">Firebase 資料庫深度清理大檔案</div><div class="admin-feature-card-desc">按教室掃描可清理的檔案，核選要刪除的項目。</div><div class="admin-feature-btn-pill">進入全頁功能 ➔</div></div>
+                  <div class="admin-feature-card" onclick="window.app.openAdminFeature('cloudCleanup')"><div class="admin-feature-icon-box"><img src="images/admin_icons/system_cleanup.svg" width="64" height="64" alt="Firebase 資料庫深度清理"></div><div class="admin-feature-card-title">Firebase 資料庫深度清理大檔案</div><div class="admin-feature-card-desc">按教室掃描可清理的檔案，核選要刪除的項目。</div><div class="admin-feature-btn-pill">進入全頁功能 ➔</div></div>
               </div></div>
             </div>
 
@@ -6696,7 +6698,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c14"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c73"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c74"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c14"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>

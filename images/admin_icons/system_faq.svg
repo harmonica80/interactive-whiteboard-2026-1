@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="faqBgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+    <filter id="faqShadow" x="0" y="4" width="128" height="128" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#3730A3" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#faqBgGrad)" filter="url(#faqShadow)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="25.25" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="28" cy="28" r="16" fill="#FFFFFF" fill-opacity="0.2" />
+
+  <!-- 常見問題 FAQ：對話框與問號 -->
+  <path d="M30 34 H98 C104 34 108 38 108 44 V80 C108 86 104 90 98 90 H62 L44 104 V90 H30 C24 90 20 86 20 80 V44 C20 38 24 34 30 34 Z" fill="#FFFFFF" />
+  <path d="M54 54 C54 47 59 43 65 43 C71 43 76 47 76 53 C76 60 66 61 66 69" stroke="#4F46E5" stroke-width="7" stroke-linecap="round" fill="none" />
+  <circle cx="66" cy="79" r="4.5" fill="#4F46E5" />
+  <circle cx="104" cy="24" r="5" fill="#FFFFFF" opacity="0.9" />
+</svg>

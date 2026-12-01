@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="clnBgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#BE123C" />
+    </linearGradient>
+    <filter id="clnShadow" x="0" y="4" width="128" height="128" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#9F1239" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#clnBgGrad)" filter="url(#clnShadow)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="25.25" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="28" cy="28" r="16" fill="#FFFFFF" fill-opacity="0.2" />
+
+  <!-- Firebase 資料庫深度清理：資料庫與掃把 -->
+  <ellipse cx="50" cy="38" rx="26" ry="9" fill="#FFFFFF" />
+  <path d="M24 38 V86 C24 91 36 95 50 95 C64 95 76 91 76 86 V38 C76 43 64 47 50 47 C36 47 24 43 24 38 Z" fill="#FFE4E6" />
+  <path d="M24 54 C24 59 36 63 50 63 C64 63 76 59 76 54 M24 70 C24 75 36 79 50 79 C64 79 76 75 76 70" stroke="#FDA4AF" stroke-width="3" fill="none" />
+  <line x1="102" y1="26" x2="84" y2="78" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+  <path d="M74 76 L96 84 L92 104 L64 94 Z" fill="#FDE047" />
+  <path d="M70 92 L68 100 M78 95 L76 103 M86 98 L84 106" stroke="#CA8A04" stroke-width="2.5" stroke-linecap="round" />
+  <circle cx="108" cy="58" r="4" fill="#FFFFFF" opacity="0.8" />
+</svg>

@@ -6275,7 +6275,7 @@ class App {
         id: 'adminWhiteboardFeaturesSection',
         title: '功能模組啟用設定',
         category: '系統設定',
-        icon: 'images/admin_icons/system_reset.svg'
+        icon: 'images/admin_icons/system_features.svg'
       },
       classStudents: {
         id: 'adminClassStudentsSection',
@@ -6305,10 +6305,10 @@ class App {
         id: 'adminFloatingButtonPositionSection',
         title: '懸浮按鈕顯示位置設定',
         category: '系統設定',
-        icon: 'images/admin_icons/class_reg.svg'
+        icon: 'images/admin_icons/system_float_position.svg'
       },
-      cloudCleanup: { id: 'adminCloudCleanupSection', title: 'Firebase 資料庫深度清理大檔案', category: '系統設定', icon: 'images/admin_icons/system_reset.svg' },
-      systemFaq: { id: 'adminSystemFaqSection', title: '常見問題 FAQ', category: '系統設定', icon: 'images/admin_icons/system_reset.svg' },
+      cloudCleanup: { id: 'adminCloudCleanupSection', title: 'Firebase 資料庫深度清理大檔案', category: '系統設定', icon: 'images/admin_icons/system_cleanup.svg' },
+      systemFaq: { id: 'adminSystemFaqSection', title: '常見問題 FAQ', category: '系統設定', icon: 'images/admin_icons/system_faq.svg' },
       classReaction: {
         id: 'adminReactionSettingsSection',
         title: '即時互動回饋設定',
@@ -6349,7 +6349,7 @@ class App {
         id: 'adminWordCloudSection',
         title: '即時文字雲',
         category: '教學互動管理',
-        icon: 'images/admin_icons/game_focus.svg'
+        icon: 'images/admin_icons/game_wordcloud.svg'
       },
       qaMgmt: {
         id: 'adminQuestionSection',

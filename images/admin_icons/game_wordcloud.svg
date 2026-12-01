@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="wcdBgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <filter id="wcdShadow" x="0" y="4" width="128" height="128" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#1D4ED8" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#wcdBgGrad)" filter="url(#wcdShadow)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="25.25" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="28" cy="28" r="16" fill="#FFFFFF" fill-opacity="0.2" />
+
+  <!-- 即時文字雲：雲朵與文字 -->
+  <path d="M36 92 C22 92 16 80 22 70 C26 62 34 60 40 62 C42 46 56 38 70 42 C80 45 86 52 88 60 C100 58 110 66 108 78 C107 87 100 92 92 92 Z" fill="#FFFFFF" />
+  <rect x="38" y="64" width="34" height="8" rx="4" fill="#2563EB" />
+  <rect x="76" y="64" width="16" height="8" rx="4" fill="#38BDF8" />
+  <rect x="44" y="77" width="18" height="7" rx="3.5" fill="#60A5FA" />
+  <rect x="66" y="77" width="28" height="7" rx="3.5" fill="#1D4ED8" />
+  <circle cx="98" cy="34" r="5" fill="#FFFFFF" opacity="0.9" />
+  <circle cx="24" cy="104" r="4" fill="#FFFFFF" opacity="0.7" />
+</svg>

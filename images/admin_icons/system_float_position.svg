@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="fltBgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ADE80" />
+      <stop offset="100%" stop-color="#15803D" />
+    </linearGradient>
+    <filter id="fltShadow" x="0" y="4" width="128" height="128" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#166534" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#fltBgGrad)" filter="url(#fltShadow)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="25.25" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="28" cy="28" r="16" fill="#FFFFFF" fill-opacity="0.2" />
+
+  <!-- 懸浮按鈕顯示位置：螢幕與角落按鈕 -->
+  <rect x="22" y="30" width="84" height="60" rx="10" fill="#FFFFFF" />
+  <rect x="30" y="38" width="44" height="6" rx="3" fill="#BBF7D0" />
+  <rect x="30" y="50" width="32" height="6" rx="3" fill="#DCFCE7" />
+  <circle cx="92" cy="76" r="9" fill="#22C55E" />
+  <path d="M88 76 H96 M92 72 V80" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <rect x="54" y="90" width="20" height="10" fill="#FFFFFF" />
+  <rect x="42" y="98" width="44" height="7" rx="3.5" fill="#FFFFFF" />
+  <path d="M70 66 L80 72 L74 74 L72 80 Z" fill="#15803D" />
+  <circle cx="104" cy="22" r="4" fill="#FFFFFF" opacity="0.8" />
+</svg>
