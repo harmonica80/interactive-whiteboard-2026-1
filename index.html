@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
   <link rel="stylesheet" href="css/style.css?v=525">
   <script src="js/board-dialog.js?v=c1"></script>
-  <link rel="stylesheet" href="css/presentation.css?v=c7">
+  <link rel="stylesheet" href="css/presentation.css?v=c8">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -788,7 +788,14 @@
                 </div>
               </div>
 
-              <button type="button" class="presentation-tool-btn" id="btnSlideToolLaser" title="發光雷射筆，滑鼠移動即時同步全班視線">🔴 雷射筆</button>
+              <div class="presentation-pen-wrapper" style="position: relative; display: inline-flex; align-items: center;">
+                <button type="button" class="presentation-tool-btn" id="btnSlideToolLaser" title="滑鼠指標：指標位置即時同步全班視線">🖱️ 滑鼠指標</button>
+                <div class="presentation-pen-palette presentation-pointer-palette" id="presentationPointerPalette" style="display: none;" role="group" aria-label="選擇滑鼠指標樣式">
+                  <button type="button" class="presentation-pointer-option is-selected" data-pointer="hand" title="卡通手指"><img src="images/pointers/pointer_hand.webp" alt="卡通手指" draggable="false"></button>
+                  <button type="button" class="presentation-pointer-option" data-pointer="arrow" title="箭頭"><img src="images/pointers/pointer_arrow.webp" alt="箭頭" draggable="false"></button>
+                  <button type="button" class="presentation-pointer-option" data-pointer="click" title="點擊手勢"><img src="images/pointers/pointer_click.webp" alt="點擊手勢" draggable="false"></button>
+                </div>
+              </div>
               <button type="button" class="presentation-tool-btn" id="btnSlideClearAnnotations" title="清除本頁標記">清除標記</button>
               <span id="presentationDraftStatus" role="status" aria-live="polite"></span>
               <button type="button" class="presentation-tool-btn" id="btnSlideFullscreen" title="進入/退出全螢幕">⛶ 全螢幕</button>
@@ -896,22 +903,9 @@
                 <!-- 繪圖標註層 (老師手繪同步) -->
                 <canvas class="presentation-annotation-canvas" id="presentationAnnotationCanvas"></canvas>
 
-                <!-- 光暈雷射筆點 (如圖 3：半透明黃色圓圈 + 點擊指針手勢) -->
+                <!-- 滑鼠指標（三種樣式，位置與樣式同步全班） -->
                 <div class="presentation-laser-dot" id="presentationLaserDot">
-                  <svg viewBox="0 0 100 100" width="68" height="68" style="overflow: visible; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.3));">
-                    <!-- 半透明黃色圓圈光暈 (圖 3) -->
-                    <circle cx="36" cy="36" r="32" fill="rgba(250, 204, 21, 0.42)" stroke="rgba(234, 179, 8, 0.75)" stroke-width="2.5"/>
-                    <!-- 放射狀光芒線 (圖 3) -->
-                    <line x1="36" y1="11" x2="36" y2="19" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                    <line x1="18" y1="18" x2="24" y2="24" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                    <line x1="54" y1="18" x2="48" y2="24" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                    <line x1="11" y1="36" x2="19" y2="36" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                    <line x1="18" y1="54" x2="24" y2="48" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                    <!-- 指標指尖手勢 (圖 3) -->
-                    <path d="M 36 36 L 47 47 C 49 49, 52 49, 54 47 C 56 45, 56 42, 54 40 L 51 37 C 53 37, 56 36, 56 34 C 56 32, 54 30, 51 30 L 48 30 C 50 29, 52 27, 52 25 C 52 23, 50 21, 47 21 L 42 21 L 42 14 C 42 11, 39 9, 36 9 C 33 9, 30 11, 30 14 L 30 33 L 26 28 C 24 26, 21 26, 19 28 C 17 30, 17 33, 19 35 L 28 46 C 31 51, 35 55, 41 55 L 48 55 C 53 55, 57 51, 57 46 L 57 41" 
-                          transform="translate(6, 6)"
-                          fill="#ffffff" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
+                  <img id="presentationLaserImg" src="images/pointers/pointer_hand.webp" alt="" draggable="false">
                 </div>
 
                 <!-- 學生個人手繪標記作答畫布 (圖 3) -->
@@ -6733,7 +6727,7 @@ Python</pre>
   <script type="application/x-board-script" data-src="js/video_quiz.js?v=c13"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c15"></script>
+  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c16"></script>
   <script type="application/x-board-script" data-src="js/group_manager.js?v=c2"></script>
   
   <!-- 問題彈出視窗 -->

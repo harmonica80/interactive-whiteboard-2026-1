@@ -5,7 +5,7 @@
  * 1. 權限管控 (Item 1)：由老師端開關「🔒 僅老師進行 / 🔓 學生可操作」，預設僅老師主控。
  * 2. 修復彈窗失效 (Item 2)：修復「本頁設定」與「匯入/匯出」之 .modal-overlay.active 顯現邏輯。
  * 3. 移除關閉按鈕 (Item 3)：依要求徹底移除頂部 redundant 關閉按鈕。
- * 4. 半透明黃色圓圈 + 點擊手勢指針雷射筆 (Item 4，參照圖 3)。
+ * 4. 滑鼠指標（卡通手指／箭頭／點擊手勢三種樣式，位置與樣式同步全班）。
  * 5. 簡報控制功能往上移並整合為同一行 (Item 5，參照圖 4)。
  * ==========================================================================
  */
@@ -13,6 +13,13 @@
   'use strict';
 
   class PresentationManager {
+    // 滑鼠指標樣式：圖片、顯示寬度、高寬比，以及指尖（熱點）在圖片中的相對位置
+    static POINTER_STYLES = {
+      hand: { src: 'images/pointers/pointer_hand.webp', width: 64, ratio: 250 / 256, hx: 0.06, hy: 0.06 },
+      arrow: { src: 'images/pointers/pointer_arrow.webp', width: 46, ratio: 256 / 198, hx: 0.09, hy: 0.06 },
+      click: { src: 'images/pointers/pointer_click.webp', width: 66, ratio: 256 / 254, hx: 0.23, hy: 0.22 }
+    };
+
     constructor() {
       // 簡報核心資料
       this.remoteSlideSource = null;
@@ -37,6 +44,9 @@
       this.isDrawing = false;
       this.currentStroke = null;
       this.lastLaserBroadcast = 0;
+      // 滑鼠指標樣式（hand 卡通手指 / arrow 箭頭 / click 點擊手勢），老師的選擇會同步給全班
+      try { this.pointerStyle = window.boardStorage?.local?.getItem('presentation_pointer_style') || 'hand'; } catch (_) { this.pointerStyle = 'hand'; }
+      if (!PresentationManager.POINTER_STYLES?.[this.pointerStyle]) this.pointerStyle = 'hand';
 
       // 互動與作答 (圖 4 & 圖 5)
       this.submissions = {}; // { [slideId]: { [studentUid]: { userName, avatar, answers, timestamp } } }
@@ -167,6 +177,8 @@
         emptyHint: document.getElementById('presentationEmptyHint'),
         annotationCanvas: document.getElementById('presentationAnnotationCanvas'),
         laserDot: document.getElementById('presentationLaserDot'),
+        laserImg: document.getElementById('presentationLaserImg'),
+        pointerPalette: document.getElementById('presentationPointerPalette'),
         urlBadge: document.getElementById('presentationUrlBadge'),
         urlBadgesContainer: document.getElementById('presentationUrlBadgesContainer'),
         liveBadge: document.getElementById('presentationLiveBadge'),
@@ -360,8 +372,22 @@
         }
       });
       if (els.btnToolLaser) {
-        els.btnToolLaser.onclick = () => this.setTool(this.currentTool === 'laser' ? 'none' : 'laser');
+        els.btnToolLaser.onclick = (e) => {
+          e.stopPropagation();
+          const turnOn = this.currentTool !== 'laser';
+          this.setTool(turnOn ? 'laser' : 'none');
+          if (els.pointerPalette) els.pointerPalette.style.display = turnOn ? 'flex' : 'none';
+        };
       }
+      if (els.pointerPalette) {
+        els.pointerPalette.querySelectorAll('[data-pointer]').forEach(btn => {
+          btn.onclick = (e) => { e.stopPropagation(); this.setPointerStyle(btn.dataset.pointer); };
+        });
+        document.addEventListener('click', (e) => {
+          if (!els.pointerPalette.contains(e.target) && !els.btnToolLaser?.contains(e.target)) els.pointerPalette.style.display = 'none';
+        });
+      }
+      this.applyPointerStyle(this.pointerStyle);
       if (els.btnClearAnnotations) {
         els.btnClearAnnotations.onclick = () => this.clearAnnotations();
       }
@@ -1031,6 +1057,7 @@
       this._onLaserChange = (snap) => {
         const laser = snap.val();
         if (this.isRemoteBroadcastingActive && laser) {
+          if (laser.style && PresentationManager.POINTER_STYLES[laser.style]) this.applyPointerStyle(laser.style);
           this.updateLaserPointer(laser.rx, laser.ry, laser.active);
         }
       };
@@ -1121,7 +1148,7 @@
       }
     }
 
-    // 廣播雷射筆位置 (節流 65ms 與微動略過，大幅減少高頻小封包)
+    // 廣播滑鼠指標位置與樣式 (節流 65ms 與微動略過，大幅減少高頻小封包)
     broadcastLaser(rx, ry, active) {
       if (!this.isPresenting || typeof db === 'undefined') return;
       const now = Date.now();
@@ -1144,6 +1171,7 @@
         rx: Math.round(rx * 1000) / 1000,
         ry: Math.round(ry * 1000) / 1000,
         active,
+        style: this.pointerStyle || 'hand',
         ts: now
       }).catch(() => {});
     }
@@ -1293,7 +1321,7 @@
         annotationCanvas.classList.toggle('interactive', tool === 'pen');
       }
       if (screen) {
-        screen.style.cursor = tool === 'laser' ? 'crosshair' : (tool === 'pen' ? 'crosshair' : 'default');
+        screen.style.cursor = tool === 'laser' ? 'none' : (tool === 'pen' ? 'crosshair' : 'default');
       }
 
       if (tool !== 'pen' && penPalette) {
@@ -1303,10 +1331,40 @@
       if (tool !== 'laser') {
         this.updateLaserPointer(0, 0, false);
         this.broadcastLaser(0, 0, false);
+        if (this.els.pointerPalette) this.els.pointerPalette.style.display = 'none';
       }
     }
 
-    // 更新雷射筆外觀座標 (圖 3：半透明黃色圓圈 + 點擊手勢指針)
+    // 套用滑鼠指標樣式：更換圖片並讓指尖／箭尖對準實際位置
+    applyPointerStyle(style) {
+      const conf = PresentationManager.POINTER_STYLES[style] || PresentationManager.POINTER_STYLES.hand;
+      const { laserDot, laserImg, pointerPalette } = this.els || {};
+      if (laserImg) {
+        if (!laserImg.getAttribute('src') || !laserImg.getAttribute('src').endsWith(conf.src)) laserImg.src = conf.src;
+        laserImg.style.width = `${conf.width}px`;
+      }
+      if (laserDot) laserDot.style.transform = `translate(${-conf.width * conf.hx}px, ${-conf.width * conf.ratio * conf.hy}px)`;
+      if (pointerPalette) {
+        pointerPalette.querySelectorAll('[data-pointer]').forEach(btn => {
+          const on = btn.dataset.pointer === style;
+          btn.classList.toggle('is-selected', on); btn.setAttribute('aria-pressed', String(on));
+        });
+      }
+    }
+
+    // 老師切換指標樣式：記住選擇，同步廣播給學生
+    setPointerStyle(style) {
+      if (!PresentationManager.POINTER_STYLES[style]) return;
+      this.pointerStyle = style;
+      try { window.boardStorage?.local?.setItem('presentation_pointer_style', style); } catch (_) {}
+      this.applyPointerStyle(style);
+      if (this.currentTool !== 'laser') this.setTool('laser');
+      if (this.isPresenting && typeof db !== 'undefined' && this.lastLaserActive) {
+        db.ref('presentation/laser/style').set(style).catch(() => {});
+      }
+    }
+
+    // 更新滑鼠指標位置
     updateLaserPointer(rx, ry, active) {
       const dot = this.els.laserDot;
       if (!dot) return;

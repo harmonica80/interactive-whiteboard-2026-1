@@ -589,14 +589,47 @@
   cursor: crosshair;
 }
 
-/* 雷射筆發光效果 (如圖 3：半透明黃色圓圈 + 點擊指針手勢) */
+/* 滑鼠指標（取代原雷射筆）：位置以 left/top 指定，transform 依樣式對齊指尖 */
 .presentation-laser-dot {
   position: absolute;
   pointer-events: none;
-  transform: translate(-36px, -36px);
   z-index: 15;
   display: none;
   transition: opacity 0.15s;
+}
+.presentation-laser-dot img {
+  display: block;
+  width: 64px;
+  height: auto;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
+  user-select: none;
+}
+.presentation-pointer-palette {
+  gap: 6px;
+}
+.presentation-pointer-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-input);
+  cursor: pointer;
+}
+.presentation-pointer-option img {
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: none;
+}
+.presentation-pointer-option:hover {
+  border-color: var(--border-color);
+}
+.presentation-pointer-option.is-selected {
+  border-color: var(--accent-color);
+  background: var(--bg-card);
 }
 
 /* 外部 URL 懸浮容器與按鈕 (z-index 提高至 30，確保高於手繪作答畫布 22 可正常點按；支援最多 3 個連結) */
