@@ -36,3 +36,17 @@
 .practice-timer-hint { text-align:center; }
 
 .student-practice-timer { padding:9px 13px; color:var(--text-primary); background:var(--bg-card); border:1px solid var(--border-color); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* 常用時間：一列可直接點選套用的按鈕 */
+.practice-preset-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 14px; }
+.practice-preset-empty { font-size:14px; color:var(--text-secondary); }
+.practice-preset-chip { display:inline-flex; align-items:stretch; border:1.5px solid var(--border-color); border-radius:10px; background:var(--bg-card); overflow:hidden; }
+.practice-preset-chip.is-selected { border-color:var(--accent-color); box-shadow:0 0 0 1px var(--accent-color) inset; }
+.practice-preset-apply { display:inline-flex; align-items:baseline; gap:6px; padding:7px 12px; border:0; background:transparent; color:var(--text-primary); font-size:15px; font-weight:700; cursor:pointer; }
+.practice-preset-apply small { font-size:14px; font-weight:600; color:var(--accent-color); font-variant-numeric:tabular-nums; }
+.practice-preset-apply:hover:not(:disabled) { background:var(--bg-input); }
+.practice-preset-remove { padding:0 9px; border:0; border-left:1px solid var(--border-color); background:transparent; color:var(--text-secondary); font-size:14px; cursor:pointer; }
+.practice-preset-remove:hover:not(:disabled) { background:var(--bg-input); color:var(--danger-color, var(--text-primary)); }
+.practice-preset-apply:disabled, .practice-preset-remove:disabled { opacity:.5; cursor:not-allowed; }
+.practice-preset-apply:focus-visible, .practice-preset-remove:focus-visible { outline:2px solid var(--accent-color); outline-offset:-2px; }
+.practice-preset-apply > span { -webkit-text-stroke:0.3px currentColor; }
