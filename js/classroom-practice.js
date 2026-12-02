@@ -48,6 +48,33 @@
   }
 
   let selectedPreset = -1;
+  // 常用時間雲端同步：存放於 teachers/<教師代號>/timerPresets，同一位老師在任何裝置登入後台都能使用
+  const cloudRef = () => {
+    const tid = window.teacherAuthManager?.getActiveTeacherId?.();
+    return tid && typeof window.rawRef === 'function' ? window.rawRef(`teachers/${tid}/timerPresets`) : null;
+  };
+  const normalizePresets = value => (Array.isArray(value) ? value : Object.values(value || {}))
+    .filter(item => item && typeof item.name === 'string' && Number.isInteger(Number(item.seconds)) && Number(item.seconds) > 0)
+    .map(item => ({ name: item.name.slice(0, 40), seconds: Number(item.seconds) }));
+  async function pushCloud(items) {
+    const ref = cloudRef(); if (!ref) return;
+    try { await ref.set(items); }
+    catch (_) { window.app?.showNotification?.('常用時間雲端同步失敗', '已先儲存在此瀏覽器，請檢查網路後再試一次。'); }
+  }
+  async function pullCloud() {
+    const ref = cloudRef(); if (!ref) return;
+    try {
+      const snap = await ref.once('value');
+      if (snap.exists()) {
+        const items = normalizePresets(snap.val());
+        try { store().setItem(key, JSON.stringify(items)); store().setItem('classroom_timer_defaults_added_v1', '1'); } catch (_) {}
+        syncPresets();
+      } else {
+        // 雲端尚無資料：把此瀏覽器現有的常用時間搬上雲端，之後各裝置共用
+        await pushCloud(read(key));
+      }
+    } catch (_) { /* 離線時沿用此瀏覽器的常用時間 */ }
+  }
   function syncPresets() {
     const bar = $('practiceTimerPresets'); if (!bar) return;
     const items = read(key);
@@ -72,7 +99,7 @@
     });
   }
   const timer = {
-    open() { if (!allowed()) return; syncPresets(); try { timer.setAnimation(store().getItem('classroom_timer_animation') || 'none'); } catch (_) {} const dialog=$('practiceTimerModal'); if (!dialog.open) dialog.showModal(); update(); },
+    open() { if (!allowed()) return; syncPresets(); pullCloud(); try { timer.setAnimation(store().getItem('classroom_timer_animation') || 'none'); } catch (_) {} const dialog=$('practiceTimerModal'); if (!dialog.open) dialog.showModal(); update(); },
     setAnimation(value) {
       if (!allowed()) return; const path=animations[value]; const img=$('practiceTimerAnimationImage'); if(img){img.hidden=!path;if(path)img.src=path;}
       const select=$('practiceTimerAnimation');if(select)select.value=path?value:'none';
@@ -90,9 +117,9 @@
     pause() { if (!allowed() || !end) return; remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000)); stop(); mode='paused'; $('practiceTimerState').textContent = '已暫停'; broadcastTimer(); update(); },
     resume() { if (!allowed() || end || !remaining) return; if (audio) audio.resume(); mode='running'; end = Date.now() + remaining * 1000; lastSecond = null; $('practiceTimerState').textContent = '計時中'; broadcastTimer(); update(); interval = setInterval(update, 250); },
     reset() { if (!allowed()) return; stop(); remaining = 0; mode='idle'; if($('practiceTimerFloating'))$('practiceTimerFloating').hidden=true; lastSecond = null; $('practiceTimerMinutes').value=String(Math.floor(configured/60)).padStart(2,'0'); $('practiceTimerSeconds').value=String(configured%60).padStart(2,'0'); $('practiceTimerState').textContent = '尚未開始'; broadcastTimer(); update(); },
-    save() { if (!allowed()) return; const m = Number($('practiceTimerMinutes').value), s = Number($('practiceTimerSeconds').value), name = $('practiceTimerName').value.trim(); if (!name || !Number.isInteger(m) || !Number.isInteger(s) || m < 0 || m > 180 || s < 0 || s > 59 || !(m * 60 + s)) { alert('請輸入名稱與有效的時間。'); return; } const items = read(key); const idx = items.findIndex(x => x.name === name); if (idx >= 0) items[idx] = {name, seconds:m * 60 + s}; else items.push({name, seconds:m * 60 + s}); selectedPreset = idx >= 0 ? idx : items.length - 1; if (write(key, items)) syncPresets(); },
+    save() { if (!allowed()) return; const m = Number($('practiceTimerMinutes').value), s = Number($('practiceTimerSeconds').value), name = $('practiceTimerName').value.trim(); if (!name || !Number.isInteger(m) || !Number.isInteger(s) || m < 0 || m > 180 || s < 0 || s > 59 || !(m * 60 + s)) { alert('請輸入名稱與有效的時間。'); return; } const items = read(key); const idx = items.findIndex(x => x.name === name); if (idx >= 0) items[idx] = {name, seconds:m * 60 + s}; else items.push({name, seconds:m * 60 + s}); selectedPreset = idx >= 0 ? idx : items.length - 1; if (write(key, items)) { syncPresets(); pushCloud(items); } },
     select(index) { if (!allowed() || mode === 'running' || mode === 'paused') return; const item = read(key)[Number(index)]; if (!item) return; selectedPreset = Number(index); $('practiceTimerName').value = item.name; $('practiceTimerMinutes').value = Math.floor(item.seconds / 60); $('practiceTimerSeconds').value = String(item.seconds % 60).padStart(2,'0'); $('practiceTimerMinutes').value=String(Math.floor(item.seconds/60)).padStart(2,'0'); configured=item.seconds; mode='idle'; $('practiceTimerState').textContent='尚未開始'; update(); syncPresets(); },
-    remove(index) { if (!allowed()) return; const items = read(key); const i = Number(index); if (!items[i]) return; if (!confirm(`刪除常用時間「${items[i].name}」？`)) return; items.splice(i, 1); if (selectedPreset === i) selectedPreset = -1; else if (selectedPreset > i) selectedPreset -= 1; if (write(key, items)) syncPresets(); },
+    remove(index) { if (!allowed()) return; const items = read(key); const i = Number(index); if (!items[i]) return; if (!confirm(`刪除常用時間「${items[i].name}」？`)) return; items.splice(i, 1); if (selectedPreset === i) selectedPreset = -1; else if (selectedPreset > i) selectedPreset -= 1; if (write(key, items)) { syncPresets(); pushCloud(items); } },
     async popout() {
       if (!allowed()) return;
       if (!window.documentPictureInPicture) { alert('此瀏覽器不支援獨立置頂視窗；請使用 Chrome 或 Edge，或使用頁面上的浮動計時器。'); return; }

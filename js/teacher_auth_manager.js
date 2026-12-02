@@ -373,6 +373,8 @@
         updatedAt: Date.now(),
         createdAt: existing.createdAt || Date.now()
       };
+      // 保留課堂計時器的常用時間（存於同一教師節點，避免儲存密碼設定時被覆蓋）
+      if (existing.timerPresets) updated.timerPresets = existing.timerPresets;
 
       // 儲存至本機快取
       try {
