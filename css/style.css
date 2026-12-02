@@ -10842,3 +10842,114 @@ body.is-admin-logged-in .floating-student-avatar-container {
   font-size: 14px;
   color: var(--text-secondary);
 }
+
+/* ===== 白板風格彈出訊息（取代 alert / confirm / prompt） ===== */
+.board-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+}
+.board-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.board-dialog-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 24px 20px 20px;
+  text-align: center;
+}
+.board-dialog-icon {
+  font-size: 32px;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.board-dialog-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: pre-line;
+  word-break: break-word;
+}
+.board-dialog-message {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  word-break: break-word;
+  text-align: left;
+  max-width: 100%;
+}
+.board-dialog-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 2px solid var(--accent-color);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.board-dialog-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 25%, transparent);
+}
+.board-dialog-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+}
+.board-dialog-btn {
+  flex: 1;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+.board-dialog-btn[hidden] {
+  display: none;
+}
+.board-dialog-btn.cancel {
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+.board-dialog-btn.confirm {
+  background: var(--accent-color);
+  color: #ffffff;
+}
+.board-dialog-btn.confirm:hover {
+  background: var(--accent-hover);
+}
+.board-dialog-btn.confirm.danger {
+  background: var(--danger-color);
+}
+.board-dialog-btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+  outline-offset: 2px;
+}
+.board-dialog-actions.is-stacked {
+  flex-direction: column;
+}
+.board-dialog-btn.cancel.subtle {
+  background: transparent;
+  border-color: transparent;
+}

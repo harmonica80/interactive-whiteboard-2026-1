@@ -2405,10 +2405,10 @@ class Quiz {
         }
       );
     } else {
-      if (confirm(`確定要刪除題目「${qText}」嗎？`)) {
-        if (!window.app?.isAdmin) return;
-          ref.child(key).remove().then(() => { delete records[key]; this.renderQuizBankListUI(); this.renderQuizHistoryUI(); });
-      }
+      window.boardDialog.confirm(`確定要刪除題目「${qText}」嗎？`, { danger: true }).then(ok => {
+        if (!ok || !window.app?.isAdmin) return;
+        ref.child(key).remove().then(() => { delete records[key]; this.renderQuizBankListUI(); this.renderQuizHistoryUI(); });
+      });
     }
   }
 

@@ -128,7 +128,7 @@
       };
       if (typeof window.app?.showConfirmModal === 'function') {
         window.app.showConfirmModal('🗑️', `刪除常用時間「${target.name}」？`, `時間 ${display(target.seconds)}。刪除後，其他裝置也會一併移除。`, doRemove);
-      } else if (confirm(`刪除常用時間「${target.name}」？`)) doRemove();
+      } else window.boardDialog.confirm(`刪除常用時間「${target.name}」？`, { danger: true }).then(ok => { if (ok) doRemove(); });
     },
     async popout() {
       if (!allowed()) return;

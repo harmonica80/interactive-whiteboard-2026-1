@@ -3561,9 +3561,7 @@
           doDelete
         );
       } else {
-        if (confirm(`確定要刪除簡報教材「${material.title || '此教材'}」嗎？`)) {
-          doDelete();
-        }
+        window.boardDialog.confirm(`確定要刪除簡報教材「${material.title || '此教材'}」嗎？`, { danger: true }).then(ok => { if (ok) doDelete(); });
       }
     }
 
@@ -4378,9 +4376,7 @@
       if (window.app && typeof window.app.showConfirmModal === 'function') {
         window.app.showConfirmModal(icon, title, subtitle, onConfirm);
       } else {
-        if (confirm(`${title}\n${subtitle}`)) {
-          if (typeof onConfirm === 'function') onConfirm();
-        }
+        window.boardDialog.confirm(subtitle || '', { title, icon }).then(ok => { if (ok && typeof onConfirm === 'function') onConfirm(); });
       }
     }
 

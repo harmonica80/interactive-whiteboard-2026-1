@@ -1168,12 +1168,12 @@
     }
 
     // 刪除題目事件處理
-    handleDeleteQuestion(originalIndex) {
+    async handleDeleteQuestion(originalIndex) {
       const type = this.currentActiveType;
       const pool = this.getPool(type);
       const item = this.normalizeItem(type, pool[originalIndex]);
       const name = item.title || item.char || item.centerChar || item.word || `第 ${originalIndex + 1} 題`;
-      if (confirm(`確定要刪除題目「${name}」嗎？`)) {
+      if (await window.boardDialog.confirm(`確定要刪除題目「${name}」嗎？`, { danger: true })) {
         this.deleteQuestion(type, originalIndex);
         if (window.app && typeof window.app.showNotification === 'function') {
           window.app.showNotification('成功', '題目已成功刪除！');
@@ -1616,8 +1616,8 @@
     }
 
     // 處理恢復預設題庫
-    handleResetDefault(type = this.currentActiveType) {
-      if (confirm(`確定要將【${this.getTypeName(type)}】題庫重置還原為原廠官方預設題庫嗎？所有自訂增修將會被清除。`)) {
+    async handleResetDefault(type = this.currentActiveType) {
+      if (await window.boardDialog.confirm(`確定要將【${this.getTypeName(type)}】題庫還原為官方預設題庫嗎？\n所有自訂增修將會被清除。`, { icon: '♻️' })) {
         this.resetPool(type);
         if (window.app && typeof window.app.showNotification === 'function') {
           window.app.showNotification('成功', `【${this.getTypeName(type)}】已成功恢復為官方預設題庫！`);

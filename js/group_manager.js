@@ -558,7 +558,7 @@
           '這將把所有小組目前的累計積分與給點記錄全部歸零重新計算，但會完整保留目前的分組名單與組員配置。',
           executeClear
         );
-      } else if (window.confirm('確定要清除所有小組目前的累計積分嗎？（將保留目前的分組名單與組員配置）')) {
+      } else if (await window.boardDialog.confirm('確定要清除所有小組目前的累計積分嗎？\n將保留目前的分組名單與組員配置。', { icon: '🧹' })) {
         await executeClear();
       }
     }
@@ -1252,8 +1252,8 @@
     }
 
     // 彈窗與使用者互動
-    promptRenameGroup(groupId, currentName) {
-      const newName = prompt('請輸入新的小組名稱：', currentName);
+    async promptRenameGroup(groupId, currentName) {
+      const newName = await window.boardDialog.prompt('請輸入新的小組名稱：', currentName, { title: '修改小組名稱', maxLength: 40 });
       if (newName && newName.trim()) {
         this.updateGroupInfo(groupId, { name: newName.trim() });
       }
@@ -1355,17 +1355,23 @@
       }).join('');
     }
 
-    promptLoadHistorySet(setId, setName) {
-      const choice = confirm(
-        `確定要重新套用歷史分組「${setName}」嗎？\n\n【確定】：保留未在線學生於原組別中等候上線。\n【取消】：僅將目前在線學生排入組別，未上線者移出至未分配名單。`
+    async promptLoadHistorySet(setId, setName) {
+      const choice = await window.boardDialog.choose(
+        `尚未上線的同學要如何處理？`,
+        [
+          { label: '保留在原組別，等候上線', value: 'keep', primary: true },
+          { label: '只排入目前線上的同學', value: 'unassign' }
+        ],
+        { title: `重新套用歷史分組「${setName}」`, icon: '🗂️' }
       );
+      if (!choice) return;
       this.closeHistoryModal();
-      this.loadHistoryGroupSet(setId, { unassignedHandling: choice ? 'keep' : 'unassign' });
+      this.loadHistoryGroupSet(setId, { unassignedHandling: choice });
     }
 
-    openSaveHistoryModal() {
+    async openSaveHistoryModal() {
       const defaultName = (this.activeGroupSet && this.activeGroupSet.name) || `課堂分組 (${new Date().toLocaleDateString('zh-TW')})`;
-      const name = prompt('請輸入此分組方案的歷史記錄名稱：', defaultName);
+      const name = await window.boardDialog.prompt('請輸入此分組方案的歷史記錄名稱：', defaultName, { title: '儲存為歷史分組', icon: '💾', maxLength: 60 });
       if (name && name.trim()) {
         this.saveCurrentToHistory(name.trim());
       }

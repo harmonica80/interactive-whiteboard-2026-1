@@ -3376,13 +3376,13 @@ class App {
     }
   }
 
-  addReactionScenario(){
-    if(!this.isAdmin)return;const name=prompt('請輸入自訂情境名稱');if(!name?.trim())return;
+  async addReactionScenario(){
+    if(!this.isAdmin)return;const name=await window.boardDialog.prompt('請輸入自訂情境名稱','',{title:'新增自訂情境',maxLength:40});if(!name?.trim())return;
     this.reactionSettings.customScenarios ||= {};const key='custom_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
     this.reactionSettings.customScenarios[key]={name:name.trim().slice(0,40),items:this.getDefaultCustomReactionItems()};this.selectReactionPreset(key);
   }
-  renameReactionScenario(key){if(!this.isAdmin)return;const item=this.reactionSettings.customScenarios?.[key];if(!item)return;const name=prompt('修改情境名稱',item.name);if(!name?.trim())return;item.name=name.trim().slice(0,40);this.updateReactionSettingsUI();this.renderLiveReactionDock();this.saveReactionSettings(true);}
-  deleteReactionScenario(key){if(!this.isAdmin||!confirm('確定刪除此自訂情境？'))return;delete this.reactionSettings.customScenarios[key];if(this.reactionSettings.activePreset===key){this.reactionSettings.activePreset='custom';delete this.reactionSettings.disabledPresets?.custom;this._editingCustomReactions=null;}this.updateReactionSettingsUI();this.renderLiveReactionDock();this.saveReactionSettings(true);}
+  async renameReactionScenario(key){if(!this.isAdmin)return;const item=this.reactionSettings.customScenarios?.[key];if(!item)return;const name=await window.boardDialog.prompt('請輸入新的情境名稱',item.name,{title:'修改情境名稱',maxLength:40});if(!name?.trim())return;item.name=name.trim().slice(0,40);this.updateReactionSettingsUI();this.renderLiveReactionDock();this.saveReactionSettings(true);}
+  async deleteReactionScenario(key){if(!this.isAdmin||!(await window.boardDialog.confirm('確定刪除此自訂情境？',{danger:true})))return;delete this.reactionSettings.customScenarios[key];if(this.reactionSettings.activePreset===key){this.reactionSettings.activePreset='custom';delete this.reactionSettings.disabledPresets?.custom;this._editingCustomReactions=null;}this.updateReactionSettingsUI();this.renderLiveReactionDock();this.saveReactionSettings(true);}
   toggleReactionPresetAvailability(key,enabled){
     if(!this.isAdmin)return;const disabled=this.reactionSettings.disabledPresets ||= {};
     if(enabled)delete disabled[key];else{const others=this.getReactionPresetsCatalog().filter(p=>p.key!==key&&!disabled[p.key]);if(!others.length){this.showNotification('請保留情境','至少需啟用一組情境。');this.updateReactionSettingsUI();return;}disabled[key]=true;if(this.reactionSettings.activePreset===key){this.reactionSettings.activePreset=others[0].key;this._editingCustomReactions=null;}}
@@ -7448,20 +7448,22 @@ class App {
     }
   }
 
-  promptCalibrateFirebaseQuota() {
+  async promptCalibrateFirebaseQuota() {
     const { totalStorageBytes, totalTrafficBytes } = this.getCalculatedQuotaTotals();
     const curStorageMB = (totalStorageBytes / (1024 * 1024)).toFixed(2);
     const curTrafficMB = (totalTrafficBytes / (1024 * 1024)).toFixed(2);
 
-    const storageInput = prompt(
-      `【校準 Firebase 已使用空間】\n您可對照 Firebase Console > Realtime Database > Usage 顯示的實際容量進行微調。\n\n請輸入目前總使用空間（單位：MB，上限 1024 MB = 1 GB）：`,
-      curStorageMB
+    const storageInput = await window.boardDialog.prompt(
+      `您可對照 Firebase Console > Realtime Database > Usage 顯示的實際容量進行微調。\n\n請輸入目前總使用空間（單位：MB，上限 1024 MB = 1 GB）：`,
+      curStorageMB,
+      { title: '校準 Firebase 已使用空間', icon: '📊' }
     );
     if (storageInput === null) return;
 
-    const trafficInput = prompt(
-      `【校準本月 Firebase 已使用下載流量】\n請輸入本月目前已使用流量（單位：MB，上限 10240 MB = 10 GB）：`,
-      curTrafficMB
+    const trafficInput = await window.boardDialog.prompt(
+      `請輸入本月目前已使用流量（單位：MB，上限 10240 MB = 10 GB）：`,
+      curTrafficMB,
+      { title: '校準本月 Firebase 已使用下載流量', icon: '📊' }
     );
     if (trafficInput === null) return;
 
@@ -11838,8 +11840,8 @@ class App {
     });
   }
 
-  resetOnlinePresence() {
-    if (confirm('是否要清除線上人數快取並重新計算真正線上人數？')) {
+  async resetOnlinePresence() {
+    if (await window.boardDialog.confirm('是否要清除線上人數快取並重新計算真正線上人數？')) {
       db.ref('quiz/presence').remove().then(() => {
         if (typeof this.showNotification === 'function') {
           this.showNotification('成功', '已清空殘留人數！線上視窗將在數秒內自動重新加入計算。');
@@ -19073,7 +19075,7 @@ class App {
       return;
     }
 
-    const confirmExit = confirm('確定要退出當前班級，返回免代碼的一次性課堂（公開空間）嗎？');
+    const confirmExit = await window.boardDialog.confirm('確定要退出當前班級，返回免代碼的一次性課堂（公開空間）嗎？', { icon: '🚪' });
     if (!confirmExit) return;
 
     if (this.isAdmin) {
@@ -21679,7 +21681,7 @@ class App {
       // 若未預設正解（純投票模式），讓老師輸入要給分的選項編號
       const opts = window.quiz?.currentQuiz?.options || [];
       const optHint = opts.map((o, i) => `${i + 1}`).join(' / ') || '1 / 2 / 3 / 4';
-      const input = window.prompt(`本題為投票模式（未預先勾選正解）。\n請輸入要獎勵的選項編號（例如：${optHint}），系統將依計分模式一鍵獎勵投給該選項的同學或小組：`, '1');
+      const input = await window.boardDialog.prompt(`本題為投票模式（未預先勾選正解）。\n請輸入要獎勵的選項編號（例如：${optHint}），系統將依計分模式一鍵獎勵投給該選項的同學或小組：`, '1', { title: '選擇要獎勵的選項', icon: '🏅' });
       if (!input) return;
       const targetIdx = parseInt(input.trim(), 10) - 1;
       if (isNaN(targetIdx) || targetIdx < 0) {
@@ -24909,7 +24911,7 @@ class App {
   async adminPromptEditCustomPointReason(index) {
     if (!Array.isArray(this.presetPointReasons) || index < 0 || index >= this.presetPointReasons.length) return;
     const oldVal = this.presetPointReasons[index];
-    const newVal = prompt('請輸入修改後的給點事由：', oldVal);
+    const newVal = await window.boardDialog.prompt('請輸入修改後的給點事由：', oldVal, { title: '修改給點事由' });
     if (newVal === null) return;
     const trimmed = newVal.trim();
     if (!trimmed) {
@@ -27616,7 +27618,7 @@ class App {
     const isOneOff = (classCode === 'default');
     const targetLabel = isOneOff ? '免代碼一次性課堂（公開空間）' : `班級【${classCode}】`;
 
-    if (!confirm(`確定要清除${targetLabel}的專屬頭像，還原為系統預設 96 款生物頭像嗎？`)) {
+    if (!(await window.boardDialog.confirm(`確定要清除${targetLabel}的專屬頭像，還原為系統預設 96 款生物頭像嗎？`, { icon: '🧸' }))) {
       return;
     }
 
@@ -27825,7 +27827,7 @@ class App {
     navigator.clipboard.writeText(finalUrl).then(() => {
       this.showNotification('📋 複製成功', `已複製【${code}】班級學生邀請連結！發送給學生點擊即可直達該班專屬白板。`);
     }).catch(() => {
-      prompt('請手動複製下列班級邀請連結：', finalUrl);
+      window.boardDialog.prompt('瀏覽器未允許自動複製，請手動複製下列連結：', finalUrl, { title: '複製班級邀請連結', icon: '📋', okText: '完成' });
     });
   }
 
@@ -27833,7 +27835,7 @@ class App {
     if (!code) return;
     const displayName = name && name !== code ? `${name} (${code})` : code;
     const confirmMsg = `確定要刪除班級【${displayName}】嗎？\n\n⚠️ 警告：這將徹底刪除此班級的註冊資料，並清空該班級的白板板書、發問與測驗記錄，釋放資料庫空間！\n\n此動作無法復原，是否確定？`;
-    if (!confirm(confirmMsg)) return;
+    if (!(await window.boardDialog.confirm(confirmMsg, { danger: true }))) return;
 
     try {
       await window.ClassRoomManager.deleteClass(code, true);
@@ -28016,7 +28018,7 @@ class App {
       }
       this.showNotification('📋 複製成功', '已複製新班級邀請連結！請務必立即發送給同學。');
     }).catch(() => {
-      prompt('請手動複製下列新班級邀請連結：', finalUrl);
+      window.boardDialog.prompt('瀏覽器未允許自動複製，請手動複製下列連結：', finalUrl, { title: '複製新班級邀請連結', icon: '📋', okText: '完成' });
     });
   }
 
@@ -28188,7 +28190,7 @@ class App {
     const copyMode = copyModeRadio ? copyModeRadio.value : 'append';
 
     if (copyMode === 'overwrite') {
-      const confirmOverwrite = confirm(`⚠️ 警告：您選擇了「完全覆蓋」模式！\n\n這將會【清空所選目標班級】中被勾選模組的原有內容，並以來源班級資料取代！\n\n此操作無法復原，是否確定要執行？`);
+      const confirmOverwrite = await window.boardDialog.confirm(`您選擇了「完全覆蓋」模式！\n\n這將會清空所選目標班級中被勾選項目的原有內容，並以來源班級資料取代。此操作無法復原，是否確定要執行？`, { title: '確定使用完全覆蓋模式？', danger: true, okText: '確定覆蓋' });
       if (!confirmOverwrite) return;
     }
 
@@ -29255,7 +29257,7 @@ class App {
         }, 1500);
       }
     }).catch(() => {
-      prompt(`請手動複製${label}：`, inputUrl.value);
+      window.boardDialog.prompt('瀏覽器未允許自動複製，請手動複製：', inputUrl.value, { title: `複製${label}`, icon: '📋', okText: '完成' });
     });
   }
 

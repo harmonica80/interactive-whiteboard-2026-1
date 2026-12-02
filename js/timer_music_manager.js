@@ -469,10 +469,10 @@
       this.renderList();
     }
 
-    handleDelete(originalIndex) {
+    async handleDelete(originalIndex) {
       const list = this.getPlaylist();
       const item = list[originalIndex];
-      if (confirm(`確定要刪除曲目「${item.title}」嗎？`)) {
+      if (await window.boardDialog.confirm(`確定要刪除曲目「${item.title}」嗎？`, { danger: true })) {
         this.deleteTrack(originalIndex);
         if (window.app && typeof window.app.showNotification === 'function') {
           window.app.showNotification('成功', '曲目已成功刪除！');
@@ -566,8 +566,8 @@
       reader.readAsText(file, 'UTF-8');
     }
 
-    handleResetDefault() {
-      if (confirm('確定要將背景音樂清單還原為官方原廠預設曲目嗎？所有自訂曲目將會被清除。')) {
+    async handleResetDefault() {
+      if (await window.boardDialog.confirm('確定要將背景音樂清單還原為官方預設曲目嗎？\n所有自訂曲目將會被清除。', { icon: '♻️' })) {
         this.resetPlaylist();
         if (window.app && typeof window.app.showNotification === 'function') {
           window.app.showNotification('成功', '背景音樂清單已成功恢復為官方預設！');

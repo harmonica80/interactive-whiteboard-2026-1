@@ -3480,7 +3480,7 @@
           }
         }, 50);
       } else {
-        const newName = prompt('請輸入新的測驗組合名稱：', set ? set.name : '新測驗組合');
+        window.boardDialog.prompt('請輸入新的測驗組合名稱：', set ? set.name : '新測驗組合', { title: '測驗組合名稱', maxLength: 60 }).then(newName => {
         if (newName && newName.trim()) {
           if (set) {
             set.name = newName.trim();
@@ -3490,6 +3490,7 @@
           this.renderQuizSelector();
           if (window.app) window.app.showNotification('成功', `已將測驗組合更名為「${newName.trim()}」！`);
         }
+        });
       }
     }
 
@@ -3814,10 +3815,10 @@
     }
 
     // 刪除自訂測驗組合
-    deleteCustomSet(setId) {
+    async deleteCustomSet(setId) {
       const set = this.customSets.find(s => s.id === setId);
       if (!set) return;
-      if (!confirm(`確定要刪除「${set.name}」測驗組合嗎？`)) return;
+      if (!(await window.boardDialog.confirm(`確定要刪除「${set.name}」測驗組合嗎？`, { danger: true }))) return;
 
       this.customSets = this.customSets.filter(s => s.id !== setId);
       this.saveCustomSets();
@@ -4972,8 +4973,8 @@
       if (window.app) window.app.showNotification('成功', '影片測驗已成功儲存！');
     }
 
-    deleteQuiz(quizId) {
-      if (!confirm('確定要刪除這部影片測驗嗎？')) return;
+    async deleteQuiz(quizId) {
+      if (!(await window.boardDialog.confirm('確定要刪除這部影片測驗嗎？', { danger: true }))) return;
       this.quizzes = this.quizzes.filter(q => q.id !== quizId);
       this.saveQuizzes();
       this.renderQuizSelector();
