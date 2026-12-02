@@ -3704,7 +3704,13 @@ class App {
     
     // 若當前有全螢幕模式的容器 (如同步簡報 panel-presentation)，將 modal 動態移入全螢幕容器中；非全螢幕時移回 body，防止被隱藏分頁遮蔽！
     const fsEl = document.fullscreenElement;
-    if (fsEl && fsEl !== document.documentElement) {
+    // 若目前開著原生 <dialog>（如課堂計時器），確認視窗需放進該 dialog 才能顯示在最上層
+    const topDialog = Array.from(document.querySelectorAll('dialog[open]')).reverse().find(d => {
+      try { return d.matches(':modal'); } catch (_) { return true; }
+    });
+    if (topDialog) {
+      if (modal.parentElement !== topDialog) topDialog.appendChild(modal);
+    } else if (fsEl && fsEl !== document.documentElement) {
       if (!fsEl.contains(modal)) fsEl.appendChild(modal);
     } else if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);

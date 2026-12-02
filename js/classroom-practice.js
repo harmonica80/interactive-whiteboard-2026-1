@@ -119,7 +119,17 @@
     reset() { if (!allowed()) return; stop(); remaining = 0; mode='idle'; if($('practiceTimerFloating'))$('practiceTimerFloating').hidden=true; lastSecond = null; $('practiceTimerMinutes').value=String(Math.floor(configured/60)).padStart(2,'0'); $('practiceTimerSeconds').value=String(configured%60).padStart(2,'0'); $('practiceTimerState').textContent = '尚未開始'; broadcastTimer(); update(); },
     save() { if (!allowed()) return; const m = Number($('practiceTimerMinutes').value), s = Number($('practiceTimerSeconds').value), name = $('practiceTimerName').value.trim(); if (!name || !Number.isInteger(m) || !Number.isInteger(s) || m < 0 || m > 180 || s < 0 || s > 59 || !(m * 60 + s)) { alert('請輸入名稱與有效的時間。'); return; } const items = read(key); const idx = items.findIndex(x => x.name === name); if (idx >= 0) items[idx] = {name, seconds:m * 60 + s}; else items.push({name, seconds:m * 60 + s}); selectedPreset = idx >= 0 ? idx : items.length - 1; if (write(key, items)) { syncPresets(); pushCloud(items); } },
     select(index) { if (!allowed() || mode === 'running' || mode === 'paused') return; const item = read(key)[Number(index)]; if (!item) return; selectedPreset = Number(index); $('practiceTimerName').value = item.name; $('practiceTimerMinutes').value = Math.floor(item.seconds / 60); $('practiceTimerSeconds').value = String(item.seconds % 60).padStart(2,'0'); $('practiceTimerMinutes').value=String(Math.floor(item.seconds/60)).padStart(2,'0'); configured=item.seconds; mode='idle'; $('practiceTimerState').textContent='尚未開始'; update(); syncPresets(); },
-    remove(index) { if (!allowed()) return; const items = read(key); const i = Number(index); if (!items[i]) return; if (!confirm(`刪除常用時間「${items[i].name}」？`)) return; items.splice(i, 1); if (selectedPreset === i) selectedPreset = -1; else if (selectedPreset > i) selectedPreset -= 1; if (write(key, items)) { syncPresets(); pushCloud(items); } },
+    remove(index) {
+      if (!allowed()) return; const i = Number(index); const target = read(key)[i]; if (!target) return;
+      const doRemove = () => {
+        const items = read(key); const at = items.findIndex(item => item.name === target.name && item.seconds === target.seconds); if (at < 0) return;
+        items.splice(at, 1); if (selectedPreset === at) selectedPreset = -1; else if (selectedPreset > at) selectedPreset -= 1;
+        if (write(key, items)) { syncPresets(); pushCloud(items); }
+      };
+      if (typeof window.app?.showConfirmModal === 'function') {
+        window.app.showConfirmModal('🗑️', `刪除常用時間「${target.name}」？`, `時間 ${display(target.seconds)}。刪除後，其他裝置也會一併移除。`, doRemove);
+      } else if (confirm(`刪除常用時間「${target.name}」？`)) doRemove();
+    },
     async popout() {
       if (!allowed()) return;
       if (!window.documentPictureInPicture) { alert('此瀏覽器不支援獨立置頂視窗；請使用 Chrome 或 Edge，或使用頁面上的浮動計時器。'); return; }
