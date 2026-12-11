@@ -12106,6 +12106,8 @@ class App {
     // 1. Update Minimized Display
     const minimizedText = document.getElementById('minimizedTimeText');
     if (minimizedText) minimizedText.textContent = timeStr;
+    // 懸浮按鈕可能稍後才出現（如大頭圖示載入），最小化時每 5 秒校正一次位置
+    if (this.isTimerMinimized && totalSeconds % 5 === 0) this.positionMinimizedTimer();
     
     // 2. Update style: Flip style
     if (this.localTimerStyle === 'flip') {
@@ -12172,6 +12174,33 @@ class App {
     this.tickTimer();
   }
 
+  // 最小化的倒數計時放在右下（或左下）懸浮按鈕列最上方：個人大頭圖示的上方，避免被燈泡等按鈕擋住
+  positionMinimizedTimer() {
+    const floatingTimer = document.getElementById('floatingTimer');
+    if (!floatingTimer) return;
+    const isLeft = document.body.getAttribute('data-floating-pos') === 'left';
+    const candidates = ['.floating-student-avatar-container', '.fab-quick-info-container', '.fab-admin-shortcuts-container', '#liveReactionDock'];
+    let topMost = null;
+    candidates.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        if (!r.width || !r.height || style.display === 'none' || style.visibility === 'hidden') return;
+        if (!topMost || r.top < topMost.top) topMost = r;
+      });
+    });
+    const gap = 12;
+    floatingTimer.style.top = 'auto';
+    floatingTimer.style.bottom = topMost ? `${Math.max(16, Math.round(window.innerHeight - topMost.top + gap))}px` : '82px';
+    if (isLeft) {
+      floatingTimer.style.right = 'auto';
+      floatingTimer.style.left = topMost ? `${Math.max(8, Math.round(topMost.left))}px` : '24px';
+    } else {
+      floatingTimer.style.left = 'auto';
+      floatingTimer.style.right = topMost ? `${Math.max(8, Math.round(window.innerWidth - topMost.right))}px` : '24px';
+    }
+  }
+
   toggleMinimizeTimer(minimize) {
     this.isTimerMinimized = minimize;
     
@@ -12194,11 +12223,12 @@ class App {
         floatingTimer.style.border = 'none';
         floatingTimer.style.boxShadow = 'none';
         floatingTimer.style.backdropFilter = 'none';
-        floatingTimer.style.top = 'auto';
-        floatingTimer.style.left = 'auto';
-        floatingTimer.style.bottom = '82px';
-        floatingTimer.style.right = '24px';
         floatingTimer.style.transform = 'none';
+        this.positionMinimizedTimer();
+        if (!this._minimizedTimerResizeBound) {
+          this._minimizedTimerResizeBound = true;
+          window.addEventListener('resize', () => { if (this.isTimerMinimized) this.positionMinimizedTimer(); });
+        }
       }
     } else {
       if (expanded) expanded.style.display = 'block';
