@@ -3747,10 +3747,50 @@ class App {
   }
 
   // ===== 第一優先：圖片與影片分享按需監聽 (Lazy Listen) 與筆數限制 (limitToLast) =====
+  // 圖片／影片列表只載入縮圖摘要；預設載入最新 60 筆，可按「載入更早的…」每次再多載 30 筆
+  getSyncLimit(kind) {
+    const key = kind === 'video' ? '_videoSyncLimit' : '_imageSyncLimit';
+    if (!this[key]) this[key] = 60;
+    return this[key];
+  }
+
+  loadMoreSyncItems(kind) {
+    const key = kind === 'video' ? '_videoSyncLimit' : '_imageSyncLimit';
+    this[key] = this.getSyncLimit(kind) + 30;
+    if (kind === 'video') { this.detachVideoSyncListener(); this.attachVideoSyncListener(); }
+    else { this.detachImageSyncListener(); this.attachImageSyncListener(); }
+  }
+
+  // 在前台與後台列表下方顯示「載入更早的圖片／影片」按鈕（目前筆數達到載入上限時才顯示）
+  updateLoadMoreBars(kind) {
+    const isVideo = kind === 'video';
+    const items = (isVideo ? this.videos : this.images) || [];
+    const hasMore = items.length >= this.getSyncLimit(kind);
+    const ids = isVideo ? ['videosGroupedContainer', 'adminVideosGroupedContainer'] : ['imagesGroupedContainer', 'adminImagesGroupedContainer'];
+    ids.forEach(id => {
+      const anchor = document.getElementById(id);
+      if (!anchor) return;
+      let bar = anchor.nextElementSibling;
+      if (!bar || !bar.classList.contains('sync-load-more-bar')) {
+        bar = document.createElement('div');
+        bar.className = 'sync-load-more-bar';
+        anchor.insertAdjacentElement('afterend', bar);
+      }
+      bar.hidden = !hasMore;
+      if (!hasMore) { bar.replaceChildren(); return; }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'presentation-tool-btn';
+      btn.textContent = isVideo ? `📂 載入更早的影片（目前顯示最新 ${items.length} 部）` : `📂 載入更早的圖片（目前顯示最新 ${items.length} 張）`;
+      btn.addEventListener('click', () => { btn.disabled = true; btn.textContent = '載入中…'; this.loadMoreSyncItems(kind); });
+      bar.replaceChildren(btn);
+    });
+  }
+
   attachImageSyncListener() {
     if (this._isImageSyncAttached || !this.imageRef) return;
     this._isImageSyncAttached = true;
-    this._imageSyncQuery = this.imageRef.limitToLast(28);
+    this._imageSyncQuery = this.imageRef.limitToLast(this.getSyncLimit('image'));
     this._onImageValueChange = (snapshot) => {
       const rawVal = snapshot.val();
       if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
@@ -3762,6 +3802,7 @@ class App {
       this.images = images;
       this.renderImages();
       this.renderAdminImages();
+      this.updateLoadMoreBars('image');
       this.scheduleCurrentClassStorageSync();
     };
     this._imageSyncQuery.on('value', this._onImageValueChange);
@@ -3778,7 +3819,7 @@ class App {
   attachVideoSyncListener() {
     if (this._isVideoSyncAttached || !this.videoRef) return;
     this._isVideoSyncAttached = true;
-    this._videoSyncQuery = this.videoRef.limitToLast(28);
+    this._videoSyncQuery = this.videoRef.limitToLast(this.getSyncLimit('video'));
     this._onVideoValueChange = (snapshot) => {
       const rawVal = snapshot.val();
       if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
@@ -3790,6 +3831,7 @@ class App {
       this.videos = videos;
       this.renderVideos();
       this.renderAdminVideos();
+      this.updateLoadMoreBars('video');
       this.updateActiveVideoModal();
       this.scheduleCurrentClassStorageSync();
     };
@@ -9078,7 +9120,7 @@ class App {
         await db.ref(`image_blobs/${imgKey}`).set(fullDataUrl);
 
         return newRef.set({
-          url: '', // 主列表節點留空，避免 28 筆列表全量廣播下載！
+          url: '', // 主列表節點留空，避免列表全量廣播下載大圖！
           thumbnail: thumbDataUrl, // 只載入極小縮圖 (約 3KB ~ 6KB)
           hasLocalBlob: true,
           blobKey: imgKey,

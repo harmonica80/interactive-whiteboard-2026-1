@@ -10953,3 +10953,17 @@ body.is-admin-logged-in .floating-student-avatar-container {
   background: transparent;
   border-color: transparent;
 }
+
+/* 圖片／影片分享：載入更早的項目 */
+.sync-load-more-bar {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 16px;
+}
+.sync-load-more-bar[hidden] {
+  display: none;
+}
+.sync-load-more-bar .presentation-tool-btn {
+  font-size: 15px;
+  padding: 8px 18px;
+}
