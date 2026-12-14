@@ -6879,6 +6879,13 @@ class App {
     }
   }
 
+  // 公佈／隱藏一字千金等專注力測驗的答案與對錯標色（只影響老師畫面）
+  toggleFocusAnswerReveal() {
+    this._focusAnswerRevealed = !this._focusAnswerRevealed;
+    const last = this._lastCharTestRender;
+    if (last && last.container) this.renderAdminCharacterTestSubmissions(last.container, last.results);
+  }
+
   // 教師端單螢幕防窺：按住眼睛顯示標準答案，放開立即自動隱藏
   togglePeekAnswer(show) {
     const mask = document.getElementById('peekAnswerMasked');
@@ -6886,6 +6893,14 @@ class App {
     const btn = document.querySelector('.peek-answer-btn:not(.peek-song-btn)');
     const icon = document.getElementById('peekAnswerIcon');
     const label = document.getElementById('peekAnswerLabel');
+    document.querySelectorAll('.focus-answer-guard').forEach(el => el.classList.toggle('is-peeking', !!show));
+    if (!show && this._focusAnswerRevealed) {
+      // 已公佈答案：放開眼睛時維持顯示
+      if (btn) btn.classList.remove('is-holding');
+      if (icon) icon.textContent = '👁️';
+      if (label) label.textContent = '按住查看答案';
+      return;
+    }
 
     if (show) {
       if (mask) mask.style.display = 'none';
@@ -16560,6 +16575,14 @@ class App {
   }
 
   renderAdminCharacterTestSubmissions(container, results) {
+    this._lastCharTestRender = { container, results };
+    // 單螢幕投影防窺：每一局預設隱藏答案與對錯標色，可按住眼睛暫看或按「公佈答案」
+    const gameKey = String(this.focusGame?.startTime || this.focusGame?.id || '');
+    if (this._focusAnswerRevealKey !== gameKey) { this._focusAnswerRevealKey = gameKey; this._focusAnswerRevealed = false; }
+    if (container && container.classList) {
+      container.classList.add('focus-answer-guard');
+      container.classList.toggle('is-revealed', !!this._focusAnswerRevealed);
+    }
     if (!results) {
       container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 10px 0;">目前尚無同學繳交</div>';
       return;
@@ -16606,8 +16629,8 @@ class App {
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span style="font-size: 14px; color: var(--text-primary);">💡 標準答案${answerSubtitle}：</span>
-            <span id="peekAnswerMasked" class="peek-answer-masked" style="font-size: 16px; color: var(--text-muted); background: var(--bg-input); padding: 2px 12px; border-radius: 6px; border: 1px dashed var(--border-color); letter-spacing: 2px; user-select: none;">••••••</span>
-            <span id="peekAnswerReal" class="peek-answer-real" style="display: none;">${answerHtml}</span>
+            <span id="peekAnswerMasked" class="peek-answer-masked" style="${this._focusAnswerRevealed ? 'display: none;' : ''}font-size: 16px; color: var(--text-muted); background: var(--bg-input); padding: 2px 12px; border-radius: 6px; border: 1px dashed var(--border-color); letter-spacing: 2px; user-select: none;">••••••</span>
+            <span id="peekAnswerReal" class="peek-answer-real" style="display: ${this._focusAnswerRevealed ? 'inline-block' : 'none'};">${answerHtml}</span>
           </div>
           <button type="button" 
             class="presentation-tool-btn peek-answer-btn" 
@@ -16620,9 +16643,14 @@ class App {
             style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; user-select: none;">
             <span id="peekAnswerIcon">👁️</span> <span id="peekAnswerLabel">按住查看答案</span>
           </button>
+          <button type="button" class="presentation-tool-btn ${this._focusAnswerRevealed ? '' : 'success'}" onclick="window.app.toggleFocusAnswerReveal()"
+            title="${this._focusAnswerRevealed ? '重新隱藏老師畫面上的答案與對錯標色' : '在老師畫面（投影）上顯示答案與對錯標色'}"
+            style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;">
+            ${this._focusAnswerRevealed ? '🙈 隱藏答案' : '📢 公佈答案'}
+          </button>
         </div>
         <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">
-          🎨 標色說明：🟢 綠色代表與標準答案相同；🔴 紅色代表與標準答案不同，方便您快速核對審查。
+          🎨 標色說明：按住眼睛或公佈答案時，🟢 綠色代表與標準答案相同、🔴 紅色代表不同，並顯示對錯與正解；平時隱藏，避免投影時洩漏答案。
         </div>
       </div>
     `;
@@ -16633,9 +16661,9 @@ class App {
       
       let statusBadge = '';
       if (status === 'correct') {
-        statusBadge = '<span style="color: #28a745; font-weight: bold; font-size: 12px;">✔️ 答對</span>';
+        statusBadge = '<span class="focus-status-badge" style="color: var(--success-color); font-weight: bold; font-size: 14px;">✔️ 答對</span>';
       } else if (status === 'incorrect') {
-        statusBadge = '<span style="color: #dc3545; font-weight: bold; font-size: 12px;">❌ 答錯</span>';
+        statusBadge = '<span class="focus-status-badge" style="color: var(--danger-color); font-weight: bold; font-size: 14px;">❌ 答錯</span>';
       } else {
         statusBadge = '<span style="color: #ff9500; font-weight: bold; font-size: 12px;">⏳ 待審查</span>';
       }
@@ -16647,9 +16675,8 @@ class App {
           correct = correct[idx];
         }
         const isMatched = Boolean(ans && correct && ans === correct);
-        const color = isMatched ? '#28a745' : '#dc3545';
-        const correctSuffix = (!isMatched && correct) ? `<span style="font-size: 11px; color: #28a745; margin-left: 2px; font-weight: normal;">(正解:${this.escapeHtml(correct)})</span>` : '';
-        return `<span style="color: ${color}; font-weight: bold; font-size: 15px; margin: 0 4px; padding: 2px 6px; border: 1px solid ${color}; border-radius: 4px; background: ${isMatched ? '#f6fff8' : '#fff8f8'}; font-family: 'DFKai-SB', serif;">${this.escapeHtml(ans || '未填')}${correctSuffix}</span>`;
+        const correctSuffix = (!isMatched && correct) ? `<span class="focus-ans-key">(正解:${this.escapeHtml(correct)})</span>` : '';
+        return `<span class="focus-ans ${isMatched ? 'is-match' : 'is-miss'}">${this.escapeHtml(ans || '未填')}${correctSuffix}</span>`;
       }).join('');
       
       const helpNote = res.helpCount ? `（提示 ${res.helpCount} 次）` : '';

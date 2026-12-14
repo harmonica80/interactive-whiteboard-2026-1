@@ -2929,6 +2929,28 @@
       }, 120);
     }
 
+    setAnalyticsAnswerPeek(on) {
+      if (on && !this._vqPeekReleaseBound) {
+        this._vqPeekReleaseBound = true;
+        ['pointerup', 'pointercancel', 'blur'].forEach(evt => window.addEventListener(evt, () => this.setAnalyticsAnswerPeek(false)));
+      }
+      if (!!this._vqAnswerPeeking === !!on) return;
+      this._vqAnswerPeeking = !!on;
+      const container = document.getElementById('vqAnalyticsContent');
+      const scrollTop = container ? container.scrollTop : 0;
+      if (this._lastAnalyticsArgs) this.renderAnalyticsDashboard(...this._lastAnalyticsArgs);
+      if (container) container.scrollTop = scrollTop;
+    }
+
+    toggleAnalyticsAnswerReveal() {
+      this._vqAnswerRevealed = !this._vqAnswerRevealed;
+      this._vqAnswerPeeking = false;
+      const container = document.getElementById('vqAnalyticsContent');
+      const scrollTop = container ? container.scrollTop : 0;
+      if (this._lastAnalyticsArgs) this.renderAnalyticsDashboard(...this._lastAnalyticsArgs);
+      if (container) container.scrollTop = scrollTop;
+    }
+
     closeClassAnalytics() {
       const modal = document.getElementById('vqAnalyticsModal');
       if (modal) modal.style.display = 'none';
@@ -2938,6 +2960,11 @@
     renderAnalyticsDashboard(quiz, answersMap) {
       const container = document.getElementById('vqAnalyticsContent');
       if (!container) return;
+      this._lastAnalyticsArgs = [quiz, answersMap];
+      // 單螢幕投影防窺：老師端預設隱藏正確答案與答對率，可按住眼睛暫看或按「公佈答案」
+      const revealKey = String(quiz?.id || quiz?.title || '');
+      if (this._vqAnswerRevealKey !== revealKey) { this._vqAnswerRevealKey = revealKey; this._vqAnswerRevealed = false; this._vqAnswerPeeking = false; }
+      const teacherCanSee = !!(this._vqAnswerRevealed || this._vqAnswerPeeking);
 
       const titleEl = document.getElementById('vqAnalyticsTitle');
       if (titleEl && quiz && quiz.title) {
@@ -3010,7 +3037,7 @@
         (sq.questions || []).forEach((q, qIdx) => {
           let qStatsHtml = '';
           const isAnsweredByMe = !!(this.userAnswers && this.userAnswers[q.id]);
-          const canShowAnswer = isTeacherOrAdmin || isAnsweredByMe;
+          const canShowAnswer = isTeacherOrAdmin ? (q.type === 'text' || teacherCanSee) : isAnsweredByMe;
 
           if (q.type === 'single' || q.type === 'multiple') {
             const counts = {};
@@ -3047,7 +3074,7 @@
               qAccuracyHeader = `
                 <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
                   <span>各選項作答分佈統計（全班共 ${answeredRespondentCount} 人提交）</span>
-                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">🔒 作答本題後揭曉正確答案與答對率</span>
+                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確答案與答對率'}</span>
                 </div>
               `;
             }
@@ -3124,7 +3151,7 @@
               qAccuracyHeader = `
                 <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
                   <span>各配對項目連線分佈統計（全班共 ${answeredRespondentCount} 人提交）</span>
-                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">🔒 作答本題後揭曉正確配對與答對率</span>
+                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確配對與答對率'}</span>
                 </div>
               `;
             }
@@ -3237,7 +3264,28 @@
         });
       });
 
-      container.innerHTML = `
+      const hasAnswerKeys = targetQuestions.some(q => q.type !== 'text');
+      const answerControlsHtml = (isTeacherForControls => (isTeacherForControls && hasAnswerKeys) ? `
+        <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          ${this._vqAnswerRevealed ? '' : `
+          <button type="button" class="presentation-tool-btn peek-answer-btn"
+            onpointerdown="event.preventDefault(); window.videoQuiz && window.videoQuiz.setAnalyticsAnswerPeek(true)"
+            onpointerup="window.videoQuiz && window.videoQuiz.setAnalyticsAnswerPeek(false)"
+            onpointerleave="window.videoQuiz && window.videoQuiz.setAnalyticsAnswerPeek(false)"
+            onpointercancel="window.videoQuiz && window.videoQuiz.setAnalyticsAnswerPeek(false)"
+            oncontextmenu="return false"
+            title="單螢幕投影防窺：按住不放暫時顯示正確答案與答對率，放開即自動隱藏"
+            style="font-size: 14px; padding: 6px 14px; border-radius: 8px; touch-action: none; user-select: none;">
+            ${this._vqAnswerPeeking ? '👁️‍🗨️ 放開隱藏答案' : '👁️ 按住查看答案'}
+          </button>`}
+          <button type="button" class="presentation-tool-btn ${this._vqAnswerRevealed ? '' : 'success'}" onclick="window.videoQuiz && window.videoQuiz.toggleAnalyticsAnswerReveal()"
+            title="${this._vqAnswerRevealed ? '重新隱藏老師畫面上的正確答案' : '在老師畫面（投影）上顯示正確答案與答對率'}"
+            style="font-size: 14px; padding: 6px 14px; border-radius: 8px;">
+            ${this._vqAnswerRevealed ? '🙈 隱藏答案' : '📢 公佈答案'}
+          </button>
+        </div>` : '')(this.isTeacher || window.app?.isAdmin);
+
+      container.innerHTML = answerControlsHtml + `
         <!-- 統計摘要卡片 -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px;">
           <div style="background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center;">

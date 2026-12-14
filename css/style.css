@@ -11000,3 +11000,37 @@ body.is-admin-logged-in .floating-student-avatar-container {
   touch-action: none;
   user-select: none;
 }
+
+/* 專注力測驗（一字千金等）老師端作答清單：防窺時不標色、不顯示正解 */
+.focus-ans {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: bold;
+  font-size: 15px;
+  font-family: 'DFKai-SB', serif;
+}
+.focus-ans-key {
+  margin-left: 2px;
+  font-size: 14px;
+  font-weight: normal;
+  color: var(--success-color);
+}
+.focus-answer-guard:not(.is-revealed):not(.is-peeking) .focus-ans-key,
+.focus-answer-guard:not(.is-revealed):not(.is-peeking) .focus-status-badge {
+  display: none;
+}
+.focus-answer-guard.is-revealed .focus-ans.is-match,
+.focus-answer-guard.is-peeking .focus-ans.is-match {
+  color: var(--success-color);
+  border-color: var(--success-color);
+}
+.focus-answer-guard.is-revealed .focus-ans.is-miss,
+.focus-answer-guard.is-peeking .focus-ans.is-miss {
+  color: var(--danger-color);
+  border-color: var(--danger-color);
+}
