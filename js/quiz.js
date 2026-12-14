@@ -624,8 +624,21 @@ class Quiz {
     const totalVotesSum = items.reduce((sum, it) => sum + (it.count || 0), 0);
     const CHART_COLORS = ['#007aff', '#34c759', '#ff9500', '#ff2d55', '#5856d6', '#af52de', '#00c7be', '#ffcc00', '#5ac8fa', '#ff3b30'];
 
+    // 教師端防窺：測驗進行中預設隱藏標準答案，可按住眼睛暫看或按「公佈答案」顯示（結束後的最終結果照常顯示）
+    const isTeacherView = !!(window.app && window.app.isAdmin);
+    const hasAnswerKey = quizType === 'matching'
+      ? items.some(it => it.answerPart)
+      : (Array.isArray(this.currentQuiz?.correctOptions) && this.currentQuiz.correctOptions.length > 0);
+    const quizKey = String(this.currentQuiz?.startTime || '');
+    if (this._answerRevealQuizKey !== quizKey) { this._answerRevealQuizKey = quizKey; this.answerRevealed = false; this._answerPeeking = false; }
+    const hideAnswers = isTeacherView && !isFinal && hasAnswerKey && !this.answerRevealed;
+    const plainLabel = (it) => (it.answerPart !== undefined ? `${it.labelLeft} 🔗 ${hideAnswers ? '？？？' : it.answerPart}` : it.label);
+    const labelHtml = (it) => (it.answerPart !== undefined
+      ? `${this.escapeHtml(it.labelLeft)} 🔗 <span class="quiz-correct-text">${this.escapeHtml(it.answerPart)}</span><span class="quiz-answer-mask-inline">？？？</span>`
+      : this.escapeHtml(it.label));
+
     // 頂部狀態與即時圖表切換工具列
-    let html = `
+    let html = `<div class="quiz-results-wrap${hideAnswers ? ' quiz-answer-hidden' : ''}${hideAnswers && this._answerPeeking ? ' is-peeking' : ''}">
       <div style="padding: 10px 14px; background: var(--bg-input); border-radius: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div>
           <div style="font-weight: bold; color: var(--text-primary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
@@ -645,8 +658,8 @@ class Quiz {
     `;
 
     if (totalVoters === 0) {
-      html += `<div style="color: var(--text-muted); text-align: center; font-size: 13px; padding: 20px 0;">尚無人作答</div>`;
-      return html;
+      html += `<div style="color: var(--text-muted); text-align: center; font-size: 14px; padding: 20px 0;">尚無人作答</div>`;
+      return html + this.renderAnswerKeyControls(hideAnswers, isTeacherView && !isFinal && hasAnswerKey) + '</div>';
     }
 
     if (chartType === 'pie') {
@@ -678,7 +691,7 @@ class Quiz {
             const largeArc = sliceAngle > Math.PI ? 1 : 0;
             const color = CHART_COLORS[idx % CHART_COLORS.length];
             const d = `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
-            slicesSvg += `<path d="${d}" fill="${color}" stroke="var(--bg-card)" stroke-width="2"><title>${this.escapeHtml(it.label)}: ${it.count}票 (${Math.round((it.count / totalVotesSum) * 100)}%)</title></path>`;
+            slicesSvg += `<path d="${d}" fill="${color}" stroke="var(--bg-card)" stroke-width="2"><title>${this.escapeHtml(plainLabel(it))}: ${it.count}票 (${Math.round((it.count / totalVotesSum) * 100)}%)</title></path>`;
             currentAngle = nextAngle;
           });
         }
@@ -702,7 +715,7 @@ class Quiz {
                   <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                     <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: ${color}; flex-shrink: 0;"></span>
                     ${it.isImg ? `<img src="${it.image}" style="width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0;">` : ''}
-                    <span style="font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(it.label)}">${this.escapeHtml(it.label)}</span>
+                    <span style="font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(plainLabel(it))}">${labelHtml(it)}</span>
                   </div>
                   <span style="font-weight: bold; color: var(--text-secondary); white-space: nowrap; font-size: 12px;">${it.count} 人 (${pct}%)</span>
                 </div>
@@ -756,7 +769,8 @@ class Quiz {
               <!-- 數據點與標籤 (字型大小調整為 13px/14px，與長條圖保持一致) -->
               ${pts.map(p => {
                 const pct = totalVotesSum > 0 ? Math.round((p.it.count / totalVotesSum) * 100) : 0;
-                const shortLabel = p.it.label.length > 10 ? p.it.label.substring(0, 9) + '…' : p.it.label;
+                const fullLabel = plainLabel(p.it);
+                const shortLabel = fullLabel.length > 10 ? fullLabel.substring(0, 9) + '…' : fullLabel;
                 return `
                   <g>
                     <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#34c759" stroke-width="2.5"/>
@@ -784,14 +798,14 @@ class Quiz {
             const pct = totalVoters > 0 ? (it.count / totalVoters * 100) : 0;
             const displayPct = Math.round(pct);
             const color = it.color || CHART_COLORS[idx % CHART_COLORS.length];
-            const isCorrectOpt = correctOpts.includes(idx);
+            const isCorrectOpt = quizType !== 'matching' && correctOpts.includes(idx);
             const showCorrectBadge = isCorrectOpt && (isFinal || isTeacher);
             return `
               <div class="result-bar" style="align-items: center; margin-bottom: 4px; gap: 8px;">
-                <div class="result-label" style="display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; width: auto;" title="${this.escapeHtml(it.label)}">
+                <div class="result-label" style="display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; width: auto;" title="${this.escapeHtml(plainLabel(it))}">
                   ${isImg ? `<img src="${it.image}" style="width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color);">` : ''}
-                  <span>${this.escapeHtml(it.label)}</span>
-                  ${showCorrectBadge ? `<span style="color: #10b981; font-weight: bold; font-size: 14px;" title="標準答案">✅ 正解</span>` : ''}
+                  <span>${labelHtml(it)}</span>
+                  ${showCorrectBadge ? `<span class="quiz-correct-badge" style="color: var(--success-color); font-weight: bold; font-size: 14px;" title="標準答案">✅ 正解</span>` : ''}
                 </div>
                 <div class="result-progress" style="flex: 1;">
                   <div class="result-fill" style="width: ${pct}%; background: ${color};">
@@ -819,7 +833,7 @@ class Quiz {
         <div style="margin-top: 12px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <div style="font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span>🎯 目前計分模式：<strong style="color: var(--accent-color);">${modeName}（每次 +${pts} 點）</strong></span>
-            ${hasPreCorrect ? `<span style="color: #10b981; font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
+            ${hasPreCorrect ? `<span class="quiz-correct-text" style="color: var(--success-color); font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span><span class="quiz-answer-mask-inline" style="color: var(--text-muted); font-weight: bold;">（已設定正解，答案隱藏中）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="presentation-tool-btn success" onclick="window.app && window.app.rewardChoiceQuizBatch('option')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;">
@@ -833,7 +847,50 @@ class Quiz {
       `;
     }
 
-    return html;
+    html += this.renderAnswerKeyControls(hideAnswers, isTeacherView && !isFinal && hasAnswerKey);
+    return html + '</div>';
+  }
+
+  // 防窺控制列：👁️ 按住查看答案（放開即隱藏）＋ 📢 公佈答案／🙈 隱藏答案
+  renderAnswerKeyControls(hideAnswers, available) {
+    if (!available) return '';
+    const holdBtn = hideAnswers ? `
+        <button type="button" class="presentation-tool-btn peek-answer-btn quiz-peek-btn"
+          onpointerdown="event.preventDefault(); window.quiz && window.quiz.setAnswerPeek(true)"
+          onpointerup="window.quiz && window.quiz.setAnswerPeek(false)"
+          onpointerleave="window.quiz && window.quiz.setAnswerPeek(false)"
+          onpointercancel="window.quiz && window.quiz.setAnswerPeek(false)"
+          oncontextmenu="return false"
+          title="單螢幕投影防窺：按住不放暫時顯示標準答案，放開即自動隱藏">
+          <span class="quiz-peek-icon">${this._answerPeeking ? '👁️‍🗨️' : '👁️'}</span> <span class="quiz-peek-label">${this._answerPeeking ? '放開隱藏答案' : '按住查看答案'}</span>
+        </button>` : '';
+    return `
+      <div class="quiz-answer-controls">
+        ${holdBtn}
+        <button type="button" class="presentation-tool-btn ${hideAnswers ? 'success' : ''}" onclick="window.quiz && window.quiz.toggleAnswerReveal()"
+          title="${hideAnswers ? '在老師畫面（投影）上顯示標準答案' : '重新隱藏老師畫面上的標準答案'}">
+          ${hideAnswers ? '📢 公佈答案' : '🙈 隱藏答案'}
+        </button>
+      </div>`;
+  }
+
+  setAnswerPeek(on) {
+    if (on && !this._answerPeekReleaseBound) {
+      // 在按鈕外放開滑鼠／手指也要立即隱藏
+      this._answerPeekReleaseBound = true;
+      ['pointerup', 'pointercancel', 'blur'].forEach(evt => window.addEventListener(evt, () => this.setAnswerPeek(false)));
+    }
+    if (this._answerPeeking === on) return;
+    this._answerPeeking = on;
+    document.querySelectorAll('.quiz-results-wrap.quiz-answer-hidden').forEach(el => el.classList.toggle('is-peeking', on));
+    document.querySelectorAll('.quiz-peek-icon').forEach(el => { el.textContent = on ? '👁️‍🗨️' : '👁️'; });
+    document.querySelectorAll('.quiz-peek-label').forEach(el => { el.textContent = on ? '放開隱藏答案' : '按住查看答案'; });
+  }
+
+  toggleAnswerReveal() {
+    this.answerRevealed = !this.answerRevealed;
+    this._answerPeeking = false;
+    this.updateResults(this.currentAnswers);
   }
   
   updateResults(answers) {
@@ -863,6 +920,8 @@ class Quiz {
         });
         return {
           label: `${p.left} 🔗 ${p.right}`,
+          labelLeft: p.left,
+          answerPart: p.right,
           count: count,
           isImg: false
         };

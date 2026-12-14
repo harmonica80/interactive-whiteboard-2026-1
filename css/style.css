@@ -10967,3 +10967,36 @@ body.is-admin-logged-in .floating-student-avatar-container {
   font-size: 15px;
   padding: 8px 18px;
 }
+
+/* 選擇題測驗：教師端防窺隱藏標準答案 */
+.quiz-answer-mask-inline {
+  display: none;
+}
+.quiz-answer-hidden .quiz-correct-badge,
+.quiz-answer-hidden .quiz-correct-text {
+  display: none;
+}
+.quiz-answer-hidden .quiz-answer-mask-inline {
+  display: inline;
+}
+.quiz-answer-hidden.is-peeking .quiz-correct-badge,
+.quiz-answer-hidden.is-peeking .quiz-correct-text {
+  display: inline;
+}
+.quiz-answer-hidden.is-peeking .quiz-answer-mask-inline {
+  display: none;
+}
+.quiz-answer-controls {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.quiz-answer-controls .presentation-tool-btn {
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+}
