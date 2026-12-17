@@ -50,6 +50,7 @@ class App {
     this.currentQuiz = null;
     this.quizAnswers = {};
     this.isAdmin = false;
+    this.PRESENCE_EXPIRE_MS = 120000; // 超過 2 分鐘沒有心跳即視為離線
     this.activeQuestionId = null;
     this.activeImageId = null;
     this.activeVideoId = null;
@@ -6658,6 +6659,7 @@ class App {
 
   // 渲染管理後台頂部紅框區塊中正在進行中的測驗與教學互動，並同步更新前台教師快捷控場列
   updateAdminActiveActivitiesUI() {
+    if (typeof this.renderOnlineCount === 'function') this.renderOnlineCount();
     const activeItems = [];
 
     // 1. 專注力測驗 (Focus Game)
@@ -11755,13 +11757,29 @@ class App {
     }, 8000);
 
     // 啟動心跳發送函式 (每 45 秒定時更新 timestamp，保持 NAT 連線活絡並確保線上狀態精準)
-    const sendHeartbeat = () => {
-      if (myPresenceRef && isConnected) {
-        myPresenceRef.update({
-          timestamp: firebase.database.ServerValue.TIMESTAMP
-        }).catch(() => {});
+    // 以伺服器時間校正本機時鐘，避免裝置時間不準造成線上狀態誤判
+    this.serverTimeOffset = 0;
+    db.ref('.info/serverTimeOffset').on('value', snap => { this.serverTimeOffset = Number(snap.val()) || 0; });
+
+    // 線上記錄一律寫入完整欄位；若被老師歸零或誤刪，下一次寫入即可完整補回
+    const presencePayload = () => ({
+      userId: this.getUserId(),
+      userName: (this.getCurrentUserName() || '').trim().slice(0, 20),
+      avatar: this.getCurrentUserAvatar(),
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    // 平時心跳只更新時間欄位以節省流量；記錄被清除需要補回時才寫入完整欄位
+    const sendHeartbeat = (full = false) => {
+      // 登出中或帳號已被老師刪除時不再補寫線上記錄
+      if (this._signingOutStudent || this.registeredStudents?.[this.getUserId()]?.deletedAt) return;
+      if (!myPresenceRef || !isConnected) return;
+      if (full || !this.onlinePresence?.[myPresenceRef.key]) {
+        myPresenceRef.set(presencePayload()).catch(() => {});
+      } else {
+        myPresenceRef.update({ timestamp: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
       }
     };
+    let rejoinTimer = null;
 
     db.ref('.info/connected').on('value', (snapshot) => {
       if (snapshot.val()) {
@@ -11790,12 +11808,7 @@ class App {
         const curUserName = (this.getCurrentUserName() || '').trim();
         const curUserUid = this.getUserId();
         const nameRevision = this._studentNameRevision || 0;
-        myPresenceRef.set({
-          userId: curUserUid,
-          userName: curUserName.slice(0, 20),
-          avatar: this.getCurrentUserAvatar(),
-          timestamp: firebase.database.ServerValue.TIMESTAMP
-        });
+        myPresenceRef.set(presencePayload());
         myPresenceRef.onDisconnect().remove();
 
         // 登入或重新連線時，優先檢查雲端是否有老師更新過的名冊記錄 (防止本地舊名覆蓋老師新設的姓名)
@@ -11835,7 +11848,7 @@ class App {
 
         // 啟動定時心跳（45 秒一次）
         if (heartbeatTimer) clearInterval(heartbeatTimer);
-        heartbeatTimer = setInterval(sendHeartbeat, 45000);
+        heartbeatTimer = setInterval(() => sendHeartbeat(), 45000);
       } else {
         isConnected = false;
         if (heartbeatTimer) {
@@ -11850,44 +11863,23 @@ class App {
       }
     });
 
-    // 監聽線上人數列表（輕量化計算與即時心跳過期清除）
+    // 監聽線上人數列表：以伺服器時間判斷心跳是否過期，並依使用者去除重複分頁
     presenceRef.on('value', (snapshot) => {
       this.onlinePresence = snapshot.val() || {};
-      let count = 0;
-      const now = Date.now();
-      const currentUserId = this.getUserId();
-      let isFirstClient = false;
-
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        const keys = Object.keys(data);
-        // 由列表中的第一位使用者負責打掃過期幽靈節點，避免所有學生同時送出 remove 請求
-        if (keys.length > 0 && data[keys[0]] && data[keys[0]].userId === currentUserId) {
-          isFirstClient = true;
-        }
-
-        keys.forEach(key => {
-          const session = data[key];
-          // 心跳過期判定縮短至 2 分鐘（120 秒無心跳即視為離線）
-          if (session && session.timestamp && (now - session.timestamp > 120000)) {
-            if (isFirstClient) {
-              presenceRef.child(key).remove().catch(() => {});
-            }
-          } else {
-            count++;
-          }
-        });
+      // 自己的記錄被歸零或清除時，隨機延遲 1～4 秒後重新加入，避免全班同時寫入
+      if (isConnected && myPresenceRef && !this.onlinePresence[myPresenceRef.key] && !rejoinTimer) {
+        rejoinTimer = setTimeout(() => { rejoinTimer = null; sendHeartbeat(true); }, 1000 + Math.random() * 3000);
       }
-      if (onlineEl) {
-        onlineEl.textContent = `線上人數 ${count} 人`;
-        onlineEl.title = "點擊可歸零清除殘留人數並重新連線計算";
-        onlineEl.style.cursor = "pointer";
-        if (!onlineEl.dataset.hasResetListener) {
-          onlineEl.dataset.hasResetListener = "true";
-          onlineEl.addEventListener('click', () => {
-            this.resetOnlinePresence();
-          });
-        }
+      this.renderOnlineCount();
+
+      // 只由已登入的老師清除過期的殘留記錄，學生端不寫入
+      if (this.isAdmin) {
+        const now = Date.now() + (Number(this.serverTimeOffset) || 0);
+        const updates = {};
+        Object.entries(this.onlinePresence).forEach(([key, session]) => {
+          if (!session || !session.userId || !session.timestamp || now - session.timestamp > this.PRESENCE_EXPIRE_MS) updates[key] = null;
+        });
+        if (Object.keys(updates).length) presenceRef.update(updates).catch(() => {});
       }
 
       // 線上人數變更時，即時同步點名名單中的線上狀態
@@ -11895,18 +11887,59 @@ class App {
         this.syncAttendanceWithOnlinePresence();
       }
     });
+
+    // 每 15 秒重新計算一次，讓已離開的人不必等到有人寫入資料才消失
+    if (this._onlineCountTimer) clearInterval(this._onlineCountTimer);
+    this._onlineCountTimer = setInterval(() => this.renderOnlineCount(), 15000);
+
+    if (onlineEl && !onlineEl.dataset.hasResetListener) {
+      onlineEl.dataset.hasResetListener = 'true';
+      onlineEl.addEventListener('click', () => this.resetOnlinePresence());
+      onlineEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.resetOnlinePresence(); }
+      });
+    }
+  }
+
+  // 計算實際線上人數（同一位使用者的多個分頁或裝置只算一人）
+  getOnlineUserCount() {
+    const now = Date.now() + (Number(this.serverTimeOffset) || 0);
+    const users = new Set();
+    Object.values(this.onlinePresence || {}).forEach(session => {
+      if (!session || !session.userId) return;
+      if (!session.timestamp || now - session.timestamp > this.PRESENCE_EXPIRE_MS) return;
+      users.add(session.userId);
+    });
+    return users.size;
+  }
+
+  renderOnlineCount() {
+    const onlineEl = document.getElementById('onlineCount');
+    if (!onlineEl) return;
+    onlineEl.textContent = `線上人數 ${this.getOnlineUserCount()} 人`;
+    if (this.isAdmin) {
+      onlineEl.title = '點擊可歸零清除殘留人數並重新計算（老師專用）';
+      onlineEl.style.cursor = 'pointer';
+      onlineEl.setAttribute('role', 'button');
+      onlineEl.setAttribute('tabindex', '0');
+    } else {
+      onlineEl.title = '目前在線上的人數（同一人開多個分頁只算一人）';
+      onlineEl.style.cursor = 'default';
+      onlineEl.removeAttribute('role');
+      onlineEl.removeAttribute('tabindex');
+    }
   }
 
   async resetOnlinePresence() {
+    // 歸零會清除全班的線上記錄，僅限已登入的老師操作
+    if (!this.isAdmin) return;
     if (await window.boardDialog.confirm('是否要清除線上人數快取並重新計算真正線上人數？')) {
+      if (!this.isAdmin) return;
       db.ref('quiz/presence').remove().then(() => {
-        if (typeof this.showNotification === 'function') {
-          this.showNotification('成功', '已清空殘留人數！線上視窗將在數秒內自動重新加入計算。');
-        } else {
-          alert('已清空殘留人數！線上視窗將在數秒內自動重新加入計算。');
-        }
+        this.showNotification('成功', '已清空殘留人數！線上的同學將在數秒內自動重新加入計算。');
       }).catch(err => {
         console.error('Reset presence error:', err);
+        this.showNotification('錯誤', '歸零失敗，請檢查網路連線後再試一次。');
       });
     }
   }
