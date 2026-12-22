@@ -51,6 +51,7 @@ class App {
     this.quizAnswers = {};
     this.isAdmin = false;
     this.PRESENCE_EXPIRE_MS = 120000; // 超過 2 分鐘沒有心跳即視為離線
+    this.IMAGE_SOURCE_MAX_BYTES = 30 * 1024 * 1024; // 圖片原始檔上限（會先縮小壓縮再上傳）
     this.activeQuestionId = null;
     this.activeImageId = null;
     this.activeVideoId = null;
@@ -9006,8 +9007,12 @@ class App {
         if (item.type.startsWith('image/')) {
           e.preventDefault();
           e.stopPropagation(); // 阻止事件冒泡到 document 造成重複觸發
-          const file = item.getAsFile();
+          let file = item.getAsFile();
           if (file) {
+            if (!file.name || file.name === 'image.png') {
+              const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+              file = new File([file], `貼上圖片_${new Date().toLocaleString('sv-SE').replace(/[: ]/g, '-')}.${ext}`, { type: file.type });
+            }
             this.handleImageUpload(file);
           }
           break;
@@ -9072,23 +9077,28 @@ class App {
       return;
     }
     
-    if (file.size > 5 * 1024 * 1024) {
-      this.showNotification('提示', '圖片大小不能超過 5MB');
+    // 圖片一律在前端縮小（最長邊 1000px）並壓縮後才寫入，原始檔超過 5MB 也能上傳；
+    // 僅擋下超大檔案，避免手機或舊電腦解碼時記憶體不足
+    if (file.size > this.IMAGE_SOURCE_MAX_BYTES) {
+      this.showNotification('提示', `圖片檔案太大（${(file.size / 1024 / 1024).toFixed(1)} MB），請改用 ${this.IMAGE_SOURCE_MAX_BYTES / 1024 / 1024} MB 以內的圖片。`);
       return;
     }
     
     this.isUploadingImage = true;
-    this.showNotification('提示', '圖片上傳中...');
+    this.showNotification('提示', file.size > 5 * 1024 * 1024
+      ? `圖片較大（${(file.size / 1024 / 1024).toFixed(1)} MB），正在自動降低解析度後上傳...`
+      : '圖片上傳中...');
 
     const author = this.getCurrentUserName() || '同學';
     const uid = this.getUserId();
     
     const compressAndUpload = () => {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
+        const objectUrl = URL.createObjectURL(file);
+        {
           const img = new Image();
           img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
             const MAX = 1000; // 限制原圖最大寬高為 1000px 以便看清圖片中的文字
             let w = img.width, h = img.height;
             if (w > MAX || h > MAX) {
@@ -9125,11 +9135,9 @@ class App {
 
             resolve({ fullDataUrl, thumbDataUrl });
           };
-          img.onerror = () => reject(new Error('讀取圖片失敗'));
-          img.src = e.target.result;
-        };
-        reader.onerror = () => reject(new Error('讀取檔案失敗'));
-        reader.readAsDataURL(file);
+          img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('讀取圖片失敗')); };
+          img.src = objectUrl;
+        }
       }).then(async ({ fullDataUrl, thumbDataUrl }) => {
         const newRef = this.imageRef.push();
         const imgKey = newRef.key;
@@ -9825,9 +9833,13 @@ class App {
       this.showNotification('提示', '請選擇圖片檔案');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      this.showNotification('提示', '圖片大小不能超過 5MB');
+    // 發布時會自動縮小（最長邊 1000px）並壓縮，原始檔超過 5MB 也能使用
+    if (file.size > this.IMAGE_SOURCE_MAX_BYTES) {
+      this.showNotification('提示', `圖片檔案太大（${(file.size / 1024 / 1024).toFixed(1)} MB），請改用 ${this.IMAGE_SOURCE_MAX_BYTES / 1024 / 1024} MB 以內的圖片。`);
       return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.showNotification('提示', '圖片較大，發布時會自動降低解析度後再上傳。');
     }
     this.shareImageFile = file;
     
