@@ -1331,11 +1331,17 @@ class App {
 
     // 1. 優先查詢學生名冊 (quiz/students，含新舊姓名相容)
     const studentsMap = this.registeredStudents || {};
+    // 同名多筆時（同一人曾用不同裝置登入），優先接回最近登入或更新的帳號
+    const lastActive = data => Number(data?.lastLoginAt || data?.updatedAt || 0);
+    const sameName = Object.entries(studentsMap)
+      .filter(([, data]) => !data?.deletedAt && data?.name && String(data.name).trim().toLowerCase() === target)
+      .sort((a, b) => lastActive(b[1]) - lastActive(a[1]));
+    if (sameName.length) {
+      const [uid, data] = sameName[0];
+      return { uid, name: data.name, avatar: data.avatar, ...data };
+    }
     for (const [uid, data] of Object.entries(studentsMap)) {
       if (data?.deletedAt) continue;
-      if (data && data.name && String(data.name).trim().toLowerCase() === target) {
-        return { uid, name: data.name, avatar: data.avatar, ...data };
-      }
       if (data && Array.isArray(data.previousNames) && data.previousNames.some(pn => String(pn).trim().toLowerCase() === target)) {
         return { uid, name: data.name, avatar: data.avatar, ...data, matchedPreviousName: true };
       }
@@ -19293,6 +19299,13 @@ class App {
     return String(name || '').trim().normalize('NFKC').toLocaleLowerCase('zh-TW');
   }
 
+  // 名冊同名才需座號辨識：班級有啟用名冊，且符合的同學中有兩位以上帶座號／學號。
+  // 未匯入名冊的班級，同名多半是同一人換裝置登入，交給後續「是否為本人」的確認流程處理。
+  getStudentRosterAmbiguity(matches) {
+    const rosterMatches = this.studentProfileSettings?.rosterEnabled ? matches.filter(match => match.studentNumber) : [];
+    return { ambiguous: rosterMatches.length > 1, single: rosterMatches.length === 1 ? rosterMatches[0] : (matches.length === 1 ? matches[0] : null) };
+  }
+
   getStudentRosterNameMatches(name) {
     const value = this.normalizeStudentRosterName(name);
     if (!value) return [];
@@ -19315,8 +19328,9 @@ class App {
       status.textContent = matches.some(match => match.uid !== ownUid) ? '此姓名或暱稱已被其他同學使用，請改用其他名稱。' : '正在修改您目前的姓名或暱稱，儲存後會保留原帳號與學習歷程。';
       return;
     }
-    status.hidden = matches.length === 1;
-    status.textContent = matches.length > 1 ? '名單中有多位同名同學，請輸入座號或學號辨識。' : matches.length ? '' : this.allowsOutsideStudentRoster() ? '目前名單中沒有此姓名或暱稱，可作為新同學加入。' : '目前名單中沒有此姓名或暱稱，請確認座號／學號或向老師詢問。';
+    const { ambiguous, single } = this.getStudentRosterAmbiguity(matches);
+    status.hidden = Boolean(single) && !ambiguous;
+    status.textContent = ambiguous ? '名單中有多位同名同學，請輸入座號或學號辨識。' : single ? '' : matches.length ? '已有同學使用這個名稱，儲存時可確認是否為本人登入。' : this.allowsOutsideStudentRoster() ? '目前名單中沒有此姓名或暱稱，可作為新同學加入。' : '目前名單中沒有此姓名或暱稱，請確認座號／學號或向老師詢問。';
   }
 
   requiresRosterRealNameMatch() {
@@ -19354,13 +19368,16 @@ class App {
       if (this.studentProfileSettings?.rosterEnabled && own.studentNumber && number) number.value = own.studentNumber;
       return true;
     }
-    if (matches.length > 1) { this.studentRosterError('名單中有多位同名同學，請輸入座號或學號登入。'); return false; }
-    if (matches.length === 1) {
-      if (!(await this.validateRosterRealName(matches[0].uid, document.getElementById('studentRealNameInput')?.value))) return false;
-      input.value = matches[0].name;
-      if (this.studentProfileSettings?.rosterEnabled && matches[0].studentNumber && number) number.value = matches[0].studentNumber;
+    const { ambiguous, single } = this.getStudentRosterAmbiguity(matches);
+    if (ambiguous) { this.studentRosterError('名單中有多位同名同學，請輸入座號或學號登入。'); return false; }
+    if (single) {
+      if (!(await this.validateRosterRealName(single.uid, document.getElementById('studentRealNameInput')?.value))) return false;
+      input.value = single.name;
+      if (this.studentProfileSettings?.rosterEnabled && single.studentNumber && number) number.value = single.studentNumber;
       return true;
     }
+    // 未啟用名冊時的同名記錄（同一人多裝置、預設名稱等）不擋，交給「是否為本人」確認或改用建議名稱
+    if (matches.length > 1) return true;
     if (this._studentOwnProfile?.name && this.registeredStudents?.[this.getUserId()] && !this._studentOwnProfile.rosterPending) return this.validateRosterRealName(this.getUserId(), document.getElementById('studentRealNameInput')?.value);
     if (!this.allowsOutsideStudentRoster()) { this.studentRosterError('老師目前只允許名單內的同學加入，請確認姓名、座號／學號，或請老師加入名單。'); return false; }
     return true;
