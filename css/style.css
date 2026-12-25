@@ -10687,6 +10687,9 @@ body.is-admin-logged-in .floating-student-avatar-container {
 #studentNameModal .has-required-real-name .student-login-label { grid-area: 1 / 1; }
 #studentNameModal .has-required-real-name .student-login-input-row { grid-area: 2 / 1; min-width: 0; }
 #studentNameModal #studentRealNameRow[hidden] { display: none !important; }
+#studentNameModal .student-field-hint { display: none; font-size: 14px; line-height: 1.4; margin-top: 4px; color: var(--text-secondary); }
+#studentNameModal .has-required-real-name .student-field-hint { display: block; grid-area: 3 / 2; }
+#studentNameModal .has-required-real-name .student-field-hint.is-display-name { grid-area: 3 / 1; }
 #studentNameModal .has-required-real-name #studentRealNameRow { display: contents; }
 #studentNameModal .has-required-real-name #studentRealNameRow label { grid-area: 1 / 2; font-size: 14px; line-height: 1.4; margin-bottom: 6px; }
 #studentNameModal .has-required-real-name #studentRealNameInput { grid-area: 2 / 2; }
@@ -10843,8 +10846,39 @@ body.is-admin-logged-in .floating-student-avatar-container {
   color: var(--text-secondary);
 }
 
+/* 真實姓名：要求填寫與可否更改合併為主從設定 */
+.roster-permission-group {
+  align-self: start;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+.roster-permission-group:has(> .roster-permission-option:first-child input:checked) {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color) inset;
+}
+.roster-permission-group .roster-permission-option,
+.roster-permission-group .roster-permission-option:has(input:checked) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.roster-permission-option { position: relative; }
+.roster-permission-grid > .roster-permission-option { align-self: start; }
+.roster-permission-group .roster-permission-option.is-child,
+.roster-permission-note {
+  margin: 0 12px;
+  padding: 12px 0 12px 16px;
+  border-top: 1px dashed var(--border-color);
+  border-radius: 0;
+}
+.roster-permission-note { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.roster-permission-group[hidden],
+.roster-permission-group [hidden] { display: none !important; }
+
 /* 建立／修改班級時的同學資料權限設定 */
 #adminEditClassModal .class-permission-panel { margin: 12px 0 14px; }
+#studentRosterImportSettingsModal .roster-permission-panel { margin: 12px 0 16px; }
 .class-permission-hint {
   margin: 10px 0 0;
   font-size: 14px;

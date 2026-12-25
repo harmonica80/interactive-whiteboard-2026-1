@@ -2056,7 +2056,6 @@
                 <div style="flex: 2; min-width: 180px;">
                   <input type="text" id="adminNewClassName" class="question-input" placeholder="班級名稱/備註 (例: 三年一班數學, 選填)" style="margin: 0; width: 100%; font-size: 14px;" maxlength="50">
                 </div>
-                <label class="class-real-name-setting"><input type="checkbox" id="adminNewClassRealName"> 要求輸入真實姓名</label>
                 <button type="button" class="presentation-tool-btn active" onclick="window.app.adminCreateNewClass()" style="white-space: nowrap; padding: 0 16px; height: 38px; border-radius: 10px; font-weight: bold; font-size: 14px;">
                   ➕ 登記並開課
                 </button>
@@ -2066,17 +2065,25 @@
                     <label class="roster-permission-option">
                       <input type="checkbox" id="adminNewClassAllowNickname" checked onchange="window.app?.updateClassPermissionHint('adminNewClass')">
                       <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許同學修改「姓名或暱稱」</strong><small>同學可自行更改顯示在白板上的名稱</small></span>
+                      <span class="roster-permission-text"><strong>同學可以更改「白板顯示名稱」</strong><small>全班都看得到，例如提問、留言旁的名字</small></span>
                     </label>
-                    <label class="roster-permission-option">
-                      <input type="checkbox" id="adminNewClassAllowRealName" onchange="window.app?.updateClassPermissionHint('adminNewClass')">
-                      <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許同學修改「真實姓名」</strong><small>同學可自行更改老師端看到的真實姓名</small></span>
-                    </label>
+                    <div class="roster-permission-group">
+                      <label class="roster-permission-option">
+                        <input type="checkbox" id="adminNewClassRealName" onchange="window.app?.updateClassPermissionHint('adminNewClass')">
+                        <span class="roster-permission-switch" aria-hidden="true"></span>
+                        <span class="roster-permission-text"><strong>登入時要填「真實姓名」</strong><small>顯示在老師的名冊，用來核對身分</small></span>
+                      </label>
+                      <label class="roster-permission-option is-child" data-real-name-edit hidden>
+                        <input type="checkbox" id="adminNewClassAllowRealName" onchange="window.app?.updateClassPermissionHint('adminNewClass')">
+                        <span class="roster-permission-switch" aria-hidden="true"></span>
+                        <span class="roster-permission-text"><strong>填過之後，同學可以再更改</strong><small>關閉時，名冊會保留原本的真實姓名</small></span>
+                      </label>
+                      <p class="roster-permission-note" data-real-name-match hidden>目前只開放名冊內的同學，填的真實姓名必須和名冊相同，因此不能更改。</p>
+                    </div>
                     <label class="roster-permission-option">
                       <input type="checkbox" id="adminNewClassAllowOutside" checked onchange="window.app?.updateClassPermissionHint('adminNewClass')">
                       <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許目前名單以外的同學加入</strong><small>關閉時只有名冊內的座號／學號可以登入</small></span>
+                      <span class="roster-permission-text"><strong>名冊以外的同學也可以加入</strong><small>關閉時，只有名冊內的同學能登入</small></span>
                     </label>
                   </div>
                   <p id="adminNewClassPermissionHint" class="class-permission-hint" role="status">這些設定之後也可在「學生名冊與參與歷程管理」調整。</p>
@@ -2990,17 +2997,25 @@
                     <label class="roster-permission-option">
                       <input type="checkbox" id="allowStudentNicknameEdit" checked onchange="window.app?.saveStudentProfileSettings(this)">
                       <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許同學修改「姓名或暱稱」</strong><small>同學可自行更改顯示在白板上的名稱</small></span>
+                      <span class="roster-permission-text"><strong>同學可以更改「白板顯示名稱」</strong><small>全班都看得到，例如提問、留言旁的名字</small></span>
                     </label>
-                    <label class="roster-permission-option">
-                      <input type="checkbox" id="allowStudentRealNameEdit" onchange="window.app?.saveStudentProfileSettings(this)">
-                      <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許同學修改「真實姓名」</strong><small>同學可自行更改老師端看到的真實姓名</small></span>
-                    </label>
+                    <div class="roster-permission-group">
+                      <label class="roster-permission-option">
+                        <input type="checkbox" id="requireStudentRealName" onchange="window.app?.saveStudentProfileSettings(this)">
+                        <span class="roster-permission-switch" aria-hidden="true"></span>
+                        <span class="roster-permission-text"><strong>登入時要填「真實姓名」</strong><small>顯示在老師的名冊，用來核對身分</small></span>
+                      </label>
+                      <label class="roster-permission-option is-child" data-real-name-edit hidden>
+                        <input type="checkbox" id="allowStudentRealNameEdit" onchange="window.app?.saveStudentProfileSettings(this)">
+                        <span class="roster-permission-switch" aria-hidden="true"></span>
+                        <span class="roster-permission-text"><strong>填過之後，同學可以再更改</strong><small>關閉時，名冊會保留原本的真實姓名</small></span>
+                      </label>
+                      <p class="roster-permission-note" data-real-name-match hidden>目前只開放名冊內的同學，填的真實姓名必須和名冊相同，因此不能更改。</p>
+                    </div>
                     <label class="roster-permission-option">
                       <input type="checkbox" id="allowOutsideRoster" onchange="window.app?.saveStudentProfileSettings(this)">
                       <span class="roster-permission-switch" aria-hidden="true"></span>
-                      <span class="roster-permission-text"><strong>允許目前名單以外的同學加入</strong><small>關閉時只有名冊內的座號／學號可以登入</small></span>
+                      <span class="roster-permission-text"><strong>名冊以外的同學也可以加入</strong><small>關閉時，只有名冊內的同學能登入</small></span>
                     </label>
                   </div>
                 </div>
@@ -5258,7 +5273,8 @@
             </button>
           </div>
           <input type="hidden" id="studentNumberInput">
-          <div id="studentRealNameRow" hidden><label for="studentRealNameInput">真實姓名（必填）</label><input type="text" id="studentRealNameInput" class="question-input" autocomplete="off" maxlength="100" placeholder="請輸入真實姓名"></div>
+          <div id="studentRealNameRow" hidden><label for="studentRealNameInput">真實姓名（必填）</label><input type="text" id="studentRealNameInput" class="question-input" autocomplete="off" maxlength="100" placeholder="請輸入真實姓名"><small class="student-field-hint">顯示在老師的名冊</small></div>
+          <small class="student-field-hint is-display-name">全班都看得到</small>
           </div>
           <p id="studentNameRosterStatus" role="status" style="font-size:14px;color:var(--text-secondary);margin:6px 0" hidden></p>
           <p id="studentNameEditRestrictions" role="status" hidden style="font-size:14px;line-height:1.5;margin:8px 0;padding:8px 10px;color:var(--text-secondary);background:var(--bg-input);border-left:3px solid var(--accent-color);border-radius:6px"></p>
@@ -6881,11 +6897,34 @@ Python</pre>
     <div class="modal-content" style="width:min(480px,calc(100vw - 32px));max-width:480px;max-height:90vh;overflow-y:auto"><div class="modal-body" style="font-size:14px;line-height:1.6;text-align:left">
       <h3 id="studentRosterImportSettingsTitle" style="color:var(--text-primary);margin:0 0 1em">✅ 名冊匯入成功</h3>
       <p id="studentRosterImportSettingsSummary" style="color:var(--text-secondary)"></p>
-      <p>請確認以下三項設定，勾選代表允許；未勾選代表不允許。</p>
-      <div style="display:grid;gap:14px;margin:16px 0;color:var(--text-primary)">
-        <label><input type="checkbox" id="importAllowStudentNicknameEdit"> 允許同學修改「姓名或暱稱」</label>
-        <label><input type="checkbox" id="importAllowStudentRealNameEdit"> 允許同學修改「真實姓名」</label>
-        <label><input type="checkbox" id="importAllowOutsideRoster"> 允許目前名單以外的同學加入</label>
+      <p>請確認以下設定，之後也可在學生名冊頁面調整。</p>
+      <div class="roster-permission-panel" role="group" aria-label="同學資料權限設定">
+        <div class="roster-permission-title">🔐 同學資料權限設定</div>
+        <div class="roster-permission-grid">
+          <label class="roster-permission-option">
+            <input type="checkbox" id="importAllowStudentNicknameEdit" checked onchange="window.app?.syncRealNamePermission('import')">
+            <span class="roster-permission-switch" aria-hidden="true"></span>
+            <span class="roster-permission-text"><strong>同學可以更改「白板顯示名稱」</strong><small>全班都看得到，例如提問、留言旁的名字</small></span>
+          </label>
+          <div class="roster-permission-group">
+            <label class="roster-permission-option">
+              <input type="checkbox" id="importRequireStudentRealName" onchange="window.app?.syncRealNamePermission('import')">
+              <span class="roster-permission-switch" aria-hidden="true"></span>
+              <span class="roster-permission-text"><strong>登入時要填「真實姓名」</strong><small>顯示在老師的名冊，用來核對身分</small></span>
+            </label>
+            <label class="roster-permission-option is-child" data-real-name-edit hidden>
+              <input type="checkbox" id="importAllowStudentRealNameEdit" onchange="window.app?.syncRealNamePermission('import')">
+              <span class="roster-permission-switch" aria-hidden="true"></span>
+              <span class="roster-permission-text"><strong>填過之後，同學可以再更改</strong><small>關閉時，名冊會保留原本的真實姓名</small></span>
+            </label>
+            <p class="roster-permission-note" data-real-name-match hidden>目前只開放名冊內的同學，填的真實姓名必須和名冊相同，因此不能更改。</p>
+          </div>
+          <label class="roster-permission-option">
+            <input type="checkbox" id="importAllowOutsideRoster" onchange="window.app?.syncRealNamePermission('import')">
+            <span class="roster-permission-switch" aria-hidden="true"></span>
+            <span class="roster-permission-text"><strong>名冊以外的同學也可以加入</strong><small>關閉時，只有名冊內的同學能登入</small></span>
+          </label>
+        </div>
       </div>
       <p id="studentRosterImportSettingsError" role="alert" style="color:var(--danger-color)" hidden></p>
       <div style="display:grid;gap:10px">
@@ -8035,24 +8074,31 @@ Python</pre>
         <input type="text" id="adminEditClassName" class="question-input" maxlength="50" placeholder="例如：三年一班數學 (選填)" style="width: 100%; box-sizing: border-box; margin: 0; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
       </div>
 
-      <label class="class-real-name-setting"><input type="checkbox" id="adminEditClassRealName"> 要求同學輸入真實姓名</label>
       <div class="roster-permission-panel class-permission-panel" role="group" aria-label="同學資料權限設定">
         <div class="roster-permission-title">🔐 同學資料權限設定</div>
         <div class="roster-permission-grid">
           <label class="roster-permission-option">
             <input type="checkbox" id="adminEditClassAllowNickname" checked onchange="window.app?.updateClassPermissionHint('adminEditClass')">
             <span class="roster-permission-switch" aria-hidden="true"></span>
-            <span class="roster-permission-text"><strong>允許同學修改「姓名或暱稱」</strong><small>同學可自行更改顯示在白板上的名稱</small></span>
+            <span class="roster-permission-text"><strong>同學可以更改「白板顯示名稱」</strong><small>全班都看得到，例如提問、留言旁的名字</small></span>
           </label>
-          <label class="roster-permission-option">
-            <input type="checkbox" id="adminEditClassAllowRealName" onchange="window.app?.updateClassPermissionHint('adminEditClass')">
-            <span class="roster-permission-switch" aria-hidden="true"></span>
-            <span class="roster-permission-text"><strong>允許同學修改「真實姓名」</strong><small>同學可自行更改老師端看到的真實姓名</small></span>
-          </label>
+          <div class="roster-permission-group">
+            <label class="roster-permission-option">
+              <input type="checkbox" id="adminEditClassRealName" onchange="window.app?.updateClassPermissionHint('adminEditClass')">
+              <span class="roster-permission-switch" aria-hidden="true"></span>
+              <span class="roster-permission-text"><strong>登入時要填「真實姓名」</strong><small>顯示在老師的名冊，用來核對身分</small></span>
+            </label>
+            <label class="roster-permission-option is-child" data-real-name-edit hidden>
+              <input type="checkbox" id="adminEditClassAllowRealName" onchange="window.app?.updateClassPermissionHint('adminEditClass')">
+              <span class="roster-permission-switch" aria-hidden="true"></span>
+              <span class="roster-permission-text"><strong>填過之後，同學可以再更改</strong><small>關閉時，名冊會保留原本的真實姓名</small></span>
+            </label>
+            <p class="roster-permission-note" data-real-name-match hidden>目前只開放名冊內的同學，填的真實姓名必須和名冊相同，因此不能更改。</p>
+          </div>
           <label class="roster-permission-option">
             <input type="checkbox" id="adminEditClassAllowOutside" checked onchange="window.app?.updateClassPermissionHint('adminEditClass')">
             <span class="roster-permission-switch" aria-hidden="true"></span>
-            <span class="roster-permission-text"><strong>允許目前名單以外的同學加入</strong><small>關閉時只有名冊內的座號／學號可以登入</small></span>
+            <span class="roster-permission-text"><strong>名冊以外的同學也可以加入</strong><small>關閉時，只有名冊內的同學能登入</small></span>
           </label>
         </div>
         <p id="adminEditClassPermissionHint" class="class-permission-hint" role="status">這些設定之後也可在「學生名冊與參與歷程管理」調整。</p>

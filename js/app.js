@@ -18999,7 +18999,7 @@ class App {
         if (btnActionText) btnActionText.textContent = '切換班級';
 
         this.updateStudentNameUI();
-        try { const config=await rawRef(`registered_classes/${code}/requireRealName`).once('value'); this.classRequiresRealName=config.val()===true; }
+        try { const config=await rawRef(`registered_classes/${code}/requireRealName`).once('value'); this.classRequiresRealName=config.val()===true; this.syncRosterRealNameRequirement(); }
         catch(e) { this.classRequiresRealName=false; this.showNotification('無法讀取班級設定','請檢查連線後重新整理。'); return; }
         const missingRealName=(this.classRequiresRealName && !window.boardStorage.local.getItem('real_name:'+code)) || (!this.allowsOutsideStudentRoster() && !this._studentOwnProfile?.name);
         if (!userName || missingRealName) {
@@ -19450,11 +19450,19 @@ class App {
       const field = document.getElementById(id);
       if (field) field.checked = key === 'allowOutsideRoster' ? this.allowsOutsideStudentRoster() : key === 'allowRealNameEdit' ? this.studentProfileSettings[key] === true : this.studentProfileSettings[key] !== false;
     }
+    this.syncRosterRealNameRequirement();
     return this.studentProfileSettings;
   }
 
   async saveStudentProfileSettings(field) {
     if (!this.isAdmin) return;
+    if (field.id === 'requireStudentRealName') {
+      field.disabled = true;
+      try { await this.saveClassRealNameRequirement(window.currentClassCode || '', field.checked); }
+      catch(e) { field.checked = !field.checked; this.syncRealNamePermission('roster'); this.showNotification('儲存失敗', '真實姓名設定未儲存，請檢查網路後重試。'); }
+      finally { field.disabled = false; }
+      return;
+    }
     const key = { allowStudentNicknameEdit: 'allowNicknameEdit', allowStudentRealNameEdit: 'allowRealNameEdit', allowOutsideRoster: 'allowOutsideRoster' }[field.id];
     if (!key) return;
     field.disabled = true;
@@ -19462,7 +19470,7 @@ class App {
       await db.ref('quiz/profileSettings').update({ [key]: field.checked });
       this.studentProfileSettings = { ...this.studentProfileSettings, [key]: field.checked };
     } catch(e) { field.checked = !field.checked; this.showNotification('儲存失敗', '修改權限未儲存，請檢查網路後重試。'); }
-    finally { field.disabled = false; }
+    finally { field.disabled = false; this.syncRealNamePermission('roster'); }
   }
 
   studentRosterKey(number) {
@@ -19577,6 +19585,13 @@ class App {
     document.getElementById('importAllowStudentNicknameEdit').checked = settings.allowNicknameEdit !== false;
     document.getElementById('importAllowStudentRealNameEdit').checked = settings.allowRealNameEdit === true;
     document.getElementById('importAllowOutsideRoster').checked = this.allowsOutsideStudentRoster();
+    const importRealName = document.getElementById('importRequireStudentRealName');
+    if (importRealName) {
+      importRealName.checked = this.classRequiresRealName === true;
+      const group = importRealName.closest?.('.roster-permission-group');
+      if (group) group.hidden = !window.currentClassCode;
+    }
+    this.syncRealNamePermission('import');
     document.getElementById('studentRosterImportSettingsSummary').textContent = summary;
     const error = document.getElementById('studentRosterImportSettingsError');
     error.hidden = true; error.textContent = '';
@@ -19610,15 +19625,18 @@ class App {
     if (button) button.disabled = true;
     try {
       await db.ref('quiz/profileSettings').update(updates);
+      const requireField = document.getElementById('importRequireStudentRealName');
+      if (requireField && this._studentRosterSettingsClass && requireField.checked !== (this.classRequiresRealName === true)) await this.saveClassRealNameRequirement(this._studentRosterSettingsClass, requireField.checked);
       if (this._studentRosterSettingsClass === (window.currentClassCode || '')) {
         this.studentProfileSettings = { ...this.studentProfileSettings, ...updates };
         for (const [id, key] of [['allowStudentNicknameEdit', 'allowNicknameEdit'], ['allowStudentRealNameEdit', 'allowRealNameEdit'], ['allowOutsideRoster', 'allowOutsideRoster']]) {
           const field = document.getElementById(id); if (field) field.checked = updates[key];
         }
+        this.syncRealNamePermission('roster');
       }
       this._savingStudentRosterSettings = false;
       this.closeStudentRosterImportSettings();
-      this.showNotification('設定已儲存', '已儲存三項名冊設定，之後也可在學生名冊頁面調整。');
+      this.showNotification('設定已儲存', '已儲存同學資料權限設定，之後也可在學生名冊頁面調整。');
     } catch(e) {
       if (error) { error.hidden = false; error.textContent = '設定儲存失敗，請檢查網路後重試。名冊已成功匯入。'; }
     } finally {
@@ -19694,7 +19712,8 @@ class App {
     const settings = this.studentProfileSettings || {}, locked = [];
     if (!this.isAdmin) {
       if (settings.allowNicknameEdit === false) locked.push('姓名或暱稱');
-      if (settings.allowRealNameEdit !== true) locked.push('真實姓名');
+      // 班級沒有要求真實姓名，或同學尚未填過時，不需要提示「未開放修改」
+      if (this.classRequiresRealName && this._studentOwnRealName && settings.allowRealNameEdit !== true) locked.push('真實姓名');
     }
     const notice = document.getElementById('studentNameEditRestrictions');
     if (notice) {
@@ -19702,7 +19721,7 @@ class App {
       notice.textContent = locked.length ? `老師未開放修改「${locked.join('」及「')}」。您仍可挑選頭像；上方欄位可用來登入或核對身分。${this.classRequiresRealName ? '必填的真實姓名須自行輸入以核對身分，不會改動名冊姓名。' : ''}` : '';
     }
     const label = document.getElementById('studentNameSaveLabel');
-    if (label) label.textContent = locked.length ? '存頭像並開始上課' : '儲存姓名與頭像並開始上課';
+    if (label) label.textContent = locked.includes('姓名或暱稱') ? '存頭像並開始上課' : '儲存姓名與頭像並開始上課';
   }
 
   syncStudentProfileFields(profile = this.registeredStudents?.[this.getUserId()], realName) {
@@ -27803,6 +27822,38 @@ class App {
   }
 
   // ===== 建立／修改班級時的同學資料權限（與學生名冊頁共用 quiz/profileSettings） =====
+  // 真實姓名設定只在有作用時才顯示：未要求填寫時收起；只開放名冊同學時必須與名冊相同，不能更改
+  syncRealNamePermission(panel) {
+    const [realId, outsideId] = {
+      roster: ['requireStudentRealName', 'allowOutsideRoster'],
+      import: ['importRequireStudentRealName', 'importAllowOutsideRoster']
+    }[panel] || [`${panel}RealName`, `${panel}AllowOutside`];
+    const real = document.getElementById(realId), outside = document.getElementById(outsideId);
+    const group = real?.closest?.('.roster-permission-group');
+    if (!group) return;
+    const edit = group.querySelector('[data-real-name-edit]'), match = group.querySelector('[data-real-name-match]');
+    if (edit) edit.hidden = !real.checked || !outside?.checked;
+    if (match) match.hidden = !real.checked || Boolean(outside?.checked);
+  }
+
+  // 學生名冊頁：帶入目前班級是否要求真實姓名（未進入專屬班級時沒有此設定）
+  syncRosterRealNameRequirement() {
+    const field = document.getElementById('requireStudentRealName');
+    if (!field) return;
+    field.checked = this.classRequiresRealName === true;
+    const group = field.closest?.('.roster-permission-group');
+    if (group) group.hidden = !window.currentClassCode;
+    this.syncRealNamePermission('roster');
+  }
+
+  async saveClassRealNameRequirement(code, required) {
+    if (!this.isAdmin || !code) return;
+    await rawRef(`registered_classes/${code}`).update({ requireRealName: Boolean(required), updatedAt: Date.now() });
+    if (code !== (window.currentClassCode || '')) return;
+    this.classRequiresRealName = Boolean(required);
+    this.syncRosterRealNameRequirement();
+  }
+
   getClassPermissionFields(prefix) {
     return {
       allowNicknameEdit: document.getElementById(`${prefix}AllowNickname`),
@@ -27830,6 +27881,7 @@ class App {
   }
 
   updateClassPermissionHint(prefix, message = '') {
+    this.syncRealNamePermission(prefix);
     const hint = document.getElementById(`${prefix}PermissionHint`);
     if (!hint) return;
     const hasRoster = prefix === 'adminEditClass' && this._editClassPermissions?.rosterEnabled === true;
@@ -27852,7 +27904,7 @@ class App {
       token.rosterEnabled = settings.rosterEnabled === true;
       token.original = this.fillClassPermissions('adminEditClass', settings);
     } catch (e) {
-      if (this._editClassPermissions === token) this.updateClassPermissionHint('adminEditClass', '無法讀取目前的權限設定，這次儲存不會更動權限，請檢查網路後重新開啟。');
+      if (this._editClassPermissions === token) this.updateClassPermissionHint('adminEditClass', '無法讀取目前的權限設定，這次儲存不會更動變灰的項目，請檢查網路後重新開啟。');
     }
   }
 
@@ -27866,6 +27918,7 @@ class App {
       const field = document.getElementById(id);
       if (field && key in updates) field.checked = updates[key];
     }
+    this.syncRealNamePermission('roster');
   }
 
   async adminCreateNewClass() {
@@ -28168,6 +28221,10 @@ class App {
       }
 
       const result = await window.ClassRoomManager.updateClass(oldCode, newCode, newName, Boolean(document.getElementById('adminEditClassRealName')?.checked));
+      if (result.newCode === (window.currentClassCode || '')) {
+        this.classRequiresRealName = Boolean(document.getElementById('adminEditClassRealName')?.checked);
+        this.syncRosterRealNameRequirement();
+      }
       let permissionsSaved = true;
       try { await this.saveClassPermissions(result.newCode, permissionUpdates); }
       catch (e) { permissionsSaved = false; }

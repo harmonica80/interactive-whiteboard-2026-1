@@ -182,8 +182,15 @@ test('名冊缺少真實姓名時阻止登入，非匯入帳號亦受核對限�
 test('未登入或只查到名冊資料時不顯示登出，已登入才顯示',()=>{
  const f=fixture();f.app.getCurrentUserName=()=>'';f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameLogoutBtn.hidden,true);f.fields.inputStudentModalName.value='已輸入的名稱';f.app.syncStudentProfileFields({name:'另一位同學',studentNumber:'01'},'姓名');assert.equal(f.fields.studentNameLogoutBtn.hidden,true);f.app._studentOwnProfile={name:'本人'};f.app.getCurrentUserName=()=> '本人';f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameLogoutBtn.hidden,false);f.app._studentOwnProfile.rosterPending=true;f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameLogoutBtn.hidden,true);
 });
-test('任一姓名修改限制會顯示說明並改為存頭像，兩者開放則恢復原名稱',()=>{
- const f=fixture();for(const [nickname,realName]of [[false,true],[true,false],[false,false]]){f.app.studentProfileSettings={allowNicknameEdit:nickname,allowRealNameEdit:realName};f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameEditRestrictions.hidden,false);assert.equal(f.fields.studentNameSaveLabel.textContent,'存頭像並開始上課');if(!nickname)assert(f.fields.studentNameEditRestrictions.textContent.includes('姓名或暱稱'));if(!realName)assert(f.fields.studentNameEditRestrictions.textContent.includes('真實姓名'));}f.app.studentProfileSettings={allowNicknameEdit:true,allowRealNameEdit:true};f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameEditRestrictions.hidden,true);assert.equal(f.fields.studentNameSaveLabel.textContent,'儲存姓名與頭像並開始上課');f.app.isAdmin=true;f.app.studentProfileSettings={allowNicknameEdit:false,allowRealNameEdit:false};f.app.syncStudentNameModalActions();assert.equal(f.fields.studentNameEditRestrictions.hidden,true);assert.equal(f.fields.studentNameLogoutBtn.hidden,false);
+test('限制提示只在有作用時顯示：未要求或尚未填過真實姓名時不提示',()=>{
+ const f=fixture(),notice=f.fields.studentNameEditRestrictions,label=f.fields.studentNameSaveLabel;
+ const run=(nickname,realName,required,own)=>{f.app.studentProfileSettings={allowNicknameEdit:nickname,allowRealNameEdit:realName};f.app.classRequiresRealName=required;f.app._studentOwnRealName=own;f.app.syncStudentNameModalActions();};
+ run(true,false,false,'王小明');assert.equal(notice.hidden,true);assert.equal(label.textContent,'儲存姓名與頭像並開始上課');
+ run(true,false,true,'');assert.equal(notice.hidden,true);
+ run(true,false,true,'王小明');assert.equal(notice.hidden,false);assert(notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'儲存姓名與頭像並開始上課');
+ run(false,false,false,'');assert.equal(notice.hidden,false);assert(notice.textContent.includes('姓名或暱稱'));assert(!notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'存頭像並開始上課');
+ run(true,true,true,'王小明');assert.equal(notice.hidden,true);
+ f.app.isAdmin=true;run(false,false,true,'王小明');assert.equal(notice.hidden,true);assert.equal(f.fields.studentNameLogoutBtn.hidden,false);
 });
 test('要求真實姓名時須自行輸入核對，即使禁止修改名冊也不自動帶入',async()=>{
  const f=pairedRosterFixture();f.fields.studentRealNameInput.value='';f.app.syncStudentProfileFields(undefined,'資料庫姓名');assert.equal(f.fields.studentRealNameInput.readOnly,false);assert.equal(f.fields.studentRealNameInput.value,'');await f.app.saveStudentNameFromModal();assert.equal(f.local.get('user_id'),undefined);f.fields.studentRealNameInput.value='王小明';await f.app.saveStudentNameFromModal();assert.equal(f.local.get('user_id'),'u1');assert.equal(f.fields.studentRealNameInput.value,'王小明');assert.equal(f.get('student_real_names/u1'),'王小明');
