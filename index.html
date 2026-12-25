@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=529">
+  <link rel="stylesheet" href="css/style.css?v=530">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c8">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -69,16 +69,16 @@
         <div class="status-group">
           <div id="onlineCount" class="online-count">線上人數 0 人</div>
           <!-- 手機版大頭圖示：獨立完整圓形按鈕，不被截斷、點擊可開啟姓名頭像設定 -->
-          <div class="mobile-avatar-btn mobile-only" id="mobileUserAvatarBtn" onclick="window.app && window.app.openStudentNameModal()" title="點按頭像或名稱修改姓名與頭像">
+          <div class="mobile-avatar-btn mobile-only" id="mobileUserAvatarBtn" onclick="window.app && window.app.openStudentNameModal()" title="點按修改白板顯示名稱與頭像">
             <span class="display-user-avatar" id="displayUserAvatarMobile"></span>
           </div>
           <!-- 手機版已登入學生姓名標籤 -->
-          <span class="user-display-tag mobile-only" id="displayUserNameTagMobile" style="display: none; cursor: pointer; margin: 0 2px; white-space: nowrap; user-select: none;" onclick="window.app && window.app.openStudentNameModal()" title="點按頭像或名稱修改姓名與頭像">
+          <span class="user-display-tag mobile-only" id="displayUserNameTagMobile" style="display: none; cursor: pointer; margin: 0 2px; white-space: nowrap; user-select: none;" onclick="window.app && window.app.openStudentNameModal()" title="點按修改白板顯示名稱與頭像">
             <span class="display-user-name" id="displayUserNameMobile">訪客</span>
             <span style="font-size: 14px; opacity: 0.7; margin-left: 2px;">✏️</span>
           </span>
           <!-- 手機版未設定名稱時的設定按鈕 -->
-          <button type="button" class="user-display-tag mobile-only btn-set-name-prompt" id="btnSetStudentNameMobile" style="display: none; cursor: pointer; margin: 0 2px; white-space: nowrap; user-select: none;" onclick="window.app && window.app.openStudentNameModal()" title="設定您的姓名與頭像">
+          <button type="button" class="user-display-tag mobile-only btn-set-name-prompt" id="btnSetStudentNameMobile" style="display: none; cursor: pointer; margin: 0 2px; white-space: nowrap; user-select: none;" onclick="window.app && window.app.openStudentNameModal()" title="設定白板顯示名稱與頭像">
             <span>👤 設定</span>
           </button>
         </div>
@@ -1692,7 +1692,7 @@
                       <img src="images/admin_icons/class_students.svg" width="64" height="64" alt="學生名冊與參與歷程管理">
                     </div>
                     <div class="admin-feature-card-title">學生名冊與參與歷程管理</div>
-                    <div class="admin-feature-card-desc">檢視本班同學名單、近期登入時間、線上連線狀態，支援修改姓名與頭像、刪除學生，並可查閱每位同學之發問、上傳、留言與測驗作答歷程。</div>
+                    <div class="admin-feature-card-desc">檢視本班同學名單、近期登入時間、線上連線狀態，支援修改白板顯示名稱與頭像、刪除學生，並可查閱每位同學之發問、上傳、留言與測驗作答歷程。</div>
                     <div class="admin-feature-btn-pill">進入全頁功能 ➔</div>
                   </div>
 
@@ -2061,6 +2061,11 @@
                 </button>
                 <div class="roster-permission-panel class-permission-panel" role="group" aria-label="同學資料權限設定">
                   <div class="roster-permission-title">🔐 同學資料權限設定</div>
+                  <div class="display-name-requirement">
+                    <label for="adminNewClassDisplayName">📝 請同學在「白板顯示名稱」填寫：</label>
+                    <select id="adminNewClassDisplayName" class="question-input" onchange="window.app?.syncDisplayNameCustom('adminNewClass')"><option value="">不指定（姓名、暱稱、座號或學號皆可）</option><option value="姓名">姓名</option><option value="暱稱">暱稱</option><option value="匿名代號">匿名代號</option><option value="座號">座號</option><option value="學號">學號</option><option value="座號＋姓名">座號＋姓名</option><option value="__custom">自訂…</option></select>
+                    <input type="text" id="adminNewClassDisplayNameCustom" class="question-input" maxlength="12" placeholder="例如：英文名字、組別＋姓名" aria-label="自訂白板顯示名稱要填寫的內容" onchange="window.app?.syncDisplayNameCustom('adminNewClass')" hidden>
+                  </div>
                   <div class="roster-permission-grid">
                     <label class="roster-permission-option">
                       <input type="checkbox" id="adminNewClassAllowNickname" checked onchange="window.app?.updateClassPermissionHint('adminNewClass')">
@@ -2975,7 +2980,7 @@
                     <span id="adminStudentsTotalCountBadge" style="font-size: 14px; color: var(--text-secondary); font-weight: bold;">共 0 位同學</span>
                   </div>
                   <ul style="font-size:14px;color:var(--text-secondary);margin:6px 0 0;padding-left:24px;line-height:1.6">
-                    <li>檢視當前班級學生名冊、近期登入日期與時間。點擊「📜 歷程」可查閱提問、圖片分享、影片、留言互動與測驗作答記錄；亦可編修姓名與頭像、整併多個帳號或刪除。</li>
+                    <li>檢視當前班級學生名冊、近期登入日期與時間。點擊「📜 歷程」可查閱提問、圖片分享、影片、留言互動與測驗作答記錄；亦可編修白板顯示名稱與頭像、整併多個帳號或刪除。</li>
                     <li>CSV 格式：座號(或學號)、真實姓名(或備註)。重複項目會先供老師勾選。匯入時可選擇「加入現有名單」（保留點數與歷程）或「覆蓋目前名單」（清除現有名冊與參與歷程）；匯入後，同學需輸入對應座號／學號登入。</li>
                   </ul>
                 </div>
@@ -2993,6 +2998,11 @@
                 </div>
                 <div class="roster-permission-panel" role="group" aria-label="同學資料權限設定">
                   <div class="roster-permission-title">🔐 同學資料權限設定</div>
+                  <div class="display-name-requirement">
+                    <label for="rosterDisplayName">📝 請同學在「白板顯示名稱」填寫：</label>
+                    <select id="rosterDisplayName" class="question-input" onchange="window.app?.saveDisplayNameRequirement()"><option value="">不指定（姓名、暱稱、座號或學號皆可）</option><option value="姓名">姓名</option><option value="暱稱">暱稱</option><option value="匿名代號">匿名代號</option><option value="座號">座號</option><option value="學號">學號</option><option value="座號＋姓名">座號＋姓名</option><option value="__custom">自訂…</option></select>
+                    <input type="text" id="rosterDisplayNameCustom" class="question-input" maxlength="12" placeholder="例如：英文名字、組別＋姓名" aria-label="自訂白板顯示名稱要填寫的內容" onchange="window.app?.saveDisplayNameRequirement()" hidden>
+                  </div>
                   <div class="roster-permission-grid">
                     <label class="roster-permission-option">
                       <input type="checkbox" id="allowStudentNicknameEdit" checked onchange="window.app?.saveStudentProfileSettings(this)">
@@ -5217,7 +5227,7 @@
         <!-- 姓名 / 暱稱 -->
         <div>
           <label style="display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text-primary);">
-            👤 您的姓名或匿稱
+            👤 白板顯示名稱
           </label>
           <input type="text" id="inputModalUserName" class="question-input" placeholder="例如：05 王小明 或 陳老師" style="margin: 0; width: 100%; font-size: 14px;" autocomplete="name" maxlength="15">
         </div>
@@ -5253,10 +5263,10 @@
           </div>
         </div>
         <h3 style="margin: 0 0 4px 0; font-size: 19px; color: var(--text-primary); font-weight: bold;">
-          設定您的姓名與頭像
+          設定白板顯示名稱與頭像
         </h3>
         <p style="margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.4;">
-          歡迎來到互動白板！請挑選喜歡的可愛頭像並設定名稱
+          <span id="studentDisplayNameIntro">歡迎來到互動白板！請挑選喜歡的可愛頭像並設定名稱</span>
         </p>
       </div>
 
@@ -5264,11 +5274,11 @@
         <div>
           <div id="studentIdentityFields" class="student-identity-fields">
           <label class="student-login-label" for="inputStudentModalName" style="display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text-primary);">
-            📝 您的姓名/暱稱/座號/學號 <span style="color: #ff3b30;">*</span>
+            📝 <span id="studentDisplayNameLabel">白板顯示名稱</span> <span style="color: #ff3b30;">*</span>
           </label>
           <div class="student-login-input-row" style="display: flex; gap: 8px; align-items: center;">
             <input type="text" id="inputStudentModalName" class="question-input" placeholder="請輸入姓名、暱稱、座號或學號" style="margin: 0; flex: 1; font-size: 14px;" autocomplete="name" maxlength="40">
-            <button type="button" class="btn btn-secondary student-random-button" aria-label="隨機挑選姓名與頭像" onclick="window.app.generateRandomCuteName()" style="white-space: nowrap; padding: 10px 14px; font-weight: bold; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--accent-color); flex-shrink: 0;" title="隨機挑選可愛動物或小生物名稱">
+            <button type="button" class="btn btn-secondary student-random-button" aria-label="隨機挑選名稱與頭像" onclick="window.app.generateRandomCuteName()" style="white-space: nowrap; padding: 10px 14px; font-weight: bold; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--accent-color); flex-shrink: 0;" title="隨機挑選可愛動物或小生物名稱">
               <span aria-hidden="true">🎲</span><span class="student-random-label">隨機挑選</span>
             </button>
           </div>
@@ -5348,7 +5358,7 @@
       </div>
         <div class="student-name-actions" style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
           <button type="button" class="ask-btn" onclick="window.app.saveStudentNameFromModal()" style="width: 100%; padding: 12px; font-size: 15px; font-weight: bold; justify-content: center; border-radius: 10px; cursor: pointer;">
-            💾 <span id="studentNameSaveLabel">儲存姓名與頭像並開始上課</span>
+            💾 <span id="studentNameSaveLabel">儲存名稱與頭像並開始上課</span>
           </button>
           <button type="button" id="studentNameLogoutBtn" hidden class="presentation-tool-btn" onclick="window.app.logoutStudentFromNameModal()" style="color:var(--danger-color)">🚪 登出</button>
         </div>
@@ -6753,15 +6763,15 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c16"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c84"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c85"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c7"></script>
+  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c8"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-question-bank.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-bank-manager.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/dilemma-game.js?v=c8"></script>
-  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c14"></script>
+  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c15"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c2"></script>
   <script type="application/x-board-script" data-src="js/presentation_core.js?v=c16"></script>
@@ -6900,6 +6910,11 @@ Python</pre>
       <p>請確認以下設定，之後也可在學生名冊頁面調整。</p>
       <div class="roster-permission-panel" role="group" aria-label="同學資料權限設定">
         <div class="roster-permission-title">🔐 同學資料權限設定</div>
+        <div class="display-name-requirement">
+          <label for="importDisplayName">📝 請同學在「白板顯示名稱」填寫：</label>
+          <select id="importDisplayName" class="question-input" onchange="window.app?.syncDisplayNameCustom('import')"><option value="">不指定（姓名、暱稱、座號或學號皆可）</option><option value="姓名">姓名</option><option value="暱稱">暱稱</option><option value="匿名代號">匿名代號</option><option value="座號">座號</option><option value="學號">學號</option><option value="座號＋姓名">座號＋姓名</option><option value="__custom">自訂…</option></select>
+          <input type="text" id="importDisplayNameCustom" class="question-input" maxlength="12" placeholder="例如：英文名字、組別＋姓名" aria-label="自訂白板顯示名稱要填寫的內容" onchange="window.app?.syncDisplayNameCustom('import')" hidden>
+        </div>
         <div class="roster-permission-grid">
           <label class="roster-permission-option">
             <input type="checkbox" id="importAllowStudentNicknameEdit" checked onchange="window.app?.syncRealNamePermission('import')">
@@ -6936,7 +6951,7 @@ Python</pre>
 
   <div id="studentRosterDuplicatesModal" class="modal-overlay confirm-modal" role="dialog" aria-modal="true" aria-labelledby="studentRosterDuplicatesTitle" style="z-index:29950;transition:opacity 0.3s" onclick="if(event.target===this)window.app?.resolveStudentRosterDuplicates(false)" onkeydown="if(event.key==='Escape')window.app?.resolveStudentRosterDuplicates(false)">
     <div class="modal-content" style="width:min(600px,calc(100vw - 32px));max-width:600px;max-height:90vh;overflow-y:auto"><div class="modal-body" style="font-size:14px;line-height:1.6;text-align:left">
-      <h3 id="studentRosterDuplicatesTitle" style="color:var(--text-primary);margin:0 0 1em">🔎 發現重複姓名或暱稱</h3>
+      <h3 id="studentRosterDuplicatesTitle" style="color:var(--text-primary);margin:0 0 1em">🔎 發現重複的白板顯示名稱</h3>
       <ul id="studentRosterDuplicateGuidance" style="margin:0 0 16px;padding-left:1.5em">
         <li>請勾選要匯入的項目；未重複項目預設勾選，重複項目預設不勾選，未勾選者略過。</li>
         <li>相同座號／學號勾選後更新原帳號，保留點數與歷程。</li>
@@ -8076,6 +8091,11 @@ Python</pre>
 
       <div class="roster-permission-panel class-permission-panel" role="group" aria-label="同學資料權限設定">
         <div class="roster-permission-title">🔐 同學資料權限設定</div>
+        <div class="display-name-requirement">
+          <label for="adminEditClassDisplayName">📝 請同學在「白板顯示名稱」填寫：</label>
+          <select id="adminEditClassDisplayName" class="question-input" onchange="window.app?.syncDisplayNameCustom('adminEditClass')"><option value="">不指定（姓名、暱稱、座號或學號皆可）</option><option value="姓名">姓名</option><option value="暱稱">暱稱</option><option value="匿名代號">匿名代號</option><option value="座號">座號</option><option value="學號">學號</option><option value="座號＋姓名">座號＋姓名</option><option value="__custom">自訂…</option></select>
+          <input type="text" id="adminEditClassDisplayNameCustom" class="question-input" maxlength="12" placeholder="例如：英文名字、組別＋姓名" aria-label="自訂白板顯示名稱要填寫的內容" onchange="window.app?.syncDisplayNameCustom('adminEditClass')" hidden>
+        </div>
         <div class="roster-permission-grid">
           <label class="roster-permission-option">
             <input type="checkbox" id="adminEditClassAllowNickname" checked onchange="window.app?.updateClassPermissionHint('adminEditClass')">
@@ -8385,9 +8405,9 @@ Python</pre>
       <!-- 姓名輸入 -->
       <div style="margin-bottom: 14px;">
         <label for="adminEditStudentNameInput" style="display: block; font-size: 14px; font-weight: bold; color: var(--text-primary); margin-bottom: 6px;">
-          同學姓名 / 暱稱：
+          白板顯示名稱：
         </label>
-        <input type="text" id="adminEditStudentNameInput" class="question-input" placeholder="請輸入姓名" style="margin: 0; width: 100%; font-size: 15px; font-weight: bold;" maxlength="30">
+        <input type="text" id="adminEditStudentNameInput" class="question-input" placeholder="請輸入白板顯示名稱" style="margin: 0; width: 100%; font-size: 15px; font-weight: bold;" maxlength="30">
       </div>
 
       <!-- 📝 教師專屬備註欄位 (真實姓名 / 座號 / 注意事項) -->
@@ -9029,7 +9049,7 @@ Python</pre>
   <div id="liveReactionsOverlay" class="live-reactions-overlay" aria-hidden="true"></div>
 
   <!-- 右下角個人專屬大頭像懸浮卡片 (64x64 HUD) -->
-  <div id="floatingStudentAvatarContainer" class="floating-student-avatar-container" onclick="window.app && window.app.openStudentNameModal()" title="點擊設定您的姓名與頭像">
+  <div id="floatingStudentAvatarContainer" class="floating-student-avatar-container" onclick="window.app && window.app.openStudentNameModal()" title="點擊設定白板顯示名稱與頭像">
     <div class="floating-student-avatar-wrap">
       <div class="floating-student-avatar-box" id="floatingStudentAvatarBox">
         <!-- 渲染 64x64 頭像 -->

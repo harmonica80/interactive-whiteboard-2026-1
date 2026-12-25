@@ -501,7 +501,7 @@ class App {
       floatingAvatarBox.innerHTML = this.renderAvatarHtml(avatarId, 64, 'floating-avatar-img');
     }
     if (floatingNameText) {
-      floatingNameText.textContent = userName || '設定姓名';
+      floatingNameText.textContent = userName || '設定名稱';
     }
     const floatingPointsBadge = document.getElementById('floatingStudentPointsBadge');
     if (floatingPointsBadge) {
@@ -520,7 +520,7 @@ class App {
       if (userName) {
         floatingAvatarContainer.title = `您的身分：${userName} (點擊更換頭像與名稱)`;
       } else {
-        floatingAvatarContainer.title = '尚未設定姓名，點擊設定您的名稱與頭像';
+        floatingAvatarContainer.title = '尚未設定名稱，點擊設定白板顯示名稱與頭像';
       }
     
     this.updateFloatingStudentGroupBadge();}
@@ -730,7 +730,7 @@ class App {
   };
 
   generateRandomCuteName() {
-    if (!this.isAdmin && this.studentProfileSettings?.allowNicknameEdit === false) { this.randomPickAvatar(); return; }
+    if (!this.isAdmin && (this.studentProfileSettings?.allowNicknameEdit === false || !this.allowsAutoDisplayName())) { this.randomPickAvatar(); return; }
     if (document.getElementById('inputStudentModalName')?.readOnly) return;
     const randomId = Math.floor(Math.random() * 96);
     const targetTab = randomId < 48 ? 1 : 2;
@@ -1130,7 +1130,7 @@ class App {
     }
 
     // 只有名稱欄位空白時，才提供頭像名稱作為預設名稱。
-    if (updateName && (this.isAdmin || this.studentProfileSettings?.allowNicknameEdit !== false) && !document.getElementById('inputStudentModalName')?.readOnly) {
+    if (updateName && this.allowsAutoDisplayName() && (this.isAdmin || this.studentProfileSettings?.allowNicknameEdit !== false) && !document.getElementById('inputStudentModalName')?.readOnly) {
       const input = document.getElementById('inputStudentModalName');
       if (input && input.value.trim() === '') {
         if (typeof this.selectedAvatarId === 'string') {
@@ -1558,7 +1558,7 @@ class App {
     const name = input.value.trim();
     if (!name) {
       if (err) {
-        err.textContent = '請輸入您的姓名或暱稱（不可為空）！';
+        err.textContent = '請輸入白板顯示名稱（不可為空）！';
         err.style.display = 'block';
       }
       if (dupAlert) dupAlert.style.display = 'none';
@@ -1633,7 +1633,7 @@ class App {
     await db.ref('quiz/students').child(this.getUserId()).update({ name, deletedAt: null, avatar: this.getCurrentUserAvatar(), updatedAt: Date.now(), lastLoginAt: Date.now() });
     this.setUserName(name, { persist: false });
     this.closeStudentNameModal();
-    this.showNotification('成功', `您好，${name}！已完成姓名與頭像設定。`);
+    this.showNotification('成功', `您好，${name}！已完成名稱與頭像設定。`);
     setTimeout(() => {
       this.checkAndShowLoginSharesModal();
     }, 450);
@@ -4132,7 +4132,7 @@ class App {
               }).catch(() => {});
             }
             if (remoteName !== currentLocalName) {
-              this.showNotification('姓名已更新', `老師已將您的姓名更新為「${remoteName}」！`);
+              this.showNotification('名稱已更新', `老師已將您的白板顯示名稱更新為「${remoteName}」！`);
             }
           }
         }
@@ -5537,7 +5537,7 @@ class App {
   submitComment(type, itemId, listContainerId, nicknameInputId, inputId) {
     if (!this.getCurrentUserName()) {
       this.openStudentNameModal();
-      this.showNotification('提示', '請先設定您的姓名或暱稱！');
+      this.showNotification('提示', '請先設定白板顯示名稱！');
       return;
     }
 
@@ -8776,7 +8776,7 @@ class App {
       // 若未設定姓名則彈窗要求設定
       if (!this.getCurrentUserName()) {
         this.openStudentNameModal();
-        this.showNotification('提示', '請先設定您的姓名或暱稱！');
+        this.showNotification('提示', '請先設定白板顯示名稱！');
         return;
       }
 
@@ -9062,7 +9062,7 @@ class App {
   handleImageUpload(file) {
     if (!this.getCurrentUserName()) {
       this.openStudentNameModal();
-      this.showNotification('提示', '請先設定您的姓名或暱稱！');
+      this.showNotification('提示', '請先設定白板顯示名稱！');
       return;
     }
 
@@ -9471,7 +9471,7 @@ class App {
     this.videoCompressionCancelled = false;
     if (!this.getCurrentUserName()) {
       this.openStudentNameModal();
-      this.showNotification('提示', '請先設定您的姓名或暱稱！');
+      this.showNotification('提示', '請先設定白板顯示名稱！');
       return;
     }
 
@@ -9632,7 +9632,7 @@ class App {
   submitVideoLink() {
     if (!this.getCurrentUserName()) {
       this.openStudentNameModal();
-      this.showNotification('提示', '請先設定您的姓名或暱稱！');
+      this.showNotification('提示', '請先設定白板顯示名稱！');
       return;
     }
 
@@ -19325,12 +19325,12 @@ class App {
     const matches = this.getStudentRosterNameMatches(value);
     const ownUid = this.getUserId(), own = this.registeredStudents?.[ownUid];
     if (this.getCurrentUserName() && own?.name && !own.rosterPending && this.studentProfileSettings?.allowNicknameEdit !== false) {
-      status.textContent = matches.some(match => match.uid !== ownUid) ? '此姓名或暱稱已被其他同學使用，請改用其他名稱。' : '正在修改您目前的姓名或暱稱，儲存後會保留原帳號與學習歷程。';
+      status.textContent = matches.some(match => match.uid !== ownUid) ? '這個白板顯示名稱已被其他同學使用，請改用其他名稱。' : '正在修改您目前的白板顯示名稱，儲存後會保留原帳號與學習歷程。';
       return;
     }
     const { ambiguous, single } = this.getStudentRosterAmbiguity(matches);
     status.hidden = Boolean(single) && !ambiguous;
-    status.textContent = ambiguous ? '名單中有多位同名同學，請輸入座號或學號辨識。' : single ? '' : matches.length ? '已有同學使用這個名稱，儲存時可確認是否為本人登入。' : this.allowsOutsideStudentRoster() ? '目前名單中沒有此姓名或暱稱，可作為新同學加入。' : '目前名單中沒有此姓名或暱稱，請確認座號／學號或向老師詢問。';
+    status.textContent = ambiguous ? '名單中有多位同名同學，請輸入座號或學號辨識。' : single ? '' : matches.length ? '已有同學使用這個名稱，儲存時可確認是否為本人登入。' : this.allowsOutsideStudentRoster() ? '目前名單中沒有這個名稱，可作為新同學加入。' : '目前名單中沒有這個名稱，請確認座號／學號或向老師詢問。';
   }
 
   requiresRosterRealNameMatch() {
@@ -19363,7 +19363,7 @@ class App {
     if (editingOwn) {
       const currentName = this.normalizeStudentRosterName(input?.value);
       const alreadyOwnName = currentName === this.normalizeStudentRosterName(own.name) || (own.approvedDuplicateName && currentName === this.normalizeStudentRosterName(own.approvedDuplicateName));
-      if (!alreadyOwnName && matches.some(match => match.uid !== ownUid)) { this.studentRosterError('此姓名或暱稱已被其他同學使用，請使用其他名稱。'); return false; }
+      if (!alreadyOwnName && matches.some(match => match.uid !== ownUid)) { this.studentRosterError('這個白板顯示名稱已被其他同學使用，請使用其他名稱。'); return false; }
       if (!(await this.validateRosterRealName(ownUid, document.getElementById('studentRealNameInput')?.value))) return false;
       if (this.studentProfileSettings?.rosterEnabled && own.studentNumber && number) number.value = own.studentNumber;
       return true;
@@ -19395,7 +19395,7 @@ class App {
       const sameNumber = Boolean(roster[entry.key]) || Object.values(students).some(student => student?.studentNumber && this.studentRosterKey(student.studentNumber) === entry.key);
       const sameName = Object.values(students).some(student => this.normalizeStudentRosterName(student?.name) === value || (!entry.nickname && this.normalizeStudentRosterName(student?.note) === value)) || Object.values(roster).some(record => this.normalizeStudentRosterName(record.label) === value);
       const repeated = groups.get(value).length > 1;
-      const reasons = [sameNumber ? '座號／學號已存在' : '', sameName ? '與現有名單的姓名或暱稱重複' : '', repeated ? '本次 CSV 有同名項目' : ''].filter(Boolean);
+      const reasons = [sameNumber ? '座號／學號已存在' : '', sameName ? '與現有名單的名稱重複' : '', repeated ? '本次 CSV 有同名項目' : ''].filter(Boolean);
       return reasons.length ? [{ index, entry, sameNumber, nameExists: sameName || repeated, reason: reasons.join('；') }] : [];
     });
   }
@@ -19408,10 +19408,10 @@ class App {
     if (!modal || !list || !this.isAdmin) return Promise.resolve(null);
     const byIndex = new Map(duplicates.map(item => [item.index, item]));
     const title = document.getElementById('studentRosterDuplicatesTitle');
-    if (title) title.textContent = duplicates.length ? '🔎 發現重複姓名或暱稱' : '📤 確認匯入名冊';
+    if (title) title.textContent = duplicates.length ? '🔎 發現重複的白板顯示名稱' : '📤 確認匯入名冊';
     list.innerHTML = rows.map((entry, index) => {
       const duplicate = byIndex.get(index);
-      return `<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-input);color:var(--text-primary);font-size:14px"><input type="checkbox" data-roster-duplicate-index="${index}" ${duplicate ? '' : 'checked'} style="margin-top:5px"><span><span data-roster-duplicate-number>座號／學號：${this.escapeHtml(entry.studentNumber)}${duplicate?.sameNumber ? ' <strong style="color:var(--danger-color)">(已存在)</strong>' : ''}</span><br><span data-roster-duplicate-name>姓名或暱稱：${this.escapeHtml(entry.nickname || entry.label)}${duplicate?.nameExists ? ' <strong style="color:var(--danger-color)">(已存在)</strong>' : ''}</span></span></label>`;
+      return `<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-input);color:var(--text-primary);font-size:14px"><input type="checkbox" data-roster-duplicate-index="${index}" ${duplicate ? '' : 'checked'} style="margin-top:5px"><span><span data-roster-duplicate-number>座號／學號：${this.escapeHtml(entry.studentNumber)}${duplicate?.sameNumber ? ' <strong style="color:var(--danger-color)">(已存在)</strong>' : ''}</span><br><span data-roster-duplicate-name>白板顯示名稱：${this.escapeHtml(entry.nickname || entry.label)}${duplicate?.nameExists ? ' <strong style="color:var(--danger-color)">(已存在)</strong>' : ''}</span></span></label>`;
     }).join('');
     const fs = document.fullscreenElement, parent = fs && fs !== document.documentElement ? fs : document.body;
     if (modal.parentElement !== parent) parent.appendChild(modal);
@@ -19450,6 +19450,7 @@ class App {
       const field = document.getElementById(id);
       if (field) field.checked = key === 'allowOutsideRoster' ? this.allowsOutsideStudentRoster() : key === 'allowRealNameEdit' ? this.studentProfileSettings[key] === true : this.studentProfileSettings[key] !== false;
     }
+    this.fillDisplayNameRequirement('roster', this.studentProfileSettings.displayNameLabel);
     this.syncRosterRealNameRequirement();
     return this.studentProfileSettings;
   }
@@ -19496,7 +19497,7 @@ class App {
     if (rows.length < 2) throw Error('請保留標題列，並至少填寫一位學生。');
     const header = rows.shift().map(s => s.replace(/[\s（）()／/]/g, ''));
     const numberIndex = header.findIndex(s => ['座號', '學號', '座號或學號', '座號學號'].includes(s));
-    const nicknameIndex = header.findIndex(s => ['姓名或暱稱', '姓名或暱稱選填', '學生姓名', '姓名', '暱稱'].includes(s));
+    const nicknameIndex = header.findIndex(s => ['姓名或暱稱', '姓名或暱稱選填', '白板顯示名稱', '白板顯示名稱選填', '學生姓名', '姓名', '暱稱'].includes(s));
     const labelIndex = header.findIndex(s => ['真實姓名', '備註', '真實姓名或備註', '真實姓名備註'].includes(s));
     if (numberIndex < 0 || labelIndex < 0 || numberIndex === labelIndex) throw Error('CSV 需有「座號(或學號)」及「真實姓名(或備註)」兩欄，請參考範例。');
     const seen = new Set();
@@ -19505,7 +19506,7 @@ class App {
       const studentNumber = r[numberIndex] || '', label = r[labelIndex] || '';
       if (r.length !== header.length || !studentNumber || !label || studentNumber.length > 40 || label.length > 100) throw Error(`第 ${i+2} 列格式不完整：座號／學號最多 40 字，真實姓名／備註最多 100 字。`);
       const nickname = nicknameIndex >= 0 ? (r[nicknameIndex] || '') : '';
-      if (nickname.length > 20) throw Error(`第 ${i+2} 列的姓名或暱稱最多 20 字。`);
+      if (nickname.length > 20) throw Error(`第 ${i+2} 列的白板顯示名稱最多 20 字。`);
       const key = this.studentRosterKey(studentNumber);
       if (seen.has(key)) throw Error(`座號或學號「${studentNumber}」重複，請修正後再匯入。`);
       seen.add(key); return { studentNumber, label, key, nickname };
@@ -19514,7 +19515,7 @@ class App {
 
   downloadStudentRosterSample() {
     if (!this.isAdmin) return;
-    const blob = new Blob(['\uFEFF座號(或學號),真實姓名(或備註),姓名或暱稱（選填）\r\n01,王小明,小明\r\n02,林小華,小華\r\nS003,陳同學,\r\n'], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['\uFEFF座號(或學號),真實姓名(或備註),白板顯示名稱（選填）\r\n01,王小明,小明\r\n02,林小華,小華\r\nS003,陳同學,\r\n'], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = '學生名冊匯入範例.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -19585,6 +19586,7 @@ class App {
     document.getElementById('importAllowStudentNicknameEdit').checked = settings.allowNicknameEdit !== false;
     document.getElementById('importAllowStudentRealNameEdit').checked = settings.allowRealNameEdit === true;
     document.getElementById('importAllowOutsideRoster').checked = this.allowsOutsideStudentRoster();
+    this.fillDisplayNameRequirement('import', settings.displayNameLabel);
     const importRealName = document.getElementById('importRequireStudentRealName');
     if (importRealName) {
       importRealName.checked = this.classRequiresRealName === true;
@@ -19620,6 +19622,14 @@ class App {
       allowRealNameEdit: document.getElementById('importAllowStudentRealNameEdit').checked,
       allowOutsideRoster: document.getElementById('importAllowOutsideRoster').checked
     };
+    if (document.getElementById('importDisplayName')) {
+      updates.displayNameLabel = this.readDisplayNameRequirement('import');
+      if (updates.displayNameLabel === null) {
+        if (error) { error.hidden = false; error.textContent = '請輸入要同學在「白板顯示名稱」填寫的自訂內容，或改選其他選項。'; }
+        document.getElementById('importDisplayNameCustom')?.focus();
+        return;
+      }
+    }
     const button = document.getElementById('saveStudentRosterImportSettingsBtn');
     this._savingStudentRosterSettings = true;
     if (button) button.disabled = true;
@@ -19632,6 +19642,7 @@ class App {
         for (const [id, key] of [['allowStudentNicknameEdit', 'allowNicknameEdit'], ['allowStudentRealNameEdit', 'allowRealNameEdit'], ['allowOutsideRoster', 'allowOutsideRoster']]) {
           const field = document.getElementById(id); if (field) field.checked = updates[key];
         }
+        if ('displayNameLabel' in updates) this.fillDisplayNameRequirement('roster', updates.displayNameLabel);
         this.syncRealNamePermission('roster');
       }
       this._savingStudentRosterSettings = false;
@@ -19705,13 +19716,14 @@ class App {
   }
 
   syncStudentNameModalActions() {
+    this.syncDisplayNamePrompt();
     const own = this._studentOwnProfile || this.registeredStudents?.[this.getUserId()];
     const signedIn = this.isAdmin || Boolean(this.getCurrentUserName() && own?.name && !own.rosterPending);
     const logout = document.getElementById('studentNameLogoutBtn');
     if (logout) logout.hidden = !signedIn;
     const settings = this.studentProfileSettings || {}, locked = [];
     if (!this.isAdmin) {
-      if (settings.allowNicknameEdit === false) locked.push('姓名或暱稱');
+      if (settings.allowNicknameEdit === false) locked.push('白板顯示名稱');
       // 班級沒有要求真實姓名，或同學尚未填過時，不需要提示「未開放修改」
       if (this.classRequiresRealName && this._studentOwnRealName && settings.allowRealNameEdit !== true) locked.push('真實姓名');
     }
@@ -19721,7 +19733,7 @@ class App {
       notice.textContent = locked.length ? `老師未開放修改「${locked.join('」及「')}」。您仍可挑選頭像；上方欄位可用來登入或核對身分。${this.classRequiresRealName ? '必填的真實姓名須自行輸入以核對身分，不會改動名冊姓名。' : ''}` : '';
     }
     const label = document.getElementById('studentNameSaveLabel');
-    if (label) label.textContent = locked.includes('姓名或暱稱') ? '存頭像並開始上課' : '儲存姓名與頭像並開始上課';
+    if (label) label.textContent = locked.includes('白板顯示名稱') ? '存頭像並開始上課' : '儲存名稱與頭像並開始上課';
   }
 
   syncStudentProfileFields(profile = this.registeredStudents?.[this.getUserId()], realName) {
@@ -19732,7 +19744,7 @@ class App {
     if (input) {
       input.readOnly = student && settings.allowNicknameEdit === false && !!profile?.name && (!profile.rosterPending || profile.nicknamePreset);
       if (input.readOnly) input.value = profile.name;
-      input.title = input.readOnly ? '老師已關閉姓名或暱稱修改' : '';
+      input.title = input.readOnly ? '老師未開放更改白板顯示名稱' : '';
     }
     const realRow = document.getElementById('studentRealNameRow'), realInput = document.getElementById('studentRealNameInput');
     if (realRow) realRow.hidden = !student || !this.classRequiresRealName;
@@ -19792,11 +19804,11 @@ class App {
     const nameInput = document.getElementById('inputStudentModalName');
     const name = this.studentProfileSettings.allowNicknameEdit === false && (!profile.rosterPending || profile.nicknamePreset) ? profile.name : nameInput.value.trim();
     const realName = this.requiresRosterRealNameMatch() ? result.realName : this.studentProfileSettings.allowRealNameEdit !== true ? result.realName : (typedRealName || document.getElementById('studentRealNameInput').value.trim());
-    if (!name) { this.studentRosterError('請輸入姓名或暱稱。'); return; }
+    if (!name) { this.studentRosterError('請輸入白板顯示名稱。'); return; }
     if (!realName) { this.studentRosterError('請輸入真實姓名。'); return; }
     const oldUid = this.getUserId();
     const taken = await this.getTakenStudentNames();
-    if (this.normalizeStudentRosterName(name) !== this.normalizeStudentRosterName(profile.approvedDuplicateName) && name !== profile.name && Array.from(taken).some(n => n.toLowerCase() === name.toLowerCase())) { this.studentRosterError('此姓名或暱稱已被使用，請選擇其他名稱。'); return; }
+    if (this.normalizeStudentRosterName(name) !== this.normalizeStudentRosterName(profile.approvedDuplicateName) && name !== profile.name && Array.from(taken).some(n => n.toLowerCase() === name.toLowerCase())) { this.studentRosterError('這個白板顯示名稱已被使用，請選擇其他名稱。'); return; }
     const avatar = this.selectedAvatarId ?? profile.avatar ?? this.getCurrentUserAvatar();
     await db.ref().update({
       [`quiz/students/${entry.uid}/name`]: name,
@@ -20294,7 +20306,7 @@ class App {
               <button type="button" onclick="window.app.adminOpenStudentHistoryModal('${safeUid}')" title="查閱 ${safeName} 的完整參與歷程">
                 📜 歷程
               </button>
-              <button type="button" onclick="window.app.adminOpenEditStudentModal('${safeUid}')" title="編輯 ${safeName} 的姓名與頭像">
+              <button type="button" onclick="window.app.adminOpenEditStudentModal('${safeUid}')" title="編輯 ${safeName} 的白板顯示名稱與頭像">
                 ✏️ 編輯
               </button>
               <button type="button" onclick="window.app.adminOpenMergeStudentsModal('${safeUid}')" title="將其他重複帳號或舊名歷程合併至 ${safeName}">
@@ -20361,7 +20373,7 @@ class App {
                 <button type="button" onclick="window.app.adminOpenStudentHistoryModal('${safeUid}')" title="查閱 ${safeName} 的完整參與歷程">
                   📜 歷程
                 </button>
-                <button type="button" onclick="window.app.adminOpenEditStudentModal('${safeUid}')" title="編輯 ${safeName} 的姓名與頭像">
+                <button type="button" onclick="window.app.adminOpenEditStudentModal('${safeUid}')" title="編輯 ${safeName} 的白板顯示名稱與頭像">
                   ✏️ 編輯
                 </button>
                 <button type="button" onclick="window.app.adminOpenMergeStudentsModal('${safeUid}')" title="將其他重複帳號或舊名歷程合併至 ${safeName}">
@@ -22239,7 +22251,7 @@ class App {
     const inputName = document.getElementById('adminEditStudentNameInput');
     const newName = inputName ? inputName.value.trim() : '';
     if (!newName) {
-      this.showNotification('提示', '請輸入學生姓名（不可為空）！');
+      this.showNotification('提示', '請輸入白板顯示名稱（不可為空）！');
       if (inputName) inputName.focus();
       return;
     }
@@ -22289,7 +22301,7 @@ class App {
       }
 
       this.closeAdminEditStudentModal();
-      this.showNotification('成功', `已成功更新學生「${newName}」的姓名與頭像，並同步既有發布作品作者標籤！`);
+      this.showNotification('成功', `已成功更新學生「${newName}」的白板顯示名稱與頭像，並同步既有發布作品作者標籤！`);
       this.renderAdminStudentsList();
     } catch (e) {
       this.showNotification('錯誤', '更新失敗: ' + e.message);
@@ -22342,7 +22354,7 @@ class App {
     const modalSubtext = `
       確定要從本班名冊中刪除同學「<strong style="color: var(--accent-color);">${this.escapeHtml(studentName)}</strong>」嗎？<br>
       <span style="color: var(--text-secondary); font-size: 14px; margin-top: 6px; display: block;">
-        刪除後，該同學下次連線時將需重新設定姓名。
+        刪除後，該同學下次連線時將需重新設定白板顯示名稱。
       </span>
       <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 12px; background: rgba(255, 59, 48, 0.08); padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--danger-color); font-size: 14px; color: var(--danger-color);">
         <input type="checkbox" id="chkDeleteStudentContent" style="width: 18px; height: 18px; cursor: pointer;">
@@ -27822,6 +27834,83 @@ class App {
   }
 
   // ===== 建立／修改班級時的同學資料權限（與學生名冊頁共用 quiz/profileSettings） =====
+  // ===== 老師指定同學在「白板顯示名稱」填寫的內容（quiz/profileSettings/displayNameLabel） =====
+  getDisplayNameRequirement() {
+    return this.isAdmin ? '' : String(this.studentProfileSettings?.displayNameLabel || '').trim().slice(0, 12);
+  }
+
+  // 只開放名冊同學的班級，第一次須先以座號／學號核對身分，進入後才能改成指定的名稱
+  needsRosterLoginFirst() {
+    const required = this.getDisplayNameRequirement();
+    if (!required || ['姓名', '座號', '學號'].includes(required) || !this.studentProfileSettings?.rosterEnabled || this.allowsOutsideStudentRoster()) return false;
+    const own = this._studentOwnProfile || this.registeredStudents?.[this.getUserId()];
+    return !(this.getCurrentUserName() && own?.name && !own.rosterPending);
+  }
+
+  // 指定座號、學號等內容或須先核對座號時，不自動帶入可愛動物名稱
+  allowsAutoDisplayName() {
+    return !this.needsRosterLoginFirst() && ['', '暱稱', '匿名代號'].includes(this.getDisplayNameRequirement());
+  }
+
+  syncDisplayNamePrompt() {
+    const label = document.getElementById('studentDisplayNameLabel');
+    const intro = document.getElementById('studentDisplayNameIntro');
+    const input = document.getElementById('inputStudentModalName');
+    const random = document.querySelector?.('#studentNameModal .student-random-label');
+    if (!label || !input) return;
+    const required = input.readOnly ? '' : this.getDisplayNameRequirement();
+    const rosterFirst = Boolean(required) && this.needsRosterLoginFirst();
+    label.textContent = rosterFirst ? '座號或學號（第一次登入）' : required ? `白板顯示名稱（請填${required}）` : '白板顯示名稱';
+    label.classList?.toggle('is-required-content', Boolean(required));
+    input.placeholder = rosterFirst ? '請輸入座號或學號' : required ? `請輸入${required}` : '請輸入姓名、暱稱、座號或學號';
+    if (intro) intro.textContent = rosterFirst
+      ? `第一次請用座號或學號登入${this.studentProfileSettings?.allowNicknameEdit === false ? '。' : `，進入後再點頭像，把名稱改成「${required}」。`}`
+      : required ? `老師請大家填寫「${required}」作為白板顯示名稱` : '歡迎來到互動白板！請挑選喜歡的可愛頭像並設定名稱';
+    if (random) random.textContent = this.isAdmin || this.allowsAutoDisplayName() ? '隨機挑選' : '隨機頭像';
+  }
+
+  syncDisplayNameCustom(prefix) {
+    const select = document.getElementById(`${prefix}DisplayName`), custom = document.getElementById(`${prefix}DisplayNameCustom`);
+    if (!select || !custom) return;
+    const opening = custom.hidden && select.value === '__custom';
+    custom.hidden = select.value !== '__custom';
+    if (opening && document.activeElement === select) custom.focus();
+  }
+
+  fillDisplayNameRequirement(prefix, value = '', disabled = false) {
+    const select = document.getElementById(`${prefix}DisplayName`), custom = document.getElementById(`${prefix}DisplayNameCustom`);
+    const text = String(value || '').trim().slice(0, 12);
+    if (!select || !custom) return text;
+    const preset = Array.from(select.options).some(option => option.value === text);
+    select.value = preset ? text : '__custom';
+    custom.value = preset ? '' : text;
+    select.disabled = custom.disabled = disabled;
+    this.syncDisplayNameCustom(prefix);
+    return text;
+  }
+
+  // 選了「自訂」卻沒有輸入內容時回傳 null
+  readDisplayNameRequirement(prefix) {
+    const select = document.getElementById(`${prefix}DisplayName`), custom = document.getElementById(`${prefix}DisplayNameCustom`);
+    if (select?.value !== '__custom') return select?.value || '';
+    return custom?.value.trim().slice(0, 12) || null;
+  }
+
+  async saveDisplayNameRequirement() {
+    if (!this.isAdmin) return;
+    this.syncDisplayNameCustom('roster');
+    const value = this.readDisplayNameRequirement('roster');
+    if (value === null || value === (this.studentProfileSettings?.displayNameLabel || '')) return;
+    try {
+      await db.ref('quiz/profileSettings').update({ displayNameLabel: value });
+      this.studentProfileSettings = { ...this.studentProfileSettings, displayNameLabel: value };
+      this.showNotification('設定已儲存', value ? `同學登入時會看到：請填${value}。` : '已改為不指定，由同學自行決定。');
+    } catch(e) {
+      this.fillDisplayNameRequirement('roster', this.studentProfileSettings?.displayNameLabel);
+      this.showNotification('儲存失敗', '白板顯示名稱設定未儲存，請檢查網路後重試。');
+    }
+  }
+
   // 真實姓名設定只在有作用時才顯示：未要求填寫時收起；只開放名冊同學時必須與名冊相同，不能更改
   syncRealNamePermission(panel) {
     const [realId, outsideId] = {
@@ -27863,7 +27952,7 @@ class App {
   }
 
   readClassPermissions(prefix) {
-    return Object.fromEntries(Object.entries(this.getClassPermissionFields(prefix)).filter(([, field]) => field).map(([key, field]) => [key, field.checked]));
+    return Object.fromEntries(Object.entries(this.getClassPermissionFields(prefix)).filter(([, field]) => field).map(([key, field]) => [key, field.checked]).concat([['displayNameLabel', this.readDisplayNameRequirement(prefix) || '']]));
   }
 
   // 未曾設定過的項目，預設值與學生名冊頁一致
@@ -27876,6 +27965,7 @@ class App {
     for (const [key, field] of Object.entries(this.getClassPermissionFields(prefix))) {
       if (field) { field.checked = values[key]; field.disabled = disabled; }
     }
+    values.displayNameLabel = this.fillDisplayNameRequirement(prefix, settings.displayNameLabel, disabled);
     this.updateClassPermissionHint(prefix);
     return values;
   }
@@ -27918,6 +28008,7 @@ class App {
       const field = document.getElementById(id);
       if (field && key in updates) field.checked = updates[key];
     }
+    if ('displayNameLabel' in updates) this.fillDisplayNameRequirement('roster', updates.displayNameLabel);
     this.syncRealNamePermission('roster');
   }
 
@@ -27935,6 +28026,11 @@ class App {
     }
 
     const rawName = nameInput ? nameInput.value.trim() : '';
+    if (this.readDisplayNameRequirement('adminNewClass') === null) {
+      this.showNotification('請輸入自訂內容', '請輸入要同學在「白板顯示名稱」填寫的內容，或改選其他選項。');
+      document.getElementById('adminNewClassDisplayNameCustom')?.focus();
+      return;
+    }
 
     try {
       const teacherId = window.teacherAuthManager ? window.teacherAuthManager.getActiveTeacherId() : '';
@@ -28196,6 +28292,14 @@ class App {
         errorEl.style.display = 'block';
       }
       codeInput.focus();
+      return;
+    }
+    if (this.readDisplayNameRequirement('adminEditClass') === null) {
+      if (errorEl) {
+        errorEl.textContent = '❌ 請輸入要同學在「白板顯示名稱」填寫的自訂內容，或改選其他選項。';
+        errorEl.style.display = 'block';
+      }
+      document.getElementById('adminEditClassDisplayNameCustom')?.focus();
       return;
     }
 

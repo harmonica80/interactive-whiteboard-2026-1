@@ -1107,7 +1107,7 @@
     const currentName = this.getCurrentUserName ? this.getCurrentUserName() : (window.boardStorage.local.getItem('user_nickname') || window.boardStorage.local.getItem('user_name') || '');
     if (!currentName || currentName === '同學' || currentName === '訪客' || currentName === '匿名') {
       if (this.openStudentNameModal) this.openStudentNameModal();
-      this.showNotification('請先設定姓名', '搶答前請先輸入您的姓名或暱稱，讓老師知道是誰搶答！');
+      this.showNotification('請先設定名稱', '搶答前請先輸入白板顯示名稱，讓老師知道是誰搶答！');
       return;
     }
 

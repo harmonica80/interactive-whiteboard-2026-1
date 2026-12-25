@@ -185,10 +185,10 @@ test('未登入或只查到名冊資料時不顯示登出，已登入才顯示',
 test('限制提示只在有作用時顯示：未要求或尚未填過真實姓名時不提示',()=>{
  const f=fixture(),notice=f.fields.studentNameEditRestrictions,label=f.fields.studentNameSaveLabel;
  const run=(nickname,realName,required,own)=>{f.app.studentProfileSettings={allowNicknameEdit:nickname,allowRealNameEdit:realName};f.app.classRequiresRealName=required;f.app._studentOwnRealName=own;f.app.syncStudentNameModalActions();};
- run(true,false,false,'王小明');assert.equal(notice.hidden,true);assert.equal(label.textContent,'儲存姓名與頭像並開始上課');
+ run(true,false,false,'王小明');assert.equal(notice.hidden,true);assert.equal(label.textContent,'儲存名稱與頭像並開始上課');
  run(true,false,true,'');assert.equal(notice.hidden,true);
- run(true,false,true,'王小明');assert.equal(notice.hidden,false);assert(notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'儲存姓名與頭像並開始上課');
- run(false,false,false,'');assert.equal(notice.hidden,false);assert(notice.textContent.includes('姓名或暱稱'));assert(!notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'存頭像並開始上課');
+ run(true,false,true,'王小明');assert.equal(notice.hidden,false);assert(notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'儲存名稱與頭像並開始上課');
+ run(false,false,false,'');assert.equal(notice.hidden,false);assert(notice.textContent.includes('白板顯示名稱'));assert(!notice.textContent.includes('真實姓名'));assert.equal(label.textContent,'存頭像並開始上課');
  run(true,true,true,'王小明');assert.equal(notice.hidden,true);
  f.app.isAdmin=true;run(false,false,true,'王小明');assert.equal(notice.hidden,true);assert.equal(f.fields.studentNameLogoutBtn.hidden,false);
 });
@@ -215,4 +215,19 @@ test('批次刪除先顯示確認且不立即寫入，已刪除帳號不再被�
 });
 test('原本已核准的同名帳號仍可儲存頭像，不會被視為切換別人帳號',async()=>{
  const f=fixture();f.local.set('user_id','u1');f.app.getCurrentUserName=()=> '同名';f.app.studentProfileSettings={rosterEnabled:true,allowOutsideRoster:false};f.app.registeredStudents={u1:{name:'同名',studentNumber:'01'},u2:{name:'同名',studentNumber:'02'}};f.fields.inputStudentModalName.value='同名';assert.equal(await f.app.validateStudentRosterAdmission(),true);assert.equal(f.fields.studentNumberInput.value,'01');assert.equal(f.local.get('user_id'),'u1');
+});
+test('CSV 接受新舊兩種顯示名稱欄位標題',()=>{
+ const f=fixture();for(const title of ['白板顯示名稱（選填）','姓名或暱稱（選填）'])assert.equal(f.app.parseStudentRosterCsv(`座號,真實姓名,${title}\n01,王小明,小明`)[0].nickname,'小明');
+});
+test('登入畫面顯示老師指定的內容，名冊限定班級第一次先核對座號',()=>{
+ const f=fixture();f.fields.studentDisplayNameLabel={};f.fields.studentDisplayNameIntro={};const label=f.fields.studentDisplayNameLabel,input=f.fields.inputStudentModalName;f.app.getCurrentUserName=()=>'';
+ f.app.studentProfileSettings={};f.app.syncDisplayNamePrompt();assert.equal(label.textContent,'白板顯示名稱');assert.equal(f.app.allowsAutoDisplayName(),true);
+ f.app.studentProfileSettings={displayNameLabel:'座號'};f.app.syncDisplayNamePrompt();assert.equal(label.textContent,'白板顯示名稱（請填座號）');assert.equal(input.placeholder,'請輸入座號');assert.equal(f.app.allowsAutoDisplayName(),false);
+ f.app.studentProfileSettings={displayNameLabel:'暱稱',rosterEnabled:true,allowOutsideRoster:false};f.app.syncDisplayNamePrompt();assert.equal(label.textContent,'座號或學號（第一次登入）');assert.equal(f.app.allowsAutoDisplayName(),false);
+ f.app._studentOwnProfile={name:'01'};f.app.getCurrentUserName=()=>'01';f.app.syncDisplayNamePrompt();assert.equal(label.textContent,'白板顯示名稱（請填暱稱）');
+ f.app.isAdmin=true;f.app.syncDisplayNamePrompt();assert.equal(label.textContent,'白板顯示名稱');
+});
+test('指定匿名代號時可隨機帶入名稱，且提示不會讓同學直接輸入「匿名」',()=>{
+ const f=fixture();f.fields.studentDisplayNameLabel={};f.app.getCurrentUserName=()=>'';f.app.studentProfileSettings={displayNameLabel:'匿名代號'};f.app.syncDisplayNamePrompt();assert.equal(f.fields.inputStudentModalName.placeholder,'請輸入匿名代號');assert.equal(f.app.allowsAutoDisplayName(),true);
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert(!html.includes('value="匿名"'));assert(!html.includes('匿稱'));
 });

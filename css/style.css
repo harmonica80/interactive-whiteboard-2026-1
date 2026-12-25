@@ -10846,6 +10846,40 @@ body.is-admin-logged-in .floating-student-avatar-container {
   color: var(--text-secondary);
 }
 
+/* 老師指定同學在「白板顯示名稱」填寫的內容 */
+.display-name-requirement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.display-name-requirement label { font-size: 15px; font-weight: 700; }
+/* 覆蓋確認視窗（密碼框）的置中與加寬字距 */
+.modal-overlay .display-name-requirement .question-input {
+  padding: 0 12px !important;
+  font-size: 14px !important;
+  border-width: 1px !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+}
+.display-name-requirement .question-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 340px;
+  height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-size: 14px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.display-name-requirement [hidden] { display: none !important; }
+#studentDisplayNameLabel.is-required-content { color: var(--accent-color); }
+
 /* 真實姓名：要求填寫與可否更改合併為主從設定 */
 .roster-permission-group {
   align-self: start;

@@ -3314,7 +3314,7 @@
             <thead>
               <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); text-align: left;">
                 <th style="padding: 8px;">排名</th>
-                <th style="padding: 8px;">學生暱稱</th>
+                <th style="padding: 8px;">白板顯示名稱</th>
                 <th style="padding: 8px; text-align: center;">答對題數</th>
                 <th style="padding: 8px; text-align: right;">總得分</th>
               </tr>
@@ -3378,7 +3378,7 @@
       const targetQuestions = (quiz.allQuestions && quiz.allQuestions.length > 0) ? quiz.allQuestions : (quiz.questions || []);
       const userList = Object.values(this.cachedRemoteAnswers || {});
       const isTeacherOrAdmin = (this.isTeacher || window.app?.isAdmin);
-      let csv = '\uFEFF學生暱稱,總得分,答對題數';
+      let csv = '\uFEFF白板顯示名稱,總得分,答對題數';
       targetQuestions.forEach((q, idx) => {
         const vPrefix = q.videoIndex ? `[影片${q.videoIndex}]` : '';
         csv += `,${vPrefix}第${idx + 1}題(${q.timeFormatted || this.formatSeconds(q.time)})`;
