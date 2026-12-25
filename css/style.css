@@ -10843,6 +10843,20 @@ body.is-admin-logged-in .floating-student-avatar-container {
   color: var(--text-secondary);
 }
 
+/* 建立／修改班級時的同學資料權限設定 */
+#adminEditClassModal .class-permission-panel { margin: 12px 0 14px; }
+.class-permission-hint {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.class-permission-hint.is-warning { color: var(--danger-color); }
+.class-permission-panel .roster-permission-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ===== 白板風格彈出訊息（取代 alert / confirm / prompt） ===== */
 .board-dialog {
   position: fixed;

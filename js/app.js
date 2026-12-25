@@ -27802,6 +27802,72 @@ class App {
     }
   }
 
+  // ===== 建立／修改班級時的同學資料權限（與學生名冊頁共用 quiz/profileSettings） =====
+  getClassPermissionFields(prefix) {
+    return {
+      allowNicknameEdit: document.getElementById(`${prefix}AllowNickname`),
+      allowRealNameEdit: document.getElementById(`${prefix}AllowRealName`),
+      allowOutsideRoster: document.getElementById(`${prefix}AllowOutside`)
+    };
+  }
+
+  readClassPermissions(prefix) {
+    return Object.fromEntries(Object.entries(this.getClassPermissionFields(prefix)).filter(([, field]) => field).map(([key, field]) => [key, field.checked]));
+  }
+
+  // 未曾設定過的項目，預設值與學生名冊頁一致
+  fillClassPermissions(prefix, settings = {}, disabled = false) {
+    const values = {
+      allowNicknameEdit: settings.allowNicknameEdit !== false,
+      allowRealNameEdit: settings.allowRealNameEdit === true,
+      allowOutsideRoster: settings.allowOutsideRoster ?? !settings.rosterEnabled
+    };
+    for (const [key, field] of Object.entries(this.getClassPermissionFields(prefix))) {
+      if (field) { field.checked = values[key]; field.disabled = disabled; }
+    }
+    this.updateClassPermissionHint(prefix);
+    return values;
+  }
+
+  updateClassPermissionHint(prefix, message = '') {
+    const hint = document.getElementById(`${prefix}PermissionHint`);
+    if (!hint) return;
+    const hasRoster = prefix === 'adminEditClass' && this._editClassPermissions?.rosterEnabled === true;
+    const outside = this.getClassPermissionFields(prefix).allowOutsideRoster;
+    const blocked = !message && outside && !outside.disabled && !outside.checked && !hasRoster;
+    hint.classList.toggle('is-warning', Boolean(blocked));
+    hint.textContent = message || (blocked
+      ? '⚠️ 這個班級還沒有匯入名冊，關閉後新同學會無法加入，請記得先到「學生名冊與參與歷程管理」匯入名冊。'
+      : '這些設定之後也可在「學生名冊與參與歷程管理」調整。');
+  }
+
+  // 開啟修改視窗時只讀取該班的權限設定，不下載名冊或其他資料
+  async loadEditClassPermissions(code) {
+    const token = this._editClassPermissions = { code, original: null, rosterEnabled: false };
+    this.fillClassPermissions('adminEditClass', {}, true);
+    this.updateClassPermissionHint('adminEditClass', '正在讀取這個班級目前的設定…');
+    try {
+      const settings = (await rawRef(`classes/${code}/quiz/profileSettings`).once('value')).val() || {};
+      if (this._editClassPermissions !== token) return;
+      token.rosterEnabled = settings.rosterEnabled === true;
+      token.original = this.fillClassPermissions('adminEditClass', settings);
+    } catch (e) {
+      if (this._editClassPermissions === token) this.updateClassPermissionHint('adminEditClass', '無法讀取目前的權限設定，這次儲存不會更動權限，請檢查網路後重新開啟。');
+    }
+  }
+
+  async saveClassPermissions(code, updates) {
+    if (!this.isAdmin || !Object.keys(updates).length) return;
+    await rawRef(`classes/${code}/quiz/profileSettings`).update(updates);
+    if (code !== (window.currentClassCode || '')) return;
+    // 修改的是目前所在班級時，同步更新學生名冊頁的開關
+    this.studentProfileSettings = { ...this.studentProfileSettings, ...updates };
+    for (const [id, key] of [['allowStudentNicknameEdit', 'allowNicknameEdit'], ['allowStudentRealNameEdit', 'allowRealNameEdit'], ['allowOutsideRoster', 'allowOutsideRoster']]) {
+      const field = document.getElementById(id);
+      if (field && key in updates) field.checked = updates[key];
+    }
+  }
+
   async adminCreateNewClass() {
     if (!this.isAdmin) return;
     const codeInput = document.getElementById('adminNewClassCode');
@@ -27821,9 +27887,16 @@ class App {
       const teacherId = window.teacherAuthManager ? window.teacherAuthManager.getActiveTeacherId() : '';
       const teacherName = window.boardStorage.local.getItem('wb_active_teacher_name') || '授課老師';
       const created = await window.ClassRoomManager.registerClass(rawCode, rawName, teacherName, teacherId, Boolean(document.getElementById('adminNewClassRealName')?.checked));
-      this.showNotification('🎉 開課成功', `班級【${created.code}】（${created.name}）已成功登記！專屬密碼已自動生效，學生現在可以輸入此代碼加入課堂。`);
+      let permissionsSaved = true;
+      try { await this.saveClassPermissions(created.code, this.readClassPermissions('adminNewClass')); }
+      catch (e) { permissionsSaved = false; }
+      if (permissionsSaved) this.showNotification('🎉 開課成功', `班級【${created.code}】（${created.name}）已成功登記！專屬密碼已自動生效，學生現在可以輸入此代碼加入課堂。`);
+      else this.showNotification('已開課，但權限未儲存', `班級【${created.code}】已成功登記，但同學資料權限沒有儲存成功，請按該班的「修改」重新設定。`);
       codeInput.value = '';
       if (nameInput) nameInput.value = '';
+      const newRealName = document.getElementById('adminNewClassRealName');
+      if (newRealName) newRealName.checked = false;
+      this.fillClassPermissions('adminNewClass');
     } catch (err) {
       this.showNotification('開課失敗', err.message || '登記班級時發生錯誤');
     }
@@ -28028,6 +28101,7 @@ class App {
     if (codeInput) codeInput.value = cls.code;
     if (nameInput) nameInput.value = (cls.name && cls.name !== cls.code) ? cls.name : '';
     const realNameToggle=document.getElementById('adminEditClassRealName'); if(realNameToggle)realNameToggle.checked=cls.requireRealName===true;
+    this.loadEditClassPermissions(cls.code);
     if (errorEl) {
       errorEl.textContent = '';
       errorEl.style.display = 'none';
@@ -28087,7 +28161,16 @@ class App {
         throw new Error('班級管理器尚未就緒，請重整頁面後重試');
       }
 
+      // 只寫入老師實際改動的權限；設定尚未讀取成功時不更動
+      const loaded = this._editClassPermissions, permissionUpdates = {};
+      if (loaded?.code === oldCode && loaded.original) {
+        for (const [key, value] of Object.entries(this.readClassPermissions('adminEditClass'))) if (value !== loaded.original[key]) permissionUpdates[key] = value;
+      }
+
       const result = await window.ClassRoomManager.updateClass(oldCode, newCode, newName, Boolean(document.getElementById('adminEditClassRealName')?.checked));
+      let permissionsSaved = true;
+      try { await this.saveClassPermissions(result.newCode, permissionUpdates); }
+      catch (e) { permissionsSaved = false; }
 
       // 關閉編輯彈窗
       this.adminCloseEditClassModal();
@@ -28096,9 +28179,10 @@ class App {
         // 代碼已修改：彈出醒目強提醒，引導老師重新給同學新連結
         this.adminShowClassChangedReminder(result.oldCode, result.newCode, result.name);
       } else {
-        // 僅修改名稱
-        this.showNotification('🎉 修改成功', `班級名稱已成功更新為【${result.name}】！`);
+        // 僅修改名稱或設定
+        if (permissionsSaved) this.showNotification('🎉 修改成功', `班級【${result.name}】的資料已更新！`);
       }
+      if (!permissionsSaved) this.showNotification('權限未儲存', '班級資料已更新，但同學資料權限沒有儲存成功，請檢查網路後重新設定。');
     } catch (err) {
       if (errorEl) {
         errorEl.innerHTML = `❌ ${err.message || '修改班級時發生錯誤'}`;
