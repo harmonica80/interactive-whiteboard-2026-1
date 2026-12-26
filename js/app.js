@@ -4040,10 +4040,6 @@ class App {
       this.updateAdminActiveActivitiesUI();
     });
 
-    db.ref('quiz/answers').on('value', (snapshot) => {
-      this.quizAnswers = snapshot.val() || {};
-    });
-
     db.ref('quiz/focusGame').on('value', (snapshot) => {
       this.handleFocusGameSync(snapshot.val());
     });
@@ -19443,6 +19439,7 @@ class App {
   initAdminClassManagement() {
     this.watchStudentNotes();
     this.watchCheckInRewards();
+    if (this.isAdmin) this.quiz?.watchTeacherData?.(true);
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -19775,7 +19772,7 @@ class App {
     const names = new Set([...Object.values(students), ...visibleStudents].flatMap(s => [s?.name, ...(s?.previousNames || [])]).filter(Boolean));
     for (const uid of uids) updates[`quiz/students/${uid}`] = null;
     for (const key of Object.keys(existing)) updates[`student_roster/${key}`] = null;
-    const clearPaths = ['student_reaction_counts', 'quiz/answers', 'quiz/videoQuizAnswers', 'quiz/videoQuizRuns', 'quiz/videoQuizLastRound', 'videoQuiz/answers', 'presentation/submissions', 'quiz/focusGame', 'quiz/current', 'quiz/liveReactions', 'quiz/wordCloud/submissions', 'comments', 'attendance', 'points/settlements', 'quiz/whispers/items'];
+    const clearPaths = ['student_reaction_counts', 'quiz/answers', 'quiz/stats', 'quiz/videoQuizAnswers', 'quiz/videoQuizRuns', 'quiz/videoQuizStats', 'quiz/videoQuizLastRound', 'videoQuiz/answers', 'presentation/submissions', 'quiz/focusGame', 'quiz/current', 'quiz/liveReactions', 'quiz/wordCloud/submissions', 'comments', 'attendance', 'points/settlements', 'quiz/whispers/items'];
     for (const path of clearPaths) updates[path] = null;
     updates['quiz/wordCloud/active/active'] = false;
     const grouped = window.currentClassCode ? ['activeGroups', 'groupSets'] : ['groups/activeGroups', 'groups/groupSets'];
@@ -22161,7 +22158,7 @@ class App {
           if (!a || typeof a !== 'object') return false;
           if (a.isAllCorrect) return true;
           if (pairs.length > 0) {
-            return pairs.every(p => a[p.left] === p.right);
+            return window.quiz.pairKeys(pairs).every(p => a[p.left] === p.right);
           }
           return false;
         }).map(item => ({ uid: item.uid, name: item.name }));
@@ -22234,7 +22231,8 @@ class App {
         db.ref('quiz/students').once('value')
       ]);
       if (!this.isAdmin || classCode !== window.currentClassCode || answersRef !== quizManager.answersRef) return;
-      const answers = answersSnapshot.val() || {};
+      // 對錯以老師的題目重新批改，不採用同學裝置送來的結果
+      const answers = quizManager.gradeAnswers(quiz, answersSnapshot.val() || {});
       const roster = this.withStudentNotes(rosterSnapshot.val() || {});
       this.registeredStudents = roster;
       const questions = quiz.allQuestions?.length ? quiz.allQuestions : quiz.questions || [];
@@ -31902,12 +31900,15 @@ function resetAll(options = {}) {
     // 選擇題測驗與歷史結果
     'quiz/current',
     'quiz/answers',
+    'quiz/answerKey',
+    'quiz/stats',
     'quiz/history',
     // 影片測驗進行資料
     'quiz/videoQuizSession',
     'quiz/videoQuizSettings',
     'quiz/videoQuizAnswers',
     'quiz/videoQuizRuns',
+    'quiz/videoQuizStats',
     'quiz/videoQuizLastRound',
     'videoQuiz',
     // 遊戲與課堂活動

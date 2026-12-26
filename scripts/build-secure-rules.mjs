@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -61,6 +61,11 @@ const roomRules = ({ room, teacher, strictName }) => {
       '.write': `(${canPost} && newData.isString() && !data.exists() && !${room}.child('${path}').child($id).exists()) || (${ownsItem(`${room}.child('${path}').child($id)`)} && !newData.exists())`
     }
   })
+  const quizRoom = `${room}.child('quiz')`
+  // 影片測驗：只能寫入目前進行中的場次
+  const activeRound = `((${quizRoom}.child('videoQuizSession').child('answerRound').child('id').val() === $round && ${quizRoom}.child('videoQuizSession').child('status').val() !== 'idle') || (${quizRoom}.child('videoQuizSettings').child('mode').val() === 'self' && ${quizRoom}.child('videoQuizSettings').child('answerRound').child('id').val() === $round))`
+  const ownRun = active => ({ $uid: { '.read': isSelf, '.write': `${isSelf} && newData.exists() && newData.child('userId').val() === $uid && ${active}` } })
+  const teacherPrivate = { '.read': teacher, '.write': teacher }
   const teacherOnly = { '.read': signedIn, '.write': teacher }
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
@@ -148,6 +153,12 @@ const roomRules = ({ room, teacher, strictName }) => {
       profileSettings: { '.read': signedIn, '.write': teacher },
       rosterResetAt: { '.read': signedIn, '.write': teacher },
       ...Object.fromEntries(['questionFolders', 'imageFolders', 'videoFolders', 'teacherShareFolders'].map(path => [path, teacherOnly])),
+      // 選擇題：正確答案、題庫與全班作答只有老師能讀；同學每題只能作答一次
+      ...Object.fromEntries(['current', 'stats', 'videoQuizSession', 'videoQuizSettings', 'videoQuizzes', 'videoQuizCustomSets', 'videoQuizStats'].map(path => [path, teacherOnly])),
+      ...Object.fromEntries(['answerKey', 'history', 'questionBank', 'videoQuizLastRound'].map(path => [path, teacherPrivate])),
+      answers: { ...teacherPrivate, $uid: { '.read': isSelf, '.write': `${isSelf} && !data.exists() && newData.exists() && ${quizRoom}.child('current').child('active').val() === true` } },
+      videoQuizRuns: { ...teacherPrivate, $quiz: { $round: ownRun(activeRound) } },
+      videoQuizAnswers: { ...teacherPrivate, ...ownRun(`${quizRoom}.child('videoQuizSession').child('status').val() !== 'idle'`) },
       // 線上名單：代號以自己的裝置代號開頭才能寫入；歸零限老師
       presence: {
         '.read': signedIn,

@@ -237,7 +237,7 @@
     saveQuizzes() {
       try {
         window.boardStorage.local.setItem(this.STORAGE_KEY, JSON.stringify(this.quizzes));
-        if (this.quizzesRef) {
+        if (this.quizzesRef && window.app?.isAdmin) {
           const quizObj = {};
           this.quizzes.forEach(q => { quizObj[q.id] = q; });
           this.quizzesRef.set(quizObj);
@@ -331,7 +331,7 @@
     saveCustomSets() {
       try {
         window.boardStorage.local.setItem(this.CUSTOM_SETS_KEY, JSON.stringify(this.customSets));
-        if (this.customSetsRef) {
+        if (this.customSetsRef && window.app?.isAdmin) {
           const setObj = {};
           this.customSets.forEach(s => { setObj[s.id] = s; });
           this.customSetsRef.set(setObj);
@@ -410,7 +410,7 @@
           this.customSets = sanitized;
           window.boardStorage.local.setItem(this.CUSTOM_SETS_KEY, JSON.stringify(sanitized));
 
-          if (needsSyncBack) {
+          if (needsSyncBack && window.app?.isAdmin) {
             const setObj = {};
             this.customSets.forEach(s => { setObj[s.id] = s; });
             this.customSetsRef.set(setObj);
@@ -492,6 +492,7 @@
 
     // 設定全班測驗模式 (僅授課老師於管理後台可操作)
     setGlobalMode(mode) {
+      if (!window.app?.isAdmin) return;
       if (mode !== 'sync' && mode !== 'self') return;
       this.globalMode = mode;
 
@@ -2584,7 +2585,6 @@
       if (!this.currentActiveQuestion || this.answerSubmitting) return;
       const q = this.currentActiveQuestion;
       let userAnswer = null;
-      let isCorrect = false;
 
       if (q.type === 'matching') {
         const matchingContainer = document.getElementById('vqMatchingContainer');
@@ -2594,15 +2594,6 @@
           return;
         }
         userAnswer = userConnections;
-        const pairs = q.pairs || (q.options || []).map((opt, i) => ({ left: opt, right: q.matchOptions?.[i] || '' }));
-        let correctCount = 0;
-        const totalPairs = pairs.length;
-        pairs.forEach((p, idx) => {
-          const lKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.left, String(idx + 1)) : (typeof p.left === 'object' ? (p.left.key || p.left.text) : p.left);
-          const rKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.right, String(idx + 1)) : (typeof p.right === 'object' ? (p.right.key || p.right.text) : p.right);
-          if (userAnswer[lKey] === rKey) correctCount++;
-        });
-        isCorrect = (correctCount === totalPairs);
       } else if (q.type === 'single') {
         const checked = document.querySelector('input[name="vqSingleOption"]:checked');
         if (!checked) {
@@ -2610,10 +2601,6 @@
           return;
         }
         userAnswer = checked.value;
-        const correctStr = (typeof q.correctAnswer === 'object' && q.correctAnswer !== null)
-          ? (q.correctAnswer.key || q.correctAnswer.text)
-          : String(q.correctAnswer);
-        isCorrect = (userAnswer === correctStr);
       } else if (q.type === 'multiple') {
         const checkedList = Array.from(document.querySelectorAll('input[name="vqMultipleOption"]:checked')).map(el => el.value);
         if (checkedList.length === 0) {
@@ -2621,10 +2608,6 @@
           return;
         }
         userAnswer = checkedList;
-        const correctArr = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer];
-        const correctStrs = correctArr.map(c => (typeof c === 'object' && c !== null) ? (c.key || c.text) : String(c));
-        const correctSet = new Set(correctStrs);
-        isCorrect = (checkedList.length === correctSet.size && checkedList.every(val => correctSet.has(val)));
       } else if (q.type === 'text') {
         const txtEl = document.getElementById('vqTextAnswerInput');
         const textVal = txtEl ? txtEl.value.trim() : '';
@@ -2633,24 +2616,9 @@
           return;
         }
         userAnswer = textVal;
-        isCorrect = true; // 問答題只要提交即視為完成作答
       }
 
-      let score = 0;
-      if (q.type === 'matching') {
-        const pairs = q.pairs || (q.options || []).map((opt, i) => ({ left: opt, right: q.matchOptions?.[i] || '' }));
-        let correctCount = 0;
-        const totalPairs = pairs.length;
-        pairs.forEach((p, idx) => {
-          const lKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.left, String(idx + 1)) : (typeof p.left === 'object' ? (p.left.key || p.left.text) : p.left);
-          const rKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.right, String(idx + 1)) : (typeof p.right === 'object' ? (p.right.key || p.right.text) : p.right);
-          if (userAnswer && userAnswer[lKey] === rKey) correctCount++;
-        });
-        score = totalPairs > 0 ? Math.round((correctCount / totalPairs) * (q.points || 10)) : 0;
-      } else {
-        score = isCorrect ? (q.points || 10) : 0;
-      }
-
+      const { isCorrect, score } = this.gradeAnswer(q, userAnswer);
       const answer = { questionId: q.id, type: q.type, answer: userAnswer, isCorrect, score };
       const token = this.answerRoundToken;
       this.answerSubmitting = true;
@@ -2780,7 +2748,76 @@
         }
       });
 
-      this.showClassAnalytics(this.activeQuiz, this.cachedRemoteAnswers || {});
+      this.showCurrentQuestionAnalytics();
+    }
+
+    // 批改一題；同學端用於立即回饋，老師端用於統計與加分
+    gradeAnswer(question, answer) {
+      const points = question.points || 10;
+      const keyOf = (item, fallback) => window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(item, fallback) : (typeof item === 'object' && item !== null ? item.key || item.text : item);
+      if (question.type === 'text') {
+        const answered = typeof answer === 'string' && answer.trim() !== '';
+        return { isCorrect: answered, score: answered ? points : 0 }; // 問答題只要提交即視為完成作答
+      }
+      if (question.type === 'matching') {
+        const pairs = question.pairs || (question.options || []).map((option, index) => ({ left: option, right: question.matchOptions?.[index] || '' }));
+        const correct = pairs.filter((pair, index) => answer && typeof answer === 'object' && answer[keyOf(pair.left, String(index + 1))] === keyOf(pair.right, String(index + 1))).length;
+        return { isCorrect: pairs.length > 0 && correct === pairs.length, score: pairs.length ? Math.round((correct / pairs.length) * points) : 0 };
+      }
+      const expected = (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer]).map(item => typeof item === 'object' && item !== null ? item.key || item.text : String(item));
+      const chosen = [...new Set(Array.isArray(answer) ? answer : [answer])];
+      const isCorrect = question.type === 'multiple'
+        ? chosen.length === new Set(expected).size && chosen.every(value => expected.includes(value))
+        : chosen.length === 1 && chosen[0] === expected[0];
+      return { isCorrect, score: isCorrect ? points : 0 };
+    }
+
+    // 老師端重新批改全班作答，不採用同學裝置送來的對錯與分數
+    gradeAnswers(quiz, answersMap) {
+      const questions = new Map((quiz?.allQuestions?.length ? quiz.allQuestions : quiz?.questions || []).map(question => [question.id, question]));
+      return Object.fromEntries(Object.entries(answersMap || {}).map(([uid, student]) => [uid, {
+        ...student,
+        answers: Object.fromEntries(Object.entries(student?.answers || {}).map(([id, entry]) => [id, entry && questions.has(id) ? { ...entry, ...this.gradeAnswer(questions.get(id), entry.answer) } : entry]))
+      }]));
+    }
+
+    /**
+     * 整理全班統計：排行榜、各題人數與問答題回答。不含每位同學在選擇題選了什麼
+     */
+    summarizeAnswers(quiz, answersMap) {
+      const questions = quiz.allQuestions?.length ? quiz.allQuestions : quiz.questions || [];
+      const users = Object.values(answersMap || {});
+      const optionKey = (option, index) => typeof option === 'object' && option !== null ? (option.key || option.text || `[圖片 ${index + 1}]`) : String(option);
+      const keyOf = (item, fallback) => window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(item, fallback) : (typeof item === 'object' && item !== null ? item.key || item.text : item);
+      const board = users.map(user => {
+        const correct = questions.filter(question => user.answers?.[question.id]?.isCorrect);
+        return { uid: user.studentUid || user.userId || '', name: user.userName || '匿名同學', correct: correct.length, score: correct.reduce((sum, question) => sum + (user.answers[question.id].score || 10), 0) };
+      }).sort((a, b) => b.score - a.score);
+      const stats = questions.map(question => {
+        const entries = users.map(user => ({ name: user.userName || '匿名同學', entry: user.answers?.[question.id] })).filter(({ entry }) => entry);
+        const result = { id: question.id, answered: entries.length, correct: entries.filter(({ entry }) => entry.isCorrect).length };
+        if (question.type === 'text') result.texts = entries.filter(({ entry }) => entry.answer).map(({ name, entry }) => ({ name, text: String(entry.answer) }));
+        else if (question.type === 'matching') {
+          const pairs = question.pairs || (question.options || []).map((option, index) => ({ left: option, right: question.matchOptions?.[index] || '' }));
+          result.counts = pairs.map((pair, index) => entries.filter(({ entry }) => entry.answer && typeof entry.answer === 'object' && entry.answer[keyOf(pair.left, String(index + 1))] === keyOf(pair.right, String(index + 1))).length);
+        } else result.counts = (question.options || []).map((option, index) => entries.filter(({ entry }) => [].concat(entry.answer).some(value => value === optionKey(option, index) || (option?.text && value === option.text))).length);
+        return result;
+      });
+      return { participants: users.length, board, questions: stats };
+    }
+
+    // 老師的裝置把整理好的統計存一份，同學按「查看統計」時才讀取；有變動才傳送，最多每 2 秒一次
+    publishQuizStats() {
+      if (!window.app?.isAdmin || !this.quizRootRef || this._quizStatsTimer) return;
+      this._quizStatsTimer = setTimeout(() => {
+        this._quizStatsTimer = null;
+        const quiz = this.resolveCurrentActiveQuiz(), round = this.answersRef && this.answerRoundPath;
+        if (!window.app?.isAdmin || !quiz || !round) return;
+        const stats = { round, ...this.summarizeAnswers(quiz, this.cachedRemoteAnswers) }, text = JSON.stringify(stats);
+        if (text === this._sentQuizStats) return;
+        this._sentQuizStats = text;
+        this.quizRootRef.child('videoQuizStats').set(JSON.parse(text)).catch(error => { this._sentQuizStats = ''; console.warn('傳送影片測驗統計失敗:', error); });
+      }, 2000);
     }
 
     getAnswerUserId() {
@@ -2795,6 +2832,7 @@
         this.answerActivation = activation;
         this.answerRoundToken = token;
         this.answersRef = this.quizRootRef.child(path);
+        this.answerRoundPath = path;
         this.cachedRemoteAnswers = {};
         this.userAnswers = {};
         this.ownAnswersLoad = null;
@@ -2824,9 +2862,9 @@
 
     updateQuizAnswersListener() {
       const analyticsOpen = document.getElementById('vqAnalyticsModal')?.style.display === 'flex';
-      const inQuiz = window.app?.activeTabId === 'panel-video-quiz';
       const active = this.globalMode === 'self' ? this.hasAssignedSelfQuiz : this.lastSession && this.lastSession.status !== 'idle';
-      const target = window.app?.isAdmin && (analyticsOpen || (inQuiz && active)) ? this.answersRef : null;
+      // 測驗進行中就持續監聽，老師在其他分頁時同學也能看到最新統計
+      const target = window.app?.isAdmin && (analyticsOpen || active) ? this.answersRef : null;
       if (this.listeningQuizAnswersRef === target) return;
       this.listeningQuizAnswersRef?.off('value', this.quizAnswersCallback);
       this.listeningQuizAnswersRef = target;
@@ -2851,7 +2889,9 @@
 
     // 接收遠端全班答題更新
     handleRemoteAnswersUpdate(answers) {
+      answers = this.gradeAnswers(this.resolveCurrentActiveQuiz(), answers);
       this.cachedRemoteAnswers = answers;
+      this.publishQuizStats();
       const count = Object.keys(answers).length;
       const badges = document.querySelectorAll('.vq-submitted-count-badge');
       badges.forEach(badge => {
@@ -2894,19 +2934,28 @@
         return;
       }
       try {
+        if (!window.app?.isAdmin) {
+          // 同學只讀取老師的裝置整理好的統計，不下載每個人的作答
+          const stats = (await this.quizRootRef.child('videoQuizStats').once('value')).val();
+          if (this.answersRef !== ref) return;
+          const ready = stats?.round === this.answerRoundPath;
+          if (!ready) window.app?.showNotification('提示', '老師端尚未提供全班統計，請稍後再查看。');
+          this.showClassAnalytics(quiz, null, ready ? stats : null);
+          return;
+        }
         const snapshot = await ref.once('value');
         if (this.answersRef !== ref) return;
-        this.cachedRemoteAnswers = snapshot.val() || {};
+        this.cachedRemoteAnswers = this.gradeAnswers(quiz, snapshot.val() || {});
         this.showClassAnalytics(quiz, this.cachedRemoteAnswers);
       } catch (err) {
         if (this.answersRef === ref) window.app?.showNotification('無法讀取統計', '請確認教室連線後再試。');
       }
     }
 
-    showClassAnalytics(quiz, answersMap) {
+    showClassAnalytics(quiz, answersMap, summary = null) {
       const modal = document.getElementById('vqAnalyticsModal');
       if (!modal) return;
-      this.renderAnalyticsDashboard(quiz, answersMap);
+      this.renderAnalyticsDashboard(quiz, answersMap, summary);
       modal.style.display = 'flex';
       this.updateQuizAnswersListener();
 
@@ -2949,10 +2998,10 @@
       this.updateQuizAnswersListener();
     }
 
-    renderAnalyticsDashboard(quiz, answersMap) {
+    renderAnalyticsDashboard(quiz, answersMap, publishedSummary = null) {
       const container = document.getElementById('vqAnalyticsContent');
       if (!container) return;
-      this._lastAnalyticsArgs = [quiz, answersMap];
+      this._lastAnalyticsArgs = [quiz, answersMap, publishedSummary];
       // 單螢幕投影防窺：老師端預設隱藏正確答案與答對率，可按住眼睛暫看或按「公佈答案」
       const revealKey = String(quiz?.id || quiz?.title || '');
       if (this._vqAnswerRevealKey !== revealKey) { this._vqAnswerRevealKey = revealKey; this._vqAnswerRevealed = false; this._vqAnswerPeeking = false; }
@@ -2963,22 +3012,11 @@
         titleEl.textContent = `📊 全班答題統計與分析：《${quiz.title}》`;
       }
 
-      let userList = Object.values(answersMap || {});
-
-      // 學生端容錯：若遠端作答中尚未涵蓋自己的回答，即時整合以顯示個人得分與名次
-      const myUserId = window.app?.currentStudentId || window.app?.currentUserId || '';
-      const myUserName = window.app?.currentStudentName || window.app?.userName || '';
-      if (myUserName && Object.keys(this.userAnswers || {}).length > 0) {
-        const found = userList.some(u => (myUserId && u.userId === myUserId) || (u.userName && u.userName === myUserName));
-        if (!found) {
-          userList.push({
-            userId: myUserId || 'me',
-            userName: myUserName,
-            answers: this.userAnswers
-          });
-        }
-      }
-      const totalParticipants = userList.length;
+      const myUserId = window.app?.isAdmin ? '' : window.app?.getUserId?.() || '';
+      const summary = publishedSummary || this.summarizeAnswers(quiz, answersMap || {});
+      const statsById = new Map((summary.questions || []).map(item => [item.id, item]));
+      const leaderboard = summary.board || [];
+      const totalParticipants = summary.participants || 0;
 
       // 需求 6：多影片測驗組合彙整所有影片題目進行統計
       const targetQuestions = (quiz.allQuestions && quiz.allQuestions.length > 0) ? quiz.allQuestions : (quiz.questions || []);
@@ -2988,26 +3026,7 @@
       let maxPossibleScore = 0;
       targetQuestions.forEach(q => { maxPossibleScore += (q.points || 10); });
 
-      // 計算排行榜 (以整組測驗所有題目為基準)
-      const leaderboard = userList.map(u => {
-        let userScore = 0;
-        let correctCount = 0;
-        const answers = u.answers || {};
-        targetQuestions.forEach(q => {
-          const a = answers[q.id];
-          if (a && a.isCorrect) {
-            userScore += (a.score || 10);
-            correctCount++;
-          }
-        });
-        totalClassScore += userScore;
-        return {
-          userName: u.userName || '匿名同學',
-          score: userScore,
-          correctCount,
-          answers
-        };
-      }).sort((a, b) => b.score - a.score);
+      totalClassScore = leaderboard.reduce((sum, item) => sum + item.score, 0);
 
       const avgScore = totalParticipants > 0 ? (totalClassScore / totalParticipants).toFixed(1) : 0;
       const avgRate = maxPossibleScore > 0 ? Math.round((avgScore / maxPossibleScore) * 100) : 0;
@@ -3028,30 +3047,13 @@
 
         (sq.questions || []).forEach((q, qIdx) => {
           let qStatsHtml = '';
+          const stat = statsById.get(q.id) || { answered: 0, correct: 0 };
           const isAnsweredByMe = !!(this.userAnswers && this.userAnswers[q.id]);
           const canShowAnswer = isTeacherOrAdmin ? (q.type === 'text' || teacherCanSee) : isAnsweredByMe;
 
           if (q.type === 'single' || q.type === 'multiple') {
-            const counts = {};
-            (q.options || []).forEach((opt, idx) => {
-              const optKey = typeof opt === 'object' && opt !== null ? (opt.key || opt.text || `[圖片 ${idx + 1}]`) : String(opt);
-              counts[optKey] = 0;
-            });
-            let correctTotal = 0;
-            let answeredRespondentCount = 0;
-
-            userList.forEach(u => {
-              const ans = u.answers?.[q.id];
-              if (ans) {
-                answeredRespondentCount++;
-                if (Array.isArray(ans.answer)) {
-                  ans.answer.forEach(opt => { counts[opt] = (counts[opt] || 0) + 1; });
-                } else if (ans.answer) {
-                  counts[ans.answer] = (counts[ans.answer] || 0) + 1;
-                }
-                if (ans.isCorrect) correctTotal++;
-              }
-            });
+            const correctTotal = stat.correct;
+            const answeredRespondentCount = stat.answered;
 
             const accuracy = totalParticipants > 0 ? Math.round((correctTotal / totalParticipants) * 100) : 0;
 
@@ -3081,7 +3083,7 @@
                     const optText = typeof opt === 'object' && opt !== null ? (opt.text || '') : String(opt);
                     const imgSrc = isImg ? (opt.image || '') : '';
 
-                    const cnt = counts[optKey] || counts[optText] || 0;
+                    const cnt = stat.counts?.[optIdx] || 0;
                     const pct = totalParticipants > 0 ? Math.round((cnt / totalParticipants) * 100) : 0;
                     const isCorrectOpt = canShowAnswer && (Array.isArray(q.correctAnswer)
                       ? (q.correctAnswer.includes(optKey) || q.correctAnswer.includes(optText))
@@ -3106,29 +3108,8 @@
             `;
           } else if (q.type === 'matching') {
             const pairs = q.pairs || (q.options || []).map((opt, i) => ({ left: opt, right: q.matchOptions?.[i] || '' }));
-            const pairCounts = pairs.map((p, pIdx) => {
-              const lKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.left, String(pIdx + 1)) : (typeof p.left === 'object' ? (p.left.key || p.left.text) : p.left);
-              const rKey = window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(p.right, String(pIdx + 1)) : (typeof p.right === 'object' ? (p.right.key || p.right.text) : p.right);
-
-              let cnt = 0;
-              userList.forEach(u => {
-                const ans = u.answers?.[q.id]?.answer;
-                if (ans && typeof ans === 'object' && ans[lKey] === rKey) {
-                  cnt++;
-                }
-              });
-              return cnt;
-            });
-
-            let allCorrectTotal = 0;
-            let answeredRespondentCount = 0;
-            userList.forEach(u => {
-              const ans = u.answers?.[q.id];
-              if (ans) {
-                answeredRespondentCount++;
-                if (ans.isCorrect) allCorrectTotal++;
-              }
-            });
+            const allCorrectTotal = stat.correct;
+            const answeredRespondentCount = stat.answered;
 
             const accuracy = totalParticipants > 0 ? Math.round((allCorrectTotal / totalParticipants) * 100) : 0;
 
@@ -3153,7 +3134,7 @@
                 ${qAccuracyHeader}
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                   ${pairs.map((p, pIdx) => {
-                    const cnt = pairCounts[pIdx];
+                    const cnt = stat.counts?.[pIdx] || 0;
                     const pct = totalParticipants > 0 ? Math.round((cnt / totalParticipants) * 100) : 0;
 
                     const isLeftImg = typeof p.left === 'object' && p.left !== null && (p.left.type === 'image' || !!p.left.image);
@@ -3193,10 +3174,7 @@
             `;
           } else if (q.type === 'text') {
             // 問答題條列答案文字牆
-            const textAnswers = userList.map(u => ({
-              name: u.userName,
-              text: u.answers?.[q.id]?.answer || ''
-            })).filter(item => item.text);
+            const textAnswers = stat.texts || [];
 
             if (canShowAnswer) {
               qStatsHtml = `
@@ -3313,7 +3291,7 @@
             </thead>
             <tbody>
               ${leaderboard.length > 0 ? leaderboard.map((item, idx) => {
-                const isMe = !!((myUserName && item.userName === myUserName) || (myUserId && item.userId === myUserId));
+                const isMe = !!(myUserId && item.uid === myUserId);
                 const rowBg = isMe ? 'background: rgba(88,86,214,0.08); font-weight: bold;' : '';
                 const meBadge = isMe ? `<span class="badge" style="background: #5856d6; color: white; padding: 1px 6px; border-radius: 6px; font-size: 10px; margin-left: 6px;">我</span>` : '';
                 return `
@@ -3322,10 +3300,10 @@
                     ${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : `${idx + 1}`))}
                   </td>
                   <td style="padding: 8px; font-weight: 500;">
-                    ${this.escapeHtml(item.userName)}
+                    ${this.escapeHtml(item.name)}
                     ${meBadge}
                   </td>
-                  <td style="padding: 8px; text-align: center;">${item.correctCount} / ${targetQuestions.length}</td>
+                  <td style="padding: 8px; text-align: center;">${item.correct} / ${targetQuestions.length}</td>
                   <td style="padding: 8px; text-align: right; font-weight: bold; color: var(--success-color);">${item.score} 分</td>
                 </tr>
               `;}).join('') : '<tr><td colspan="4" style="text-align: center; padding: 16px; color: var(--text-muted);">尚無作答數據</td></tr>'}
@@ -3337,9 +3315,9 @@
           <button type="button" class="action-btn" id="vqAnalyticsBottomCloseBtn" onclick="window.videoQuiz.closeClassAnalytics()" style="background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;" title="關閉統計視窗">
             ✕ 關閉視窗
           </button>
-          <button type="button" class="action-btn" onclick="window.videoQuiz.exportAnalyticsCSV()" style="background: var(--accent-color); color: white; border: none; padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">
+          ${window.app?.isAdmin ? `<button type="button" class="action-btn" onclick="window.videoQuiz.exportAnalyticsCSV()" style="background: var(--accent-color); color: white; border: none; padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">
             📥 匯出全班成績 CSV
-          </button>
+          </button>` : ''}
         </div>
       `;
       if (window.app?.isAdmin) {
@@ -3365,6 +3343,7 @@
 
     // 匯出全班成績 CSV (多影片測驗組合彙整全體題目)
     exportAnalyticsCSV() {
+      if (!window.app?.isAdmin) return;
       const quiz = this.resolveCurrentActiveQuiz();
       if (!quiz) return;
       const targetQuestions = (quiz.allQuestions && quiz.allQuestions.length > 0) ? quiz.allQuestions : (quiz.questions || []);

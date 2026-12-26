@@ -13,7 +13,7 @@ export const ROOM = 'classes/A'
 export function open(server, device, { mode = 'secure', admin = false } = {}) {
   const window = server.device(device, { mode, classCode: 'A' })
   const fields = {}
-  window.document = { activeElement: null, getElementById: id => fields[id] ||= { value: '', style: {}, focus() {}, hidden: false, classList: { toggle() {}, add() {}, remove() {} } } }
+  window.document = { activeElement: null, createElement: () => ({ set textContent(text) { this.innerHTML = String(text) }, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, setAttribute() {}, appendChild() {}, append() {}, querySelector: () => null }), getElementById: id => fields[id] ||= { value: '', style: {}, focus() {}, hidden: false, classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, setAttribute() {}, removeAttribute() {}, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, appendChild() {}, append() {}, remove() {}, dataset: {}, options: [] } }
   window.db = { ref: (path = '') => window.rawRef(path ? `${ROOM}/${path}` : ROOM) }
   vm.runInContext(`this.App = ${classSource.replace(/;?\s*$/, '')}`, window)
   const app = Object.create(window.App.prototype), notices = []
@@ -24,6 +24,8 @@ export function open(server, device, { mode = 'secure', admin = false } = {}) {
     fillDisplayNameRequirement() {}, showNotification(title, message) { notices.push(`${title} ${message}`) }, checkAndShowLoginSharesModal() {}, refreshAdminStudentsList: async () => {}
   })
   window.app = app
+  // 測驗模組：以實際程式建立，畫面以空元素代替
+  window.loadModule = name => vm.runInContext(readFileSync(new URL(`../js/${name}`, import.meta.url), 'utf8'), window)
   return { window, app, fields, db: window.db, error: () => fields.studentNameModalError?.textContent || '' }
 }
 

@@ -10,6 +10,8 @@ class Quiz {
     this.answersRef = db.ref('quiz/answers');
     this.historyRef = db.ref('quiz/history');
     this.bankRef = db.ref('quiz/questionBank');
+    this.answerKeyRef = db.ref('quiz/answerKey'); // 正確答案，只有老師讀取，結束後才併入 quiz/current 公布
+    this.statsRef = db.ref('quiz/stats'); // 老師的裝置整理的人數統計，供同學的畫面使用
     this.setupFirebaseSync();
     this.initEditorEvents();
   }
@@ -18,6 +20,7 @@ class Quiz {
     this.quizRef.on('value', (snapshot) => {
       const prevActive = this.currentQuiz?.active;
       this.currentQuiz = snapshot.val();
+      this.applyAnswerKey();
       if (this.currentQuiz && this.currentQuiz.chartType && !this._bankEditorSession) {
         this.chartType = this.currentQuiz.chartType;
         const radios = document.querySelectorAll('input[name="quizChartTypeRadio"]');
@@ -26,6 +29,9 @@ class Quiz {
         });
       }
       this.updateUI();
+      if (this.currentQuiz?.active) this.updateResults();
+      this.publishAnswerKey();
+      this.publishStats();
 
       // 當老師發起選擇題測驗時，學生端比照專注力測驗，自動切換至測驗分頁無需學生手動點選按鈕
       if (this.currentQuiz && this.currentQuiz.active) {
@@ -44,15 +50,107 @@ class Quiz {
       }
     });
     
-    this.answersRef.on('value', (snapshot) => {
-      const answers = snapshot.val() || {};
-      this.updateResults(answers);
+    this.statsRef.on('value', (snapshot) => {
+      this.stats = snapshot.val();
+      if (!this.isTeacher) this.updateResults();
     });
+  }
 
-    this.historyRef.on('value', (snapshot) => {
-      this.historyBank = snapshot.val() || {};
+  // 全班作答、正確答案與歷次題庫只有老師登入後才讀取，登出時停止並清除
+  watchTeacherData(isTeacher) {
+    if (this.isTeacher === isTeacher) return;
+    this.isTeacher = isTeacher;
+    if (!isTeacher) {
+      (this._teacherListeners || []).forEach(([ref, listener]) => ref.off('value', listener));
+      this._teacherListeners = null;
+      this._answersLoaded = false;
+      this.answerKey = null;
+      this.currentAnswers = {};
+      this.historyBank = {};
+      if (window.app) window.app.quizAnswers = {};
+      if (this.currentQuiz && !this.currentQuiz.answerPublished) for (const field of ['correctOptions', 'pairs']) delete this.currentQuiz[field];
       this.renderQuizHistoryUI();
-    });
+      return;
+    }
+    const watch = (ref, handler) => [ref, ref.on('value', snapshot => handler(snapshot.val()), error => console.warn('無法讀取測驗資料:', error))];
+    this._teacherListeners = [
+      watch(this.answerKeyRef, key => {
+        this.answerKey = key;
+        this.applyAnswerKey();
+        if (this.currentQuiz) this.updateResults();
+        this.publishAnswerKey();
+      }),
+      watch(this.answersRef, answers => {
+        this._answersLoaded = true;
+        if (window.app) window.app.quizAnswers = answers || {};
+        this.updateResults(answers || {});
+        this.publishStats();
+      }),
+      watch(this.historyRef, bank => {
+        this.historyBank = bank || {};
+        this.renderQuizHistoryUI();
+      })
+    ];
+  }
+
+  // 老師端把另外存放的正確答案併入目前題目，供統計、加分與防窺顯示使用
+  applyAnswerKey() {
+    const key = this.answerKey, quiz = this.currentQuiz;
+    if (!this.isTeacher || !key || !quiz || key.startTime !== quiz.startTime) return;
+    for (const field of ['correctOptions', 'pairs']) if (key[field]) quiz[field] = key[field];
+  }
+
+  // 測驗結束後公布正確答案。以交易確認仍是同一題且已結束，避免把答案寫進剛開始的新題目
+  publishAnswerKey() {
+    const key = this.answerKey, quiz = this.currentQuiz;
+    if (!this.isTeacher || !key || !quiz || quiz.active || quiz.answerPublished || key.startTime !== quiz.startTime) return;
+    if (!key.correctOptions && !key.pairs) return;
+    const { startTime, ...answers } = key;
+    this.quizRef.transaction(current => {
+      if (!current) return current;
+      if (current.active || current.answerPublished || current.startTime !== startTime) return undefined;
+      return { ...current, ...answers, answerPublished: true };
+    }).catch(error => console.warn('公布正確答案失敗:', error));
+  }
+
+  // 配對題左右項目的代號（與連連看作答時使用的代號相同）
+  pairKeys(pairs) {
+    const keyOf = (item, index) => window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(item, String(index + 1)) : (typeof item === 'object' ? item.key || item.text : item);
+    return (pairs || []).map((pair, index) => ({ left: this.storageKey(keyOf(pair.left, index)), right: keyOf(pair.right, index) }));
+  }
+
+  // Firebase 的欄位名稱不能含 . # $ / [ ]，改為全形，讓「3.14」或圖片也能作為配對題的左側項目
+  storageKey(key) {
+    return String(key).replace(/[.#$/[\]]/g, char => String.fromCharCode(char.charCodeAt(0) + 0xFEE0));
+  }
+
+  storageKeys(map) {
+    return Object.fromEntries(Object.entries(map || {}).map(([key, value]) => [Quiz.prototype.storageKey(key), value]));
+  }
+
+  // 只計算人數，不含同學姓名與個別作答
+  computeStats(answers = this.currentAnswers) {
+    const quiz = this.currentQuiz || {}, list = Object.values(answers || {});
+    let counts;
+    if (quiz.quizType === 'matching') {
+      counts = this.pairKeys(quiz.pairs).map(({ left, right }) => list.filter(answer => answer && typeof answer === 'object' && answer[left] === right).length);
+    } else {
+      counts = (Array.isArray(quiz.options) ? quiz.options : []).map((_, index) => list.filter(answer => Array.isArray(answer) ? answer.includes(index) : answer === index).length);
+    }
+    return { startTime: quiz.startTime || 0, voters: list.length, counts };
+  }
+
+  // 統計有變動時才傳送，最多每秒一次
+  publishStats() {
+    if (!this.isTeacher || !this._answersLoaded || !this.currentQuiz?.startTime || this._statsTimer) return;
+    this._statsTimer = setTimeout(() => {
+      this._statsTimer = null;
+      if (!this.isTeacher || !this._answersLoaded || !this.currentQuiz?.startTime) return;
+      const stats = this.computeStats(), text = JSON.stringify(stats);
+      if (text === this._sentStats) return;
+      this._sentStats = text;
+      this.statsRef.set(stats).catch(error => { this._sentStats = ''; console.warn('傳送測驗統計失敗:', error); });
+    }, 1000);
   }
 
   setChartType(type) {
@@ -100,19 +198,24 @@ class Quiz {
       active: true
     };
 
+    // 正確答案另外存放，題目本身不含答案
+    const answerKey = { startTime: quizData.startTime };
     if (quizType === 'matching') {
-      quizData.pairs = extraData.pairs || [];
-      quizData.matchOptions = extraData.matchOptions || (extraData.pairs ? extraData.pairs.map(p => p.right) : []);
-      quizData.correctAnswer = extraData.correctAnswer || (extraData.pairs ? extraData.pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {}) : {});
+      const pairs = JSON.parse(JSON.stringify(extraData.pairs || []));
+      const rights = pairs.map(pair => pair.right);
+      const shuffled = window.MatchingQuizEngine ? window.MatchingQuizEngine.shuffleArray(rights) : [...rights].reverse();
+      // 沒有文字的圖片以打散後的順序命名，避免從代號看出配對
+      shuffled.forEach((item, index) => { if (item && typeof item === 'object' && !item.text) item.key = `[右圖 ${index + 1}]`; });
+      quizData.matchOptions = shuffled;
+      answerKey.pairs = pairs;
     } else if (Array.isArray(extraData.correctOptions) && extraData.correctOptions.length > 0) {
-      quizData.correctOptions = extraData.correctOptions;
+      answerKey.correctOptions = extraData.correctOptions;
     }
     
     try {
-      // 先關閉舊題，清除答案後才開放新題，避免作答遭後續清除。
+      // 先關閉舊題，再同時清除作答並開放新題，避免作答遭後續清除。
       await this.quizRef.update({ active: false });
-      await this.answersRef.remove();
-      await this.quizRef.set(quizData);
+      await db.ref('quiz').update({ answers: null, stats: null, answerKey, current: quizData });
     } catch (error) {
       window.app?.showNotification('出題失敗', '請確認教師授權及資料庫連線後重試。');
       return;
@@ -143,6 +246,7 @@ class Quiz {
     for (const field of ['pairs', 'matchOptions', 'correctOptions', 'correctAnswer', 'chartType']) {
       if (extraData[field] !== undefined) item[field] = extraData[field];
     }
+    if (item.correctAnswer && typeof item.correctAnswer === 'object') item.correctAnswer = this.storageKeys(item.correctAnswer);
     const signature = JSON.stringify(item);
     const exists = Object.values(this.questionBank || {}).some(q => {
       const clean = { question: q.question, options: q.options || [], quizType: q.quizType || 'single' };
@@ -199,7 +303,7 @@ class Quiz {
       if (quizType === 'matching') {
         historyItem.pairs = extraData.pairs || [];
         historyItem.matchOptions = extraData.matchOptions || (extraData.pairs ? extraData.pairs.map(p => p.right) : []);
-        historyItem.correctAnswer = extraData.correctAnswer || {};
+        historyItem.correctAnswer = this.storageKeys(extraData.correctAnswer);
       } else if (Array.isArray(extraData.correctOptions) && extraData.correctOptions.length > 0) {
         historyItem.correctOptions = extraData.correctOptions;
       }
@@ -257,16 +361,13 @@ class Quiz {
 
     const submitBtn = document.querySelector('.submit-matching-btn');
     if (submitBtn) submitBtn.disabled = true;
-    const submitted = await this.submitAnswer(connections);
+    const submitted = await this.submitAnswer(this.storageKeys(connections));
     if (submitBtn) {
       submitBtn.disabled = submitted;
       if (submitted) {
         submitBtn.style.opacity = '0.6';
         submitBtn.innerText = '✅ 已提交連線答案';
       }
-    }
-    if (submitted && this.currentQuiz?.correctAnswer && window.MatchingQuizEngine.renderResults) {
-      window.MatchingQuizEngine.renderResults(boardContainer, connections, this.currentQuiz.correctAnswer, { showAnswers: true });
     }
   }
 
@@ -500,18 +601,15 @@ class Quiz {
             </button>
           `;
           if (window.MatchingQuizEngine) {
-            const pairs = this.currentQuiz.pairs || (this.currentQuiz.options || []).map((opt, i) => ({
-              left: typeof opt === 'object' ? opt.text : opt,
-              right: this.currentQuiz.matchOptions?.[i] || ''
-            }));
-            const leftItems = (this.currentQuiz.options || []).map(opt => typeof opt === 'object' ? opt.text : opt);
+            const pairs = this.currentQuiz.pairs || [];
+            const leftItems = this.currentQuiz.options || [];
             const rightItems = this.currentQuiz.matchOptions || pairs.map(p => p.right);
             window.MatchingQuizEngine.createBoard(document.getElementById('quizMatchingBoardContainer'), {
               id: 'quiz_matching_live',
               pairs,
               leftItems,
               rightItems,
-              solution: this.currentQuiz.correctAnswer || null
+              solution: null
             });
           }
         } else if (isMultiple) {
@@ -611,6 +709,7 @@ class Quiz {
   setAdminState(isAdmin) {
     const adminLink = document.getElementById('quizAdminQuickLinkWrapper');
     if (adminLink) adminLink.style.display = isAdmin ? 'block' : 'none';
+    this.watchTeacherData(!!isAdmin);
   }
   
   renderResultsVisualization(items, totalVoters, isFinal = false, quizType = 'single') {
@@ -888,142 +987,42 @@ class Quiz {
   }
   
   updateResults(answers) {
-    this.currentAnswers = answers || {};
-    const resultsContainer = document.getElementById('quizResults');
-    if (!resultsContainer) return;
+    if (answers) this.currentAnswers = answers;
     if (!this.currentQuiz) {
-      resultsContainer.innerHTML = '';
+      const resultsContainer = document.getElementById('quizResults');
+      if (resultsContainer) resultsContainer.innerHTML = '';
       return;
     }
-    if (!this.currentQuiz.active) return;
-
-    const totalVoters = Object.keys(this.currentAnswers).length;
-
-    if (this.currentQuiz.quizType === 'matching') {
-      const pairs = this.currentQuiz.pairs || (this.currentQuiz.options || []).map((opt, i) => ({
-        left: typeof opt === 'object' ? opt.text : opt,
-        right: this.currentQuiz.matchOptions?.[i] || ''
-      }));
-
-      const items = pairs.map((p) => {
-        let count = 0;
-        Object.values(this.currentAnswers).forEach(ans => {
-          if (ans && typeof ans === 'object' && ans[p.left] === p.right) {
-            count++;
-          }
-        });
-        return {
-          label: `${p.left} 🔗 ${p.right}`,
-          labelLeft: p.left,
-          answerPart: p.right,
-          count: count,
-          isImg: false
-        };
-      });
-
-      resultsContainer.innerHTML = this.renderResultsVisualization(items, totalVoters, false, 'matching');
-      return;
-    }
-    
-    const quizOpts = Array.isArray(this.currentQuiz.options) ? this.currentQuiz.options : [];
-    const optionCount = quizOpts.length;
-    if (optionCount === 0) return;
-    const counts = new Array(optionCount).fill(0);
-    
-    Object.values(this.currentAnswers).forEach(answer => {
-      if (Array.isArray(answer)) {
-        answer.forEach(idx => {
-          if (idx >= 0 && idx < optionCount) counts[idx]++;
-        });
-      } else if (typeof answer === 'number' && answer >= 0 && answer < optionCount) {
-        counts[answer]++;
-      }
-    });
-
-    const items = quizOpts.map((opt, i) => {
-      const isImg = typeof opt === 'object' && opt !== null && !!opt.image;
-      const optText = this.getOptionLabel(opt, `選項 ${i + 1}`);
-      return {
-        label: optText,
-        count: counts[i],
-        isImg: isImg,
-        image: isImg ? opt.image : null
-      };
-    });
-
-    resultsContainer.innerHTML = this.renderResultsVisualization(items, totalVoters, false, this.currentQuiz.quizType || 'single');
+    this.renderResults(!this.currentQuiz.active);
   }
-  
+
   showFinalResults() {
-    const resultsContainer = document.getElementById('quizResults');
-    if (!resultsContainer) return;
-    if (!this.currentQuiz) {
-      resultsContainer.innerHTML = '';
-      return;
+    this.renderResults(true);
+  }
+
+  // 老師以全班作答計算；同學使用老師的裝置傳來的人數統計
+  renderResults(isFinal) {
+    const resultsContainer = document.getElementById('quizResults'), quiz = this.currentQuiz;
+    if (!resultsContainer || !quiz) return;
+    const options = Array.isArray(quiz.options) ? quiz.options : [];
+    const stats = this.isTeacher ? this.computeStats() : (this.stats && this.stats.startTime === quiz.startTime ? this.stats : { voters: 0, counts: [] });
+    const count = index => Number(stats.counts?.[index]) || 0;
+    let items;
+    if (quiz.quizType === 'matching') {
+      const text = (item, index) => this.getOptionLabel(item, `項目 ${index + 1}`);
+      items = quiz.pairs
+        ? quiz.pairs.map((pair, index) => {
+          const left = text(pair.left, index), right = text(pair.right, index);
+          return isFinal ? { label: `✅ ${left} 🔗 ${right}`, count: count(index), isImg: false } : { label: `${left} 🔗 ${right}`, labelLeft: left, answerPart: right, count: count(index), isImg: false };
+        })
+        : options.map((left, index) => ({ label: `${text(left, index)}（配對正確）`, count: count(index), isImg: false }));
+    } else {
+      items = options.map((option, index) => {
+        const isImg = typeof option === 'object' && option !== null && !!option.image;
+        return { label: this.getOptionLabel(option, `選項 ${index + 1}`), count: count(index), isImg, image: isImg ? option.image : null };
+      });
     }
-    
-    this.answersRef.once('value', (snapshot) => {
-      if (!this.currentQuiz) {
-        resultsContainer.innerHTML = '';
-        return;
-      }
-      this.currentAnswers = snapshot.val() || {};
-      const totalVoters = Object.keys(this.currentAnswers).length;
-
-      if (this.currentQuiz.quizType === 'matching') {
-        const pairs = this.currentQuiz.pairs || (this.currentQuiz.options || []).map((opt, i) => ({
-          left: typeof opt === 'object' ? opt.text : opt,
-          right: this.currentQuiz.matchOptions?.[i] || ''
-        }));
-        const items = pairs.map((p) => {
-          let count = 0;
-          Object.values(this.currentAnswers).forEach(ans => {
-            if (ans && typeof ans === 'object' && ans[p.left] === p.right) {
-              count++;
-            }
-          });
-          return {
-            label: `✅ ${p.left} 🔗 ${p.right}`,
-            count: count,
-            isImg: false
-          };
-        });
-
-        resultsContainer.innerHTML = this.renderResultsVisualization(items, totalVoters, true, 'matching');
-        return;
-      }
-
-      const quizOpts = (this.currentQuiz && Array.isArray(this.currentQuiz.options)) ? this.currentQuiz.options : [];
-      const optionCount = quizOpts.length;
-      if (optionCount === 0) {
-        resultsContainer.innerHTML = '';
-        return;
-      }
-      const counts = new Array(optionCount).fill(0);
-      
-      Object.values(this.currentAnswers).forEach(answer => {
-        if (Array.isArray(answer)) {
-          answer.forEach(idx => {
-            if (idx >= 0 && idx < optionCount) counts[idx]++;
-          });
-        } else if (typeof answer === 'number' && answer >= 0 && answer < optionCount) {
-          counts[answer]++;
-        }
-      });
-
-      const items = quizOpts.map((opt, i) => {
-        const isImg = typeof opt === 'object' && opt !== null && !!opt.image;
-        const optText = this.getOptionLabel(opt, `選項 ${i + 1}`);
-        return {
-          label: optText,
-          count: counts[i],
-          isImg: isImg,
-          image: isImg ? opt.image : null
-        };
-      });
-
-      resultsContainer.innerHTML = this.renderResultsVisualization(items, totalVoters, true, this.currentQuiz.quizType || 'single');
-    });
+    resultsContainer.innerHTML = items.length ? this.renderResultsVisualization(items, Number(stats.voters) || 0, isFinal, quiz.quizType || 'single') : '';
   }
 
   // 渲染歷次題目庫 UI
@@ -1751,7 +1750,7 @@ class Quiz {
             options: pairs.map(p => p.left),
             matchOptions: pairs.map(p => p.right),
             pairs,
-            correctAnswer: pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {})
+            correctAnswer: Quiz.prototype.storageKeys(pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {}))
           });
         }
       } else {
@@ -1802,7 +1801,7 @@ class Quiz {
               options: pairs.map(p => p.left),
               matchOptions: pairs.map(p => p.right),
               pairs,
-              correctAnswer: pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {})
+              correctAnswer: Quiz.prototype.storageKeys(pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {}))
             });
           }
         } else if (rawOptions.length >= 2) {
@@ -2564,7 +2563,7 @@ class Quiz {
       if (item.pairs.length < 2) throw Error('配對題至少需要兩組完整配對。');
       item.options = item.pairs.map(p => p.left);
       item.matchOptions = item.pairs.map(p => p.right);
-      item.correctAnswer = Object.fromEntries(item.pairs.map(p => [typeof p.left === 'object' ? p.left.key : p.left, typeof p.right === 'object' ? p.right.key : p.right]));
+      item.correctAnswer = this.storageKeys(Object.fromEntries(item.pairs.map(p => [typeof p.left === 'object' ? p.left.key : p.left, typeof p.right === 'object' ? p.right.key : p.right])));
       item.correctOptions = null;
     } else {
       item.options = []; item.correctOptions = [];
@@ -2784,7 +2783,7 @@ Python
                     options: pairs.map(p => p.left),
                     matchOptions: pairs.map(p => p.right),
                     pairs,
-                    correctAnswer: pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {})
+                    correctAnswer: Quiz.prototype.storageKeys(pairs.reduce((acc, p) => { acc[p.left] = p.right; return acc; }, {}))
                   });
                 }
               } else if (rawOptions.length >= 2) {
