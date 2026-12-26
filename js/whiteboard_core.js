@@ -111,6 +111,12 @@
     btnRenameCanvas: document.getElementById('btnRenameCanvas'),
     btnDeleteCanvas: document.getElementById('btnDeleteCanvas'),
     btnAddPage: document.getElementById('btnAddPage'),
+    btnTemplates: document.getElementById('btnTemplates'),
+    templateMenu: document.getElementById('templateMenu'),
+    templateList: document.getElementById('templateList'),
+    btnRemoveTemplate: document.getElementById('btnRemoveTemplate'),
+    btnCloseTemplates: document.getElementById('btnCloseTemplates'),
+    templateLayer: document.getElementById('templateLayer'),
     btnToggleStudentPages: document.getElementById('btnToggleStudentPages'),
     btnUndo: document.getElementById('btnUndo'),
     btnRedo: document.getElementById('btnRedo'),
@@ -572,6 +578,7 @@
     }
     const pageKey = getPageKey();
     bindLiveStrokes(pageKey);
+    bindPageTemplate(pageKey);
     objectsRef = roomRef.child('pages').child(pageKey).child('objects');
 
     // 監聽單一物件新增/變更 (增量同步，極致省流)
@@ -600,6 +607,134 @@
       }
     });
   }
+
+  // ===== 頁面範本 =====
+  // 範本墊在書寫內容下方，不會被擦掉或移動；資料庫只存種類（pages/{頁}/template）
+  let templateRef = null;
+  let pageTemplate = null;
+
+  function bindPageTemplate(pageKey) {
+    if (templateRef) templateRef.off();
+    renderPageTemplate(null);
+    templateRef = roomRef.child('pages').child(pageKey).child('template');
+    templateRef.on('value', (snap) => renderPageTemplate(snap.val()));
+  }
+
+  function renderPageTemplate(value) {
+    const next = WhiteboardTemplates.normalize(value);
+    if (JSON.stringify(next) === JSON.stringify(pageTemplate)) return;
+    pageTemplate = next;
+    els.templateLayer.innerHTML = next ? WhiteboardTemplates.svg(next) : '';
+    updateTemplateMenuState();
+    // 正在書寫時不移動畫面
+    if (next && !state.activeDrawing) fitTemplateToView();
+  }
+
+  function fitTemplateToView() {
+    const rect = els.canvasViewport.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    // 寬螢幕讓出左側工具列的位置，避免蓋住範本
+    const left = rect.width >= 700 ? 146 : 10;
+    const width = rect.width - left - 10;
+    const height = rect.height - 20;
+    const zoom = Math.max(0.15, Math.min(1.5, width / WhiteboardTemplates.width, height / WhiteboardTemplates.height));
+    state.view.zoom = zoom;
+    state.view.x = left + (width - WhiteboardTemplates.width * zoom) / 2;
+    state.view.y = 10 + (height - WhiteboardTemplates.height * zoom) / 2;
+    updateWorldTransform();
+  }
+
+  function applyPageTemplate(value) {
+    if (!canManagePages()) {
+      flashToast('⚠️ 老師未開放學生更換範本');
+      return;
+    }
+    if (!templateRef) {
+      flashToast('⚠️ 白板尚未連線，請稍候再試');
+      return;
+    }
+    closeTemplateMenu();
+    trackWrite(templateRef.set(value));
+    if (value) {
+      fitTemplateToView();
+      flashToast(`✅ 已套用「${WhiteboardTemplates.list.find(item => item.type === value.type).name}」`);
+    } else {
+      flashToast('已移除範本，書寫內容保留');
+    }
+  }
+
+  function currentPageData() {
+    return pageTemplate ? { objects: state.objects, template: pageTemplate } : { objects: state.objects };
+  }
+
+  function buildTemplateMenu() {
+    if (els.templateList.childElementCount) return;
+    WhiteboardTemplates.list.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'template-card';
+      card.dataset.type = item.type;
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'template-card-main';
+      main.innerHTML = `${WhiteboardTemplates.svg({ type: item.type })}<strong>${item.name}</strong><span>${item.note}</span>`;
+      main.onclick = () => applyPageTemplate(WhiteboardTemplates.normalize({ type: item.type }));
+      card.appendChild(main);
+      if (item.options) {
+        const row = document.createElement('div');
+        row.className = 'template-options';
+        item.options.forEach(([option, label]) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.option = option;
+          button.textContent = label;
+          button.setAttribute('aria-label', `${item.name} ${label}`);
+          button.onclick = () => applyPageTemplate({ type: item.type, option });
+          row.appendChild(button);
+        });
+        card.appendChild(row);
+      }
+      els.templateList.appendChild(card);
+    });
+  }
+
+  function updateTemplateMenuState() {
+    els.btnRemoveTemplate.disabled = !pageTemplate;
+    els.templateList.querySelectorAll('.template-card').forEach(card => {
+      const isCurrent = Boolean(pageTemplate) && card.dataset.type === pageTemplate.type;
+      card.classList.toggle('is-current', isCurrent);
+      card.querySelectorAll('[data-option]').forEach(button => {
+        button.classList.toggle('is-current', isCurrent && button.dataset.option === String(pageTemplate.option));
+      });
+    });
+  }
+
+  function openTemplateMenu() {
+    if (!canManagePages()) return;
+    buildTemplateMenu();
+    updateTemplateMenuState();
+    els.templateMenu.hidden = false;
+    const button = els.btnTemplates.getBoundingClientRect();
+    els.templateMenu.style.top = `${button.bottom + 8}px`;
+    els.templateMenu.style.maxHeight = `${window.innerHeight - button.bottom - 18}px`;
+    els.templateMenu.style.left = `${Math.max(10, Math.min(button.left, window.innerWidth - els.templateMenu.offsetWidth - 10))}px`;
+    els.btnTemplates.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeTemplateMenu() {
+    els.templateMenu.hidden = true;
+    els.btnTemplates.setAttribute('aria-expanded', 'false');
+  }
+
+  els.btnTemplates.onclick = () => (els.templateMenu.hidden ? openTemplateMenu() : closeTemplateMenu());
+  els.btnCloseTemplates.onclick = closeTemplateMenu;
+  els.btnRemoveTemplate.onclick = () => applyPageTemplate(null);
+  window.addEventListener('resize', closeTemplateMenu);
+  document.addEventListener('pointerdown', (e) => {
+    if (!els.templateMenu.hidden && !els.templateMenu.contains(e.target) && !els.btnTemplates.contains(e.target)) closeTemplateMenu();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !els.templateMenu.hidden) closeTemplateMenu();
+  });
 
   // ===== UI 控制與權限套用 =====
   let lockCountdownTimer = null;
@@ -821,6 +956,10 @@
       els.readonlyBanner.style.display = 'none';
       disableDrawingTools(false);
     }
+
+    // 載入範本與增頁使用相同權限
+    els.btnTemplates.style.display = canManagePages() ? 'inline-flex' : 'none';
+    if (!canManagePages()) closeTemplateMenu();
 
     // 垃圾桶清空功能 (納入「老師管理頁面」權限控制，僅老師或開放學生管頁面時可用，避免誤清空或惡意清空)
     if (els.btnTrashCanvas) {
@@ -1188,16 +1327,20 @@
   // 自適應全景縮放 (Item 5, 如圖 4 - 讓所有物件完全顯示在最佳比例)
   function zoomToFitAllObjects() {
     const objKeys = Object.keys(state.objects);
+    if (objKeys.length === 0 && pageTemplate) {
+      fitTemplateToView();
+      return;
+    }
     if (objKeys.length === 0) {
       resetView();
       flashToast('畫布尚無物件，已重設視角為 100%');
       return;
     }
 
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
+    let minX = pageTemplate ? 0 : Infinity;
+    let minY = pageTemplate ? 0 : Infinity;
+    let maxX = pageTemplate ? WhiteboardTemplates.width : -Infinity;
+    let maxY = pageTemplate ? WhiteboardTemplates.height : -Infinity;
 
     objKeys.forEach(id => {
       const o = state.objects[id];
@@ -2518,6 +2661,13 @@
     }
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    if (pageTemplate) {
+      minX = Math.min(minX, 0);
+      minY = Math.min(minY, 0);
+      maxX = Math.max(maxX, WhiteboardTemplates.width);
+      maxY = Math.max(maxY, WhiteboardTemplates.height);
+    }
+
     objs.forEach(o => {
       const b = getObjBounds(o);
       if (b.x < minX) minX = b.x;
@@ -3882,7 +4032,7 @@
       flashToast('🔒 您目前已被老師個別限制編輯白板');
       return;
     }
-    showWhiteboardConfirm('🗑️ 清空當前頁面', '確定要清空當前頁面的所有內容嗎？', () => {
+    showWhiteboardConfirm('🗑️ 清空當前頁面', pageTemplate ? '確定要清空當前頁面的所有內容嗎？範本會保留，可從「載入範本」移除。' : '確定要清空當前頁面的所有內容嗎？', () => {
       if (objectsRef) objectsRef.remove();
       state.objects = {};
       els.svgLayer.innerHTML = '';
@@ -4026,6 +4176,13 @@
     let maxX = vpWorldBR.x;
     let maxY = vpWorldBR.y;
 
+    if (pageTemplate) {
+      minX = Math.min(minX, 0);
+      minY = Math.min(minY, 0);
+      maxX = Math.max(maxX, WhiteboardTemplates.width);
+      maxY = Math.max(maxY, WhiteboardTemplates.height);
+    }
+
     objs.forEach(o => {
       const b = getObjBounds(o);
       if (b.x < minX) minX = b.x;
@@ -4046,6 +4203,14 @@
 
     const toMiniX = (wx) => (wx - minX) * scale;
     const toMiniY = (wy) => (wy - minY) * scale;
+
+    if (pageTemplate) {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.fillRect(toMiniX(0), toMiniY(0), WhiteboardTemplates.width * scale, WhiteboardTemplates.height * scale);
+      ctx.strokeRect(toMiniX(0), toMiniY(0), WhiteboardTemplates.width * scale, WhiteboardTemplates.height * scale);
+    }
 
     objs.forEach(o => {
       const b = getObjBounds(o);
@@ -4294,19 +4459,23 @@
     for (let i = 0; i < pages.length; i++) {
       const pId = pages[i];
       let pObjs = {};
+      let template = null;
       if (pId === state.activePageId) {
         pObjs = state.objects;
+        template = pageTemplate;
       } else if (roomRef) {
         try {
-          const snap = await roomRef.child('pages').child(`${state.activeCanvasId}_${pId}`).child('objects').once('value');
-          pObjs = snap.val() || {};
+          const snap = await roomRef.child('pages').child(`${state.activeCanvasId}_${pId}`).once('value');
+          const page = snap.val() || {};
+          pObjs = page.objects || {};
+          template = page.template;
         } catch (e) {
           pObjs = {};
         }
       }
 
       const c = document.createElement('canvas');
-      await renderPageToCanvas(c, pObjs, 1920, 1080);
+      await renderPageToCanvas(c, pObjs, 1920, 1080, template);
       const dataUrl = c.toDataURL('image/jpeg', 0.9);
       if (i > 0) pdf.addPage([1920, 1080], 'landscape');
       pdf.addImage(dataUrl, 'JPEG', 0, 0, 1920, 1080);
@@ -4323,7 +4492,12 @@
     const curCanvas = state.canvases[state.activeCanvasId] || { name: '白板' };
     const fileName = `${curCanvas.name}_${state.activePageId}_高畫質.png`;
     const exportCanvas = document.createElement('canvas');
-    await renderPageToCanvas(exportCanvas, state.objects, 2400, 1500);
+    // 內容都在範本紙張內時，只匯出紙張範圍
+    const insideTemplate = pageTemplate && Object.values(state.objects).every(obj => {
+      const b = getObjBounds(obj);
+      return b.x + b.width <= WhiteboardTemplates.width && b.y + b.height <= WhiteboardTemplates.height;
+    });
+    await renderPageToCanvas(exportCanvas, state.objects, insideTemplate ? 1920 : 2400, insideTemplate ? 1080 : 1500, pageTemplate);
     downloadCanvasImage(exportCanvas, fileName);
     if (els.exportModal) els.exportModal.classList.remove('open');
   }
@@ -4347,7 +4521,7 @@
     for (let i = 0; i < pages.length; i++) {
       const pId = pages[i];
       if (pId === state.activePageId) {
-        allPagesData[pId] = { objects: state.objects };
+        allPagesData[pId] = currentPageData();
       } else if (roomRef) {
         try {
           const snap = await roomRef.child('pages').child(`${state.activeCanvasId}_${pId}`).once('value');
@@ -4426,7 +4600,7 @@
     for (let i = 0; i < pages.length; i++) {
       const pId = pages[i];
       if (pId === state.activePageId) {
-        allPagesData[pId] = { objects: state.objects };
+        allPagesData[pId] = currentPageData();
       } else if (roomRef) {
         try {
           const snap = await roomRef.child('pages').child(`${state.activeCanvasId}_${pId}`).once('value');
@@ -4628,7 +4802,7 @@
             totalPages++;
             const pageKey = `${cId}_${pId}`;
             if (cId === state.activeCanvasId && pId === state.activePageId) {
-              allPagesData[pageKey] = { objects: { ...state.objects } };
+              allPagesData[pageKey] = { ...currentPageData(), objects: { ...state.objects } };
               totalObjects += Object.keys(state.objects || {}).length;
             } else {
               const snap = await roomRef.child('pages').child(pageKey).once('value');
@@ -4825,7 +4999,7 @@
   }
 
   // 通用畫布頁面渲染至離線 Canvas
-  async function renderPageToCanvas(exportCanvas, pageObjects, width, height) {
+  async function renderPageToCanvas(exportCanvas, pageObjects, width, height, template) {
     exportCanvas.width = width;
     exportCanvas.height = height;
     const ctx = exportCanvas.getContext('2d');
@@ -4841,6 +5015,14 @@
         ctx.arc(x, y, 1.2, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    const templateSvg = WhiteboardTemplates.svg(template);
+    if (templateSvg) {
+      const sheet = new Image();
+      sheet.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(templateSvg);
+      await sheet.decode();
+      ctx.drawImage(sheet, 0, 0);
     }
 
     const objs = Object.values(pageObjects || {});

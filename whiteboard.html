@@ -631,6 +631,122 @@
       will-change: transform;
     }
 
+    /* 頁面範本 */
+    #templateLayer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+    #templateLayer svg {
+      display: block;
+    }
+
+    .template-menu {
+      position: fixed;
+      z-index: 60;
+      width: min(760px, calc(100vw - 20px));
+      box-sizing: border-box;
+      overflow-y: auto;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-hover);
+    }
+    .template-menu[hidden] {
+      display: none;
+    }
+    .template-menu-head,
+    .template-menu-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 15px;
+    }
+    .template-menu-foot {
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .template-menu-foot button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .template-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .template-card {
+      display: flex;
+      flex-direction: column;
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+    .template-card:hover,
+    .template-card.is-current {
+      border-color: var(--accent-color);
+    }
+    .template-card-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .template-card-main svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-bottom: 8px;
+    }
+    .template-card-main strong {
+      padding: 0 10px;
+      font-size: 16px;
+    }
+    .template-card-main span {
+      padding: 2px 10px 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .template-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 0 8px 10px;
+    }
+    .template-options button {
+      flex: 1 1 auto;
+      min-height: 34px;
+      padding: 4px 5px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .template-options button:hover,
+    .template-options button.is-current {
+      border-color: var(--accent-color);
+      background: var(--accent-color);
+      color: #ffffff;
+    }
+
     /* SVG 繪圖層 (筆劃、形狀、箭頭) */
     #svgLayer {
       position: absolute;
@@ -1899,6 +2015,7 @@
           <div class="page-tab-item active" data-page="page_1">頁 1</div>
         </div>
         <button class="btn-pill" id="btnAddPage">+ 頁</button>
+        <button class="btn-pill" id="btnTemplates" title="在這一頁套用分組區塊、KWL 表、文氏圖等範本" aria-haspopup="true" aria-expanded="false" aria-controls="templateMenu">📋 載入範本</button>
       </div>
 
       <!-- 右側：老師權限開關、匯出、參與者、結束 -->
@@ -1929,11 +2046,26 @@
       </div>
     </div>
 
+    <!-- 載入範本選單 -->
+    <section class="template-menu" id="templateMenu" aria-label="載入範本" hidden>
+      <div class="template-menu-head">
+        <strong>選一個範本，點一下就會套用到這一頁</strong>
+        <button type="button" class="btn-close" id="btnCloseTemplates" aria-label="關閉範本選單">✕</button>
+      </div>
+      <div class="template-list" id="templateList"></div>
+      <div class="template-menu-foot">
+        <span>已書寫的內容會保留，範本不會被擦掉。</span>
+        <button type="button" class="btn-pill" id="btnRemoveTemplate">移除這一頁的範本</button>
+      </div>
+    </section>
+
     <!-- 3. 主畫布與工具列區域 -->
     <main class="whiteboard-main">
       <!-- 畫布平移與縮放視窗 -->
       <div id="canvasViewport" class="grid-bg">
         <div id="canvasWorld">
+          <!-- 頁面範本 (墊在最下層，不可選取與擦除) -->
+          <div id="templateLayer" aria-hidden="true"></div>
           <!-- 向量繪圖層 (SVG) -->
           <svg id="svgLayer" width="10000" height="10000">
             <defs>
@@ -2253,6 +2385,7 @@
             <li><strong>剪貼簿即時貼上</strong>：在白板上按 <code>Ctrl+V</code>，若為圖片將自動置中貼上；若為文字將自動生成<strong>黃色便利貼</strong>，且文字中的網址會自動轉換為超連結！</li>
             <li><strong>PDF 頁面解析插入</strong>：點選工具列「📄 PDF」圖示，即可自由預覽勾選所需頁面，系統會自動在畫布上整齊依序編排不重疊。</li>
             <li><strong>教學控場與權限</strong>：老師可在上方即時開關「🔒 學生可編輯」、「👥 可動他人物件（關閉時學生僅能動自己物件）」、「🎯 全班跟隨視角 / 自由分組」，並可切換「👤 作者姓名標籤」。</li>
+            <li><strong>載入範本</strong>：點頁籤旁的「📋 載入範本」，可套用分組區塊、KWL 表、文氏圖、心智圖、方格紙與國字注音格。範本墊在最下層，書寫時不會被擦掉，每一頁可以用不同的範本。</li>
             <li><strong>書寫與標記</strong>：鉛筆、螢光筆、直線、箭頭與形狀都可調整顏色和粗細；按住 <code>Shift</code> 可畫出水平、垂直或 45 度的直線。</li>
             <li><strong>文字</strong>：選「文字」後在畫布上點一下就能打字，點其他地方完成輸入；雙擊文字可以再修改，拖曳角落可放大縮小。</li>
             <li><strong>觸控筆</strong>：使用觸控筆時，手掌和手指不會畫出線條，兩指仍可移動或縮放畫面。</li>
@@ -2440,6 +2573,7 @@
 
   </div>
 
-  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c10"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_templates.js?v=c1"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c11"></script>
 </body>
 </html>
