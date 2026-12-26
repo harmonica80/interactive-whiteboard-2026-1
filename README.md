@@ -8,7 +8,8 @@
 
 | 項目 | 網址 |
 |------|------|
-| **上線網址** | https://harmonica80.github.io/interactive-whiteboard-2026/ |
+| **上線網址** | https://harmonica80.github.io/interactive-whiteboard-2026-1/ |
+| **特色介紹與教學文件** | https://harmonica80.github.io/interactive-whiteboard-2026-1/whiteboard-intro.html |
 
 ---
 
