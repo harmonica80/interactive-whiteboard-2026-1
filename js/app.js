@@ -1191,6 +1191,7 @@ class App {
     const button = document.getElementById('studentNameLogoutBtn');
     if (button) button.disabled = true;
     this.isAdmin = false;
+    window.teacherAuthManager?.dbAuth?.logout();
     this.clearAdminSession();
     this.stopAdminIdleMonitor();
     let presenceTimer;
@@ -31710,7 +31711,18 @@ function closeAdminPasswordModal() {
   window.app.closeAdminPasswordModal();
 }
 
+let adminPasswordSubmitting = false;
 async function submitAdminPassword() {
+  if (adminPasswordSubmitting) return; // 按一次 Enter 會觸發兩個事件，只處理第一次
+  adminPasswordSubmitting = true;
+  try {
+    await verifyAdminPasswordInput();
+  } finally {
+    adminPasswordSubmitting = false;
+  }
+}
+
+async function verifyAdminPasswordInput() {
   const inputEl = document.getElementById('adminPasswordInput');
   const pwd = inputEl ? inputEl.value : '';
 
@@ -31766,6 +31778,9 @@ async function submitAdminPassword() {
         window.app.updateAdminTimerUI(window.app.timerState);
       }
       window.app.checkSecurityRuleExpiry();
+    } else if (res.needsSetup) {
+      window.app.closeAdminPasswordModal(true);
+      openTeacherSetupModal();
     } else {
       window.teacherAuthManager.updatePasswordModalUI();
       // 簡化為單一登入框內紅字提示 + 輸入框搖晃特效，不重複彈出 #notifyModal 阻斷輸入焦點
@@ -31794,8 +31809,47 @@ async function submitAdminPassword() {
   }
 }
 
+// ===== 安全模式第一次使用：設定老師密碼 =====
+function openTeacherSetupModal() {
+  const modal = document.getElementById('teacherSetupModal');
+  modal.classList.add('active');
+  document.getElementById('teacherSetupError').style.display = 'none';
+  document.getElementById('teacherSetupName').focus();
+}
+
+function closeTeacherSetupModal() {
+  document.getElementById('teacherSetupModal').classList.remove('active');
+  document.getElementById('teacherSetupPassword').value = '';
+  document.getElementById('teacherSetupConfirm').value = '';
+}
+
+async function submitTeacherSetup() {
+  const field = id => document.getElementById(id);
+  const errorBox = field('teacherSetupError');
+  const button = field('teacherSetupSubmit');
+  const password = field('teacherSetupPassword').value.trim();
+  const showError = message => { errorBox.textContent = message; errorBox.style.display = 'block'; };
+  if (button.disabled) return;
+  if (window.teacherAuthManager.isPasswordTooShort(password)) { showError('密碼至少需要 8 碼，建議 10 碼以上。'); field('teacherSetupPassword').focus(); return; }
+  if (password !== field('teacherSetupConfirm').value.trim()) { showError('兩次輸入的密碼不一致，請重新確認。'); field('teacherSetupConfirm').focus(); return; }
+  button.disabled = true;
+  button.textContent = '設定中...';
+  try {
+    await window.teacherAuthManager.dbAuth.setup({ name: field('teacherSetupName').value, password, hint: field('teacherSetupHint').value });
+    closeTeacherSetupModal();
+    document.getElementById('adminPasswordInput').value = password;
+    await submitAdminPassword();
+  } catch (error) {
+    showError(error.message || '設定失敗，請檢查網路後再試一次。');
+  } finally {
+    button.disabled = false;
+    button.textContent = '完成設定並登入';
+  }
+}
+
 function logoutAdmin(isAutoIdleLogout = false) {
   window.app.isAdmin = false;
+  window.teacherAuthManager?.dbAuth?.logout();
   if (typeof window.app.clearAdminSession === 'function') {
     window.app.clearAdminSession();
   }

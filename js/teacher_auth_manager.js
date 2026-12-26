@@ -363,6 +363,12 @@
     async saveTeacherProfile(teacherId, data) {
       if (!teacherId) teacherId = this.getActiveTeacherId();
       const existing = await this.getTeacherProfile(teacherId);
+      if (await this.usesDatabaseCheck()) {
+        const publicData = { teacherId, name: (data.name !== undefined ? data.name : existing.name) || '授課老師', passwordHint: data.passwordHint !== undefined ? data.passwordHint : (existing.passwordHint || ''), updatedAt: Date.now() };
+        await window.rawRef(`teachers/${teacherId}`).update(publicData);
+        this.setActiveTeacher(teacherId, publicData.name);
+        return { ...existing, ...publicData };
+      }
 
       const updated = {
         teacherId: teacherId,
@@ -375,6 +381,13 @@
       };
       // 保留課堂計時器的常用時間（存於同一教師節點，避免儲存密碼設定時被覆蓋）
       if (existing.timerPresets) updated.timerPresets = existing.timerPresets;
+      if (existing.passwordSalt && data.passwordHash === undefined) {
+        updated.passwordSalt = existing.passwordSalt;
+        updated.renewProof = true;
+      } else if (existing.passwordSalt) {
+        // 改了密碼，先前準備的密碼證明已不適用
+        await window.rawRef(`teacher_secrets/${teacherId}`).remove();
+      }
 
       // 儲存至本機快取
       try {
@@ -419,7 +432,24 @@
     }
 
     isCustomPasswordProfile(profile) {
-      return Boolean(profile && profile.passwordHash && profile.passwordHash !== DEFAULT_PASSWORD_HASH);
+      return Boolean(profile && (profile.passwordSalt || (profile.passwordHash && profile.passwordHash !== DEFAULT_PASSWORD_HASH)));
+    }
+
+    /**
+     * 由瀏覽器比對密碼。曾使用新版規則、後來改回舊規則時，密碼資料只存在 teacher_secrets
+     */
+    async matchesProfile(password, profile, legacyHash) {
+      if (profile.passwordHash) return this.matchesPasswordHash(password, profile.passwordHash, legacyHash);
+      if (!profile.passwordSalt || !this.dbAuth) return false;
+      const proof = (await window.rawRef(`teacher_secrets/${profile.teacherId}`).once('value')).val();
+      return Boolean(proof) && proof === await this.dbAuth.createProof(password, profile.passwordSalt);
+    }
+
+    /**
+     * 密碼是否改由資料庫檢查（安全模式且已發布新版規則）
+     */
+    async usesDatabaseCheck() {
+      return Boolean(this.dbAuth) && this.dbAuth.isActive();
     }
 
     /**
@@ -452,6 +482,9 @@
      * @returns {Promise<string>} 空字串代表有效，否則為需要登出的原因
      */
     async checkRestoredSession() {
+      if (await this.usesDatabaseCheck() && !(await this.dbAuth.refreshSession())) {
+        return '老師登入已失效（可能已更改密碼或超過 12 小時），請重新輸入密碼。';
+      }
       const teachers = await this.loadTeachers();
       if (this.isDefaultPasswordRetired(teachers) && !this.isCustomPasswordProfile(teachers[this.getActiveTeacherId()])) {
         return '初始密碼已停用，請用老師設定的專屬密碼重新登入。';
@@ -480,6 +513,15 @@
       const inputTrimmed = (inputPassword || '').trim();
       if (!inputTrimmed) {
         return { success: false, message: '請輸入管理員密碼！' };
+      }
+
+      let databaseCheck;
+      try {
+        databaseCheck = await this.usesDatabaseCheck();
+        if (databaseCheck) return await this.verifyWithDatabase(inputTrimmed);
+      } catch (e) {
+        console.warn('資料庫密碼檢查失敗:', e);
+        return { success: false, message: '目前無法連線檢查密碼，請檢查網路後再試一次。' };
       }
 
       const inputHash = await this.sha256(inputTrimmed);
@@ -515,7 +557,7 @@
       // 如果當前班級有綁定老師
       if (targetTeacherId) {
         const teacherProfile = await this.getTeacherProfile(targetTeacherId);
-        const expectedHash = teacherProfile.passwordHash || DEFAULT_PASSWORD_HASH;
+        const expectedHash = teacherProfile.passwordHash || (teacherProfile.passwordSalt ? '' : DEFAULT_PASSWORD_HASH);
 
         // 若班級設定仍為預設密碼且已過期，阻擋存取
         if (expectedHash === DEFAULT_PASSWORD_HASH && this.isDefaultPasswordExpired(teacherProfile)) {
@@ -527,7 +569,7 @@
           };
         }
 
-        if (await this.matchesPasswordHash(inputTrimmed, expectedHash, inputHash)) {
+        if (await this.matchesProfile(inputTrimmed, { ...teacherProfile, passwordHash: expectedHash }, inputHash)) {
           this.clearLockout();
           this.setActiveTeacher(teacherProfile.teacherId, teacherProfile.name);
           this.currentVerifiedTeacher = teacherProfile;
@@ -563,10 +605,10 @@
         // 優先檢查本機活躍教師
         const activeId = this.getActiveTeacherId();
         const activeProfile = await this.getTeacherProfile(activeId);
-        const isSelfDefault = (!activeProfile.passwordHash || activeProfile.passwordHash === DEFAULT_PASSWORD_HASH);
+        const isSelfDefault = !this.isCustomPasswordProfile(activeProfile);
         
-        if (activeProfile && activeProfile.passwordHash && !isSelfDefault) {
-          if (await this.matchesPasswordHash(inputTrimmed, activeProfile.passwordHash, inputHash)) {
+        if (activeProfile && !isSelfDefault) {
+          if (await this.matchesProfile(inputTrimmed, activeProfile, inputHash)) {
             this.clearLockout();
             this.currentVerifiedTeacher = activeProfile;
             // 若在班級中且該班尚未綁定老師，自動綁定為該老師
@@ -600,8 +642,8 @@
             const allTeachers = await this.loadTeachers();
             for (const tid in allTeachers) {
               const t = allTeachers[tid];
-              if (tid !== activeId && t?.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH &&
-                  await this.matchesPasswordHash(inputTrimmed, t.passwordHash, inputHash)) {
+              if (tid !== activeId && this.isCustomPasswordProfile(t) &&
+                  await this.matchesProfile(inputTrimmed, { ...t, teacherId: tid }, inputHash)) {
                 this.clearLockout();
                 this.setActiveTeacher(t.teacherId, t.name);
                 this.currentVerifiedTeacher = t;
@@ -668,6 +710,34 @@
       };
     }
 
+    async verifyWithDatabase(password) {
+      const result = await this.dbAuth.login(password);
+      if (result.status === 'ok') {
+        this.clearLockout();
+        this.currentVerifiedTeacher = result.teacher;
+        // 尚未綁定老師的班級，自動綁定為登入的老師
+        const classCode = window.currentClassCode;
+        if (classCode && !(await this.getCurrentClassOwnerTeacherId())) {
+          window.rawRef(`registered_classes/${classCode}/ownerTeacherId`).set(result.teacher.teacherId).catch(() => {});
+        }
+        return { success: true, teacher: result.teacher, isDefault: false, message: '管理員密碼驗證成功！' };
+      }
+      if (result.status === 'setup') {
+        if (password === '1234') return { success: false, needsSetup: true, message: '請先設定您的老師密碼。' };
+        return { success: false, message: '這個白板還沒有設定老師密碼，請輸入初始密碼 1234 開始設定。' };
+      }
+      const record = this.recordFailedAttempt();
+      return {
+        success: false,
+        locked: record.isLocked,
+        remainingSeconds: record.remainingSeconds,
+        remainingAttempts: record.remainingAttempts,
+        message: record.isLocked
+          ? `密碼錯誤次數達 ${MAX_FAILED_ATTEMPTS} 次！請於 3 分鐘後再試，或點選「忘記密碼？」查看密碼提示。`
+          : `密碼不正確！還剩 ${record.remainingAttempts} 次輸入機會。`
+      };
+    }
+
     /**
      * 取得雲端所有可供跨裝置選擇救援的教師與班級清單
      */
@@ -699,7 +769,7 @@
             for (const tid in tObj) {
               const t = tObj[tid];
               if (!t || !t.teacherId) continue;
-              const isConfigured = (t.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH) ||
+              const isConfigured = this.isCustomPasswordProfile(t) ||
                 Boolean(t.passwordHint) ||
                 Boolean(classMapByTeacher[t.teacherId] && classMapByTeacher[t.teacherId].length > 0);
               if (isConfigured || tid === this.getActiveTeacherId()) {
@@ -709,7 +779,7 @@
                   name: t.name || '授課老師',
                   classes: classMapByTeacher[t.teacherId] || [],
                   hasHint: Boolean(t.passwordHint),
-                  isCustomPassword: Boolean(t.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH)
+                  isCustomPassword: this.isCustomPasswordProfile(t)
                 });
               }
             }
@@ -727,7 +797,7 @@
           name: localProfile.name || '授課老師 (本機)',
           classes: classMapByTeacher[localProfile.teacherId] || [],
           hasHint: Boolean(localProfile.passwordHint),
-          isCustomPassword: Boolean(localProfile.passwordHash && localProfile.passwordHash !== DEFAULT_PASSWORD_HASH)
+          isCustomPassword: this.isCustomPasswordProfile(localProfile)
         });
       }
 
@@ -757,7 +827,7 @@
 
       // 若在公共課堂且本機為全新的未設定預設帳號（例如換教室電腦／無痕視窗），自動優先帶入雲端已設定專屬密碼的教師帳號
       if (!overrideTeacherId && !classCode) {
-        const isUnconfiguredLocal = (!profile.passwordHash || profile.passwordHash === DEFAULT_PASSWORD_HASH) &&
+        const isUnconfiguredLocal = !this.isCustomPasswordProfile(profile) &&
           !profile.passwordHint;
         if (isUnconfiguredLocal) {
           const available = await this.getAvailableTeachersForRecovery();
@@ -809,7 +879,7 @@
             const p = await this.getTeacherProfile(ownerId);
             if (p) {
               if (p.name) teacherName = p.name;
-              hasCustomPassword = Boolean(p.passwordHash && p.passwordHash !== DEFAULT_PASSWORD_HASH);
+              hasCustomPassword = this.isCustomPasswordProfile(p);
             }
           }
           infoText = `🏫 當前班級：<strong>【${classCode}】</strong> (管理老師: ${teacherName})`;
@@ -817,7 +887,7 @@
           const activeId = this.getActiveTeacherId();
           const activeProfile = await this.getTeacherProfile(activeId);
           let activeName = (activeProfile && activeProfile.name) || window.boardStorage.local.getItem(STORAGE_KEYS.ACTIVE_TEACHER_NAME) || '授課老師';
-          hasCustomPassword = Boolean(activeProfile && activeProfile.passwordHash && activeProfile.passwordHash !== DEFAULT_PASSWORD_HASH);
+          hasCustomPassword = this.isCustomPasswordProfile(activeProfile);
 
           if (!hasCustomPassword) {
             const available = await this.getAvailableTeachersForRecovery();
@@ -889,7 +959,7 @@
         if (ownerId) {
           targetProfile = await this.getTeacherProfile(ownerId);
           if (targetProfile) {
-            hasCustomPassword = Boolean(targetProfile.passwordHash && targetProfile.passwordHash !== DEFAULT_PASSWORD_HASH);
+            hasCustomPassword = this.isCustomPasswordProfile(targetProfile);
           }
         }
       }
@@ -897,7 +967,7 @@
       if (!hasCustomPassword) {
         const activeId = this.getActiveTeacherId();
         const activeProfile = await this.getTeacherProfile(activeId);
-        if (activeProfile && activeProfile.passwordHash && activeProfile.passwordHash !== DEFAULT_PASSWORD_HASH) {
+        if (this.isCustomPasswordProfile(activeProfile)) {
           hasCustomPassword = true;
           targetProfile = activeProfile;
         } else {
@@ -1093,7 +1163,7 @@
       if (idInput) idInput.value = profile.teacherId || teacherId;
       if (hintInput) hintInput.value = profile.passwordHint || '';
 
-      const isDefault = !profile.passwordHash || profile.passwordHash === DEFAULT_PASSWORD_HASH;
+      const isDefault = !this.isCustomPasswordProfile(profile);
       if (statusBadge) {
         if (isDefault) {
           if (this.isDefaultPasswordExpired(profile)) {
@@ -1166,9 +1236,11 @@
       }
 
       try {
-        if (p1) updateData.passwordHash = await this.createPasswordHash(p1);
+        const databaseCheck = await this.usesDatabaseCheck();
+        if (p1 && databaseCheck) await this.dbAuth.changePassword(p1);
+        else if (p1) updateData.passwordHash = await this.createPasswordHash(p1);
         await this.saveTeacherProfile(teacherId, updateData);
-        window.app.showNotification('💾 儲存成功', '教師身分與管理員密碼設定已成功同步至雲端！');
+        window.app.showNotification('💾 儲存成功', p1 && databaseCheck ? '新密碼已生效，其他曾登入的裝置需要用新密碼重新登入。' : '教師身分與管理員密碼設定已成功同步至雲端！');
         
         // 清空密碼欄位
         if (newPwd1) newPwd1.value = '';
