@@ -8,6 +8,9 @@ import targaryen from 'targaryen'
 import { secureRules } from '../scripts/build-secure-rules.mjs'
 
 const source = ['teacher_auth_manager.js', 'teacher-db-auth.js'].map(name => readFileSync(new URL(`../js/${name}`, import.meta.url), 'utf8'))
+// 只取用班級管理物件，資料庫連線由下方的模擬裝置提供
+const classManager = readFileSync(new URL('../js/firebase-config.js', import.meta.url), 'utf8')
+source.push(classManager.slice(0, classManager.indexOf('\n};') + 3))
 const openRules = { rules: { $node: { '.read': 'auth != null', '.write': 'auth != null' } } }
 const TIMESTAMP = { '.sv': 'timestamp' }
 const denied = path => Object.assign(new Error(`permission_denied at ${path}`), { code: 'PERMISSION_DENIED' })
@@ -29,7 +32,7 @@ class Server {
       firebase: { database: { ServerValue: { TIMESTAMP } } },
       rawRef: path => ({
         once: async () => {
-          if (!as().read('/' + path.replace(/^\//, '')).allowed) throw denied(path)
+          if (!as().read('/' + path.replace(/^\//, ''), { now: this.time }).allowed) throw denied(path)
           const value = this.value(path)
           return { val: () => value, exists: () => value !== null }
         },
@@ -42,6 +45,10 @@ class Server {
     const context = vm.createContext(window)
     source.forEach(code => vm.runInContext(code, context))
     window.auth = window.teacherAuthManager
+    // 實際程式以 REST 查詢單一班級，這裡改以同樣的讀取權限模擬
+    window.classes = window.ClassRoomManager
+    window.classes.checkClassExists = async code => (await window.rawRef(`registered_classes/${code}`).once('value')).exists()
+    window.classes.getActiveClassCode = () => ''
     // 測試只驗證流程，降低運算次數以加快速度
     window.auth.derivePasswordHash = async (password, salt) => window.auth.sha256(password + Array.from(salt).join())
     return window
@@ -191,7 +198,100 @@ test('裝置登記：只能登記自己的裝置；班級其他資料照常讀�
     await assert.rejects(server.device(null).rawRef(`${base}/x`).set({ uid: 'r1', at: TIMESTAMP }))
   }
   await other.rawRef('classes/A/quiz/answers/r1').set([1])
-  await other.rawRef('classes/B').set({ quiz: { students: { r1: { name: '小美' } } } })
-  await other.rawRef('classes/A').remove()
-  assert.equal(server.value('classes/A'), null)
+  await assert.rejects(other.rawRef('classes/A').remove(), /permission_denied/)
+})
+
+test('班級管理：老師可建立、修改、更改代碼與刪除', async () => {
+  const { server, teacher, id } = await boardWithTeacher()
+  await teacher.classes.registerClass('甲班', '甲', '王老師', id)
+  await teacher.rawRef('classes/甲班/quiz/students/r1').set({ name: '小美', points: 5 })
+  const phone = server.device('phone')
+  await phone.rawRef('classes/甲班/device_links/phone').set({ uid: 'r1', at: TIMESTAMP })
+  await teacher.classes.updateClass('甲班', '甲班', '新名稱', true)
+  assert.equal(server.value('registered_classes/甲班').name, '新名稱')
+  await teacher.classes.updateClass('甲班', '乙班', '乙')
+  assert.equal(server.value('registered_classes/甲班'), null)
+  assert.equal(server.value('classes/甲班'), null)
+  assert.equal(server.value('registered_classes/乙班').ownerTeacherId, id)
+  assert.deepEqual(server.value('classes/乙班'), { quiz: { students: { r1: { name: '小美', points: 5 } } } })
+  await teacher.classes.deleteClass('乙班')
+  assert.equal(server.value('registered_classes/乙班'), null)
+  assert.equal(server.value('classes/乙班'), null)
+})
+
+test('班級管理：同學不能讀清單、建立、修改或刪除班級，只能查詢單一代碼', async () => {
+  const { server, teacher, id } = await boardWithTeacher()
+  await teacher.classes.registerClass('甲班', '甲', '王老師', id)
+  await teacher.rawRef('classes/甲班/questions/q1').set({ text: '問題' })
+  const student = server.device('student')
+  assert.equal(await student.classes.checkClassExists('甲班'), true)
+  assert.equal(await student.classes.checkClassExists('沒有'), false)
+  await student.rawRef('classes/甲班/questions/q2').set({ text: '同學提問' })
+  for (const attempt of [
+    () => student.rawRef('registered_classes').once('value'),
+    () => student.rawRef('registered_classes').remove(),
+    () => student.classes.registerClass('假班', '假', '同學', id),
+    () => student.rawRef('registered_classes/甲班').remove(),
+    () => student.rawRef('registered_classes/甲班/name').set('改名'),
+    () => student.rawRef('registered_classes/甲班/ownerTeacherId').set('student'),
+    () => student.rawRef('registered_classes/甲班/requireRealName').set(true),
+    () => student.rawRef('classes').once('value'),
+    () => student.rawRef('classes').remove(),
+    () => student.rawRef('classes/甲班').once('value'),
+    () => student.rawRef('classes/甲班').remove(),
+    () => student.rawRef('classes/甲班').set({ questions: {} }),
+    () => student.classes.updateClass('甲班', '搶走', '搶走'),
+    () => student.classes.deleteClass('甲班')
+  ]) await assert.rejects(attempt(), undefined, attempt.toString())
+  assert.equal(server.value('classes/甲班/questions/q1/text'), '問題')
+  assert.equal(server.value('registered_classes/甲班').name, '甲')
+})
+
+test('班級管理：別班老師不能動；未綁定或原老師已不存在的班級可以接手；登出後失效', async () => {
+  const other = { code: 'O', name: '別班', ownerTeacherId: 'other' }
+  const server = new Server(secureRules, {
+    registered_classes: { U: { code: 'U', name: '未綁定' }, E: { code: 'E', name: '空白', ownerTeacherId: '' }, G: { code: 'G', name: '舊', ownerTeacherId: 'gone' }, O: other },
+    classes: { O: { questions: { q: 1 } } }
+  })
+  const teacher = server.device('teacher-pc')
+  teacher.auth.setActiveTeacher('me', '王老師')
+  // 直接建立兩位老師，驗證規則本身
+  await teacher.auth.dbAuth.setup({ name: '王老師', password: PASSWORD })
+  const id = teacher.auth.getActiveTeacherId()
+  const data = server.value('/')
+  data.teacher_secrets.second = 'b'.repeat(64)
+  data.registered_classes.O.ownerTeacherId = 'second'
+  server.db = targaryen.database(secureRules, data, server.time)
+
+  for (const attempt of [
+    () => teacher.rawRef('registered_classes/O/name').set('x'),
+    () => teacher.rawRef('registered_classes/O/ownerTeacherId').set(id),
+    () => teacher.rawRef('registered_classes/O').remove(),
+    () => teacher.rawRef('classes/O').remove(),
+    () => teacher.rawRef('classes/O').once('value'),
+    () => teacher.rawRef('registered_classes/N').set({ code: 'N', name: 'N', ownerTeacherId: 'second' }),
+    () => teacher.rawRef('registered_classes/N').set({ code: 'X', name: 'N', ownerTeacherId: id })
+  ]) await assert.rejects(attempt(), /permission_denied/, attempt.toString())
+
+  for (const code of ['U', 'E', 'G']) {
+    await teacher.rawRef(`registered_classes/${code}`).update({ name: '改名' })
+    await teacher.rawRef(`registered_classes/${code}/ownerTeacherId`).set(id)
+    assert.equal(server.value(`registered_classes/${code}`).ownerTeacherId, id)
+  }
+  await teacher.rawRef('registered_classes').once('value')
+  await teacher.auth.dbAuth.logout()
+  await assert.rejects(teacher.rawRef('registered_classes').once('value'), /permission_denied/)
+  await assert.rejects(teacher.rawRef('registered_classes/U').remove(), /permission_denied/)
+})
+
+test('更改班級代碼中途失敗時，原班級與資料完全不變', async () => {
+  const { server, teacher, id } = await boardWithTeacher()
+  await teacher.classes.registerClass('A1', '甲', '王老師', id)
+  await teacher.rawRef('classes/A1/questions/q1').set('題目')
+  const original = teacher.rawRef
+  teacher.rawRef = path => path === '/' ? { ...original(path), update: async () => { throw new Error('網路中斷') } } : original(path)
+  await assert.rejects(teacher.classes.updateClass('A1', 'A2', '甲'), /網路中斷/)
+  assert.equal(server.value('registered_classes/A1').name, '甲')
+  assert.equal(server.value('classes/A1/questions/q1'), '題目')
+  assert.equal(server.value('registered_classes/A2'), null)
 })

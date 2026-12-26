@@ -107,7 +107,8 @@
     async setup({ name, password, hint }) {
       if (auth.isPasswordTooShort(password)) throw new Error('密碼長度至少需 8 碼！');
       // 資料庫內已有班級時沿用原本的老師代號，班級才會接續由同一位老師管理
-      const classes = (await window.rawRef('registered_classes').once('value')).val() || {};
+      const alreadySet = error => isDenied(error) ? new Error('這個白板已經有老師設定過密碼，請重新整理後用該密碼登入。') : error;
+      const classes = (await window.rawRef('registered_classes').once('value').catch(error => { throw alreadySet(error); })).val() || {};
       const counts = {};
       Object.values(classes).forEach(item => { if (item && item.ownerTeacherId) counts[item.ownerTeacherId] = (counts[item.ownerTeacherId] || 0) + 1; });
       const teacherId = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || auth.getActiveTeacherId();
@@ -121,8 +122,7 @@
           [`teachers/${teacherId}`]: { teacherId, name: (name || '').trim() || '授課老師', passwordHint: (hint || '').trim(), passwordSalt: salt, createdAt: now, updatedAt: now }
         });
       } catch (error) {
-        if (isDenied(error)) throw new Error('這個白板已經有老師設定過密碼，請重新整理後用該密碼登入。');
-        throw error;
+        throw alreadySet(error);
       }
       auth.setActiveTeacher(teacherId, (name || '').trim() || '授課老師');
     },

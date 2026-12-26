@@ -19278,7 +19278,14 @@ class App {
   // 後台只列出自己的班級；尚未綁定老師的班級也會列出
   async refreshManageableClasses() {
     const auth = window.teacherAuthManager;
-    const all = this._allRegisteredClasses || [];
+    if (this.isAdmin) this.initAdminClassManagement();
+    else {
+      this._stopWatchingClasses?.();
+      this._stopWatchingClasses = null;
+      this._allRegisteredClasses = [];
+    }
+    if (!this._allRegisteredClasses) return; // 清單尚未讀取完成，讀到後會自動顯示
+    const all = this._allRegisteredClasses;
     let list = [];
     if (this.isAdmin && auth) {
       try {
@@ -19304,15 +19311,22 @@ class App {
     } catch (e) {
       return; // 網路不穩時保留登入狀態，下次重新整理再確認
     }
-    if (!reason || !this.isAdmin) return;
+    if (!this.isAdmin) return;
+    if (!reason) {
+      this.initAdminClassManagement();
+      return;
+    }
     logoutAdmin();
     this.showNotification('🔒 請重新登入', reason);
   }
 
   // ===== 管理後台：班級管理與開課管制業務 =====
+  // 只有老師登入後才讀取全部班級清單，同學的裝置不下載
   initAdminClassManagement() {
+    if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
-    window.ClassRoomManager.onClassesChange((classList) => {
+    this._allRegisteredClasses = null;
+    this._stopWatchingClasses = window.ClassRoomManager.onClassesChange((classList) => {
       this._allRegisteredClasses = classList;
       this.refreshManageableClasses();
       // 切換班級時重置點名 session，確保即時載入該班最新名冊與線上學生
@@ -19329,6 +19343,9 @@ class App {
           if (window.groupManager) window.groupManager.renderAdminPanel();
         }
       }
+    }, (error) => {
+      this._stopWatchingClasses = null; // 登入狀態更新後會重新讀取
+      console.warn('無法讀取班級清單:', error);
     });
   }
 

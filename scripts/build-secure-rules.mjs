@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入與同學裝置登記；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記與班級登記；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -12,6 +12,14 @@ const isTeacher = (base, teacherId) => [
   `${base}.child('teacher_sessions').child(auth.uid).child('proof').val() === ${base}.child('teacher_secrets').child(${teacherId}).val()`,
   `${base}.child('teacher_sessions').child(auth.uid).child('at').val() > now - ${SESSION_HOURS * 60 * 60 * 1000}`
 ].join(' && ')
+
+// 任何一位已登入的老師；teacherId 為這台裝置登入的老師代號
+const session = "root.child('teacher_sessions').child(auth.uid)"
+const teacherId = `${session}.child('tid').val()`
+const anyTeacher = `${signedIn} && ${session}.exists() && ${isTeacher('root', teacherId)}`
+// 可管理的班級：自己的、尚未綁定老師的，或原老師已不存在的班級（與 canManageOwner 相同）
+const managesOwner = owner => `(!${owner}.exists() || ${owner}.val() === '' || ${owner}.val() === ${teacherId} || !root.child('teacher_secrets').child(${owner}.val()).exists())`
+const managesClass = `${anyTeacher} && ${managesOwner("root.child('registered_classes').child($code).child('ownerTeacherId')")}`
 
 // 裝置登記「這台裝置＝這位同學」：只能登記自己的裝置，時間以伺服器為準
 const deviceLinks = {
@@ -45,10 +53,23 @@ export const secureRules = {
         passwordHash: { '.validate': 'false' }
       }
     },
+    // 班級登記：清單只有老師能讀，同學只能查詢自己輸入的代碼；尚未設定老師密碼時開放讀取，供首次設定沿用原老師代號
+    registered_classes: {
+      '.read': `(${anyTeacher}) || (${signedIn} && !root.child('teacher_secrets').exists())`,
+      $code: {
+        '.read': signedIn,
+        '.write': `${anyTeacher} && ${managesOwner("data.child('ownerTeacherId')")} && (!newData.exists() || newData.child('ownerTeacherId').val() === ${teacherId} || (data.exists() && newData.child('ownerTeacherId').val() === data.child('ownerTeacherId').val()))`,
+        '.validate': "newData.child('code').val() === $code"
+      }
+    },
+    // 班級資料：整班讀取、搬移與刪除限所屬老師；班內各項資料依後續步驟逐一限制
     classes: {
-      '.read': signedIn,
-      '.write': signedIn,
-      $code: { device_links: deviceLinks }
+      $code: {
+        '.read': managesClass,
+        '.write': managesClass,
+        device_links: { '.read': signedIn, '.write': signedIn, ...deviceLinks },
+        $node: { '.read': signedIn, '.write': signedIn }
+      }
     },
     device_links: { '.read': signedIn, '.write': signedIn, ...deviceLinks },
     $node: { '.read': signedIn, '.write': signedIn }

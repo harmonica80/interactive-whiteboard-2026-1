@@ -163,11 +163,10 @@ window.ClassRoomManager = {
     if (!sanitized) return;
     await window.teacherAuthManager?.assertCanManageClasses([sanitized]);
 
-    await rawRef(`registered_classes/${sanitized}`).remove();
-    if (deleteSpaceData) {
-      // 一併清空該班專屬資料，徹底釋放空間
-      await rawRef(`classes/${sanitized}`).remove();
-    }
+    // 登記與專屬資料同時刪除，不會只刪到一半
+    const updates = { [`registered_classes/${sanitized}`]: null };
+    if (deleteSpaceData) updates[`classes/${sanitized}`] = null;
+    await rawRef('/').update(updates);
   },
 
   // 修改已登記班級之代碼與名稱（防範重複代碼與無損遷移資料空間）
@@ -192,28 +191,26 @@ window.ClassRoomManager = {
       const oldSnap = await rawRef(`registered_classes/${sanitizedOld}`).once('value');
       const oldData = oldSnap.val() || {};
 
-      // 遷移 classes/${sanitizedOld} 專屬資料空間至 classes/${sanitizedNew}
-      try {
-        const spaceSnap = await rawRef(`classes/${sanitizedOld}`).once('value');
-        if (spaceSnap.exists() && spaceSnap.val() !== null) {
-          const { device_links: _links, ...classSpace } = spaceSnap.val(); // 裝置登記會在同學重新進入時自動建立
-          await rawRef(`classes/${sanitizedNew}`).set(classSpace);
-          await rawRef(`classes/${sanitizedOld}`).remove();
-        }
-      } catch (err) {
-        console.warn('遷移班級專屬空間資料時發生錯誤:', err);
-      }
-
-      // 建立新代碼之註冊資料並移除舊註冊資料
       const newClassData = {
         ...oldData,
+        ownerTeacherId: oldData.ownerTeacherId || window.teacherAuthManager?.getActiveTeacherId() || '',
         code: sanitizedNew,
         name: nameToSet,
         requireRealName: Boolean(requireRealName),
         updatedAt: Date.now()
       };
-      await rawRef(`registered_classes/${sanitizedNew}`).set(newClassData);
-      await rawRef(`registered_classes/${sanitizedOld}`).remove();
+      const updates = {
+        [`registered_classes/${sanitizedNew}`]: newClassData,
+        [`registered_classes/${sanitizedOld}`]: null
+      };
+      // 班級資料與登記一次搬移：全部成功或全部不變，避免搬到一半遺失資料
+      const classSpace = (await rawRef(`classes/${sanitizedOld}`).once('value')).val();
+      if (classSpace) {
+        delete classSpace.device_links; // 裝置登記會在同學重新進入時自動建立
+        updates[`classes/${sanitizedNew}`] = classSpace;
+        updates[`classes/${sanitizedOld}`] = null;
+      }
+      await rawRef('/').update(updates);
 
       // 更新本機歷史記錄
       try {
@@ -250,15 +247,17 @@ window.ClassRoomManager = {
     }
   },
 
-  // 監聽所有已開課班級清單 (用於管理後台即時顯示)
-  onClassesChange(callback) {
-    return rawRef('registered_classes').on('value', (snap) => {
+  // 監聽所有已開課班級清單 (僅供老師登入後的管理後台使用)，回傳停止監聽的函式
+  onClassesChange(callback, onError) {
+    const ref = rawRef('registered_classes');
+    const listener = ref.on('value', (snap) => {
       const val = snap.val() || {};
       const list = Object.keys(val).map(key => ({ id: key, ...val[key] }));
       // 依建立時間倒序
       list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       callback(list);
-    });
+    }, onError);
+    return () => ref.off('value', listener);
   },
 
   // 取得特定班級各模組資源數量（用於複製中心即時統計）

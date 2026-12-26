@@ -22,14 +22,28 @@
         }
       }
     },
-    "classes": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+    "registered_classes": {
+      ".read": "(auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000) || (auth != null && !root.child('teacher_secrets').exists())",
       "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!data.child('ownerTeacherId').exists() || data.child('ownerTeacherId').val() === '' || data.child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(data.child('ownerTeacherId').val()).exists()) && (!newData.exists() || newData.child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || (data.exists() && newData.child('ownerTeacherId').val() === data.child('ownerTeacherId').val()))",
+        ".validate": "newData.child('code').val() === $code"
+      }
+    },
+    "classes": {
+      "$code": {
+        ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
         "device_links": {
+          ".read": "auth != null",
+          ".write": "auth != null",
           "$device": {
             ".validate": "$device === auth.uid && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('at').val() === now"
           }
+        },
+        "$node": {
+          ".read": "auth != null",
+          ".write": "auth != null"
         }
       }
     },
