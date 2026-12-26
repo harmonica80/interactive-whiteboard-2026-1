@@ -47,7 +47,7 @@ test('座號登入承接同一 UID，鎖定姓名與真實姓名並保留點數'
  assert(!f.reads.includes('student_roster'));assert(!f.reads.includes('student_real_names'));
 });
 test('允許修改時可更新暱稱與真實姓名',async()=>{
- const f=fixture();roster(f,{allowRealNameEdit:true});await f.app.lookupStudentRoster();f.fields.studentRealNameInput.value='王大明';await f.app.saveRosterStudentLogin();assert.equal(f.get('quiz/students/u1/name'),'新暱稱');assert.equal(f.get('student_real_names/u1'),'王大明');
+ const f=fixture();roster(f,{allowRealNameEdit:true,allowOutsideRoster:true});f.app.classRequiresRealName=true;await f.app.lookupStudentRoster();f.fields.studentRealNameInput.value='王大明';await f.app.saveRosterStudentLogin();assert.equal(f.get('quiz/students/u1/name'),'新暱稱');assert.equal(f.get('student_real_names/u1'),'王大明');
 });
 test('查無座號不建立帳號，寫入失敗不切換本機 UID',async()=>{
  const f=fixture();roster(f);f.fields.studentNumberInput.value='99';await f.app.saveRosterStudentLogin();assert.equal(f.writes.length,0);assert.equal(f.local.get('user_id'),undefined);
@@ -136,7 +136,7 @@ test('單一欄位登入仍保留班級要求填寫真實姓名時的修改功�
 test('重複匯入既有座號會列出供勾選，略過者不更新原資料',async()=>{
  const f=fixture();f.app.isAdmin=true;const key=f.app.studentRosterKey('01');f.put('student_roster/'+key,{uid:'u1',studentNumber:'01',label:'原姓名'});f.put('quiz/students/u1',{name:'原暱稱',studentNumber:'01',note:'原姓名',points:21,pointsLog:{a:{amount:21}}});let duplicates=[];
  f.app.chooseStudentRosterDuplicates=async(rows,students,roster)=>{duplicates=f.app.findStudentRosterDuplicates(rows,students,roster);return []};const input={files:[{size:20,text:async()=> '座號,真實姓名\n01,新姓名'}],value:'file'};await f.app.importStudentRosterCsv(input);assert.equal(duplicates.length,1);assert(duplicates[0].reason.includes('座號／學號已存在'));assert.equal(f.get('quiz/students/u1/note'),'原姓名');assert.equal(f.writes.length,0);
- f.app.chooseStudentRosterDuplicates=async(rows,students,roster)=>{assert.equal(f.app.findStudentRosterDuplicates(rows,students,roster).length,1);return rows.map(r=>({...r,approvedDuplicate:true}))};await f.app.importStudentRosterCsv(input);assert.equal(f.get('student_roster/'+key+'/uid'),'u1');assert.equal(f.get('quiz/students/u1/note'),'新姓名');assert.equal(f.get('quiz/students/u1/points'),21);assert.deepEqual(f.get('quiz/students/u1/pointsLog'),{a:{amount:21}});
+ f.app.chooseStudentRosterDuplicates=async(rows,students,roster)=>{assert.equal(f.app.findStudentRosterDuplicates(rows,students,roster).length,1);return rows.map(r=>({...r,approvedDuplicate:true}))};await f.app.importStudentRosterCsv(input);assert.equal(f.get('student_roster/'+key+'/uid'),'u1');assert.equal(f.get('quiz/studentNotes/u1'),'新姓名');assert.equal(f.get('quiz/students/u1/note'),null);assert.equal(f.get('student_real_names/u1'),'新姓名');assert.equal(f.get('quiz/students/u1/points'),21);assert.deepEqual(f.get('quiz/students/u1/pointsLog'),{a:{amount:21}});
 });
 test('覆蓋模式也先列出同座號，取消確認不會清除資料',async()=>{
  const f=fixture();f.app.isAdmin=true;f.app.chooseStudentRosterImportMode=async()=> 'replace';f.put('quiz/students/u1',{name:'小明',studentNumber:'01',points:10});f.app.chooseStudentRosterDuplicates=async(rows,students,roster)=>{assert.equal(f.app.findStudentRosterDuplicates(rows,students,roster).length,1);return null};await f.app.importStudentRosterCsv({files:[{size:20,text:async()=> '座號,真實姓名\n01,王小明'}],value:'file'});assert.equal(f.get('quiz/students/u1/points'),10);assert.equal(f.writes.length,0);

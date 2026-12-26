@@ -246,10 +246,27 @@ class App {
   // 向資料庫登記「這台裝置＝這位同學」，資料庫規則據此判斷是不是本人的資料。
   // 需在寫入該同學的資料之前呼叫；簡易模式沒有裝置代號，不需要登記。
   registerDevice(uid = this.getUserId()) {
+    return this.linkDevice(uid).catch(error => console.warn('登記裝置失敗:', error));
+  }
+
+  // nameKey 為同學輸入的真實姓名；班級要求核對名冊姓名時，由資料庫規則比對，不符會拒絕登記
+  async linkDevice(uid, nameKey = '') {
     const device = window.boardTarget?.mode === 'secure' ? window.firebaseAuth?.currentUser?.uid : '';
-    if (!device || !uid) return Promise.resolve();
-    return db.ref('device_links').child(device).set({ uid, at: firebase.database.ServerValue.TIMESTAMP })
-      .catch(error => console.warn('登記裝置失敗:', error));
+    if (!device || !uid || (this._linkedUid === uid && (!nameKey || this._linkedNameKey === nameKey))) return;
+    const link = { uid, at: firebase.database.ServerValue.TIMESTAMP };
+    if (nameKey) link.nameKey = nameKey;
+    await db.ref('device_links').child(device).set(link);
+    this._linkedUid = uid;
+    this._linkedNameKey = nameKey;
+  }
+
+  // 資料庫是否已換上會檢查身分的新版規則
+  async usesDatabaseRules() {
+    return Boolean(await window.teacherAuthManager?.usesDatabaseCheck?.());
+  }
+
+  isPermissionDenied(error) {
+    return /permission/i.test(String(error?.code || error?.message || error));
   }
 
   syncIdentityToWhiteboard() {
@@ -1409,7 +1426,7 @@ class App {
     try {
       const snap = await db.ref('quiz/students').once('value');
       if (snap.exists()) {
-        studentsMap = snap.val() || {};
+        studentsMap = this.withStudentNotes(snap.val() || {});
         this.registeredStudents = studentsMap;
       } else {
         studentsMap = {};
@@ -1557,13 +1574,36 @@ class App {
     let value=input?.value.trim() || '';
     if (!value) { this.studentRosterError('請自行輸入真實姓名。'); input?.focus(); return false; }
     if (!(await this.validateRosterRealName(uid, value))) return false;
-    if (this.requiresRosterRealNameMatch() || this.studentProfileSettings?.allowRealNameEdit !== true) {
-      const saved = await db.ref('student_real_names').child(uid).once('value');
-      if (saved.val()) value = String(saved.val());
+    if (await this.storeRealName(uid, value)) return true;
+    if(err){err.textContent='真實姓名儲存失敗，請檢查網路後重試。';err.style.display='block';}
+    return false;
+  }
+
+  // 儲存同學自行輸入的真實姓名。需與名冊相符的班級已核對過，不會改動名冊；
+  // 老師未開放修改時，只有尚未填寫過的同學可以寫入。
+  async storeRealName(uid, value) {
+    try {
+      if (!this.requiresRosterRealNameMatch()) {
+        const canEdit = this.studentProfileSettings?.allowRealNameEdit === true;
+        if (await this.usesDatabaseRules()) {
+          try {
+            await db.ref().update({ [`student_real_names/${uid}`]: value, [`quiz/studentNameIndex/${this.studentNameKey(value)}/${uid}`]: true });
+          } catch (error) {
+            // 新版規則下同學讀不到已存的姓名；未開放修改時被拒絕，代表已經填寫過，保留原資料
+            if (canEdit || !this.isPermissionDenied(error)) throw error;
+          }
+        } else {
+          const saved = canEdit ? null : (await db.ref('student_real_names').child(uid).once('value')).val();
+          if (saved) value = String(saved);
+          else await db.ref('student_real_names').child(uid).set(value);
+        }
+      }
+      window.boardStorage.local.setItem('real_name:' + (window.currentClassCode || ''), value);
+      return true;
+    } catch (error) {
+      console.warn('真實姓名儲存失敗:', error);
+      return false;
     }
-    if(!value){if(err){err.textContent='請輸入真實姓名。';err.style.display='block';}input?.focus();return false;}
-    try { await db.ref('student_real_names').child(uid).set(value);window.boardStorage.local.setItem('real_name:'+window.currentClassCode,value);return true; }
-    catch(e){if(err){err.textContent='真實姓名儲存失敗，請檢查網路後重試。';err.style.display='block';}return false;}
   }
 
   async saveStudentNameFromModal() {
@@ -1661,6 +1701,7 @@ class App {
       this.setCurrentUserAvatar(this.selectedAvatarId);
     }
 
+    await this.registerDevice(); // 進入教室時若登記失敗，儲存前補登記；已登記則不重複寫入
     if (!(await this.saveRequiredRealName(this.getUserId()))) return;
     await db.ref('quiz/students').child(this.getUserId()).update({ name, deletedAt: null, avatar: this.getCurrentUserAvatar(), updatedAt: Date.now(), lastLoginAt: Date.now() });
     this.setUserName(name, { persist: false });
@@ -4113,7 +4154,7 @@ class App {
     // 監聽課堂學生名冊 (用於檢查姓名是否重複與序號建議，並即時同步教師修改)
     this.registeredStudents = {};
     db.ref('quiz/students').on('value', (snapshot) => {
-      this.registeredStudents = snapshot.val() || {};
+      this.registeredStudents = this.withStudentNotes(snapshot.val() || {});
       if (this.activeTabId === 'panel-admin') {
         if (this.currentAdminFeatureKey === 'classStudents') {
           if (this.isAdmin) this.loadClassRealNames();
@@ -11846,7 +11887,9 @@ class App {
         }
         
         // 註冊個人連線 Session（輕量化只寫入必要欄位）
-        myPresenceRef = presenceRef.push();
+        // 代號以裝置代號開頭，資料庫規則據此限制只能更新自己裝置的狀態
+        const device = window.boardTarget?.mode === 'secure' && window.firebaseAuth?.currentUser?.uid;
+        myPresenceRef = device ? presenceRef.child(`${device}_${Math.random().toString(36).slice(2, 7)}`) : presenceRef.push();
         this.myPresenceRef = myPresenceRef;
         const curUserName = (this.getCurrentUserName() || '').trim();
         const curUserUid = this.getUserId();
@@ -13197,6 +13240,8 @@ class App {
         quizStudents: 'quiz/students',
         studentRoster: 'student_roster',
         studentRealNames: 'student_real_names',
+        studentNotes: 'quiz/studentNotes',
+        studentNameIndex: 'quiz/studentNameIndex',
         studentReactionCounts: 'student_reaction_counts',
         profileSettings: 'quiz/profileSettings',
         attendance: 'attendance',
@@ -13365,6 +13410,8 @@ class App {
           quizStudents: 'quiz/students',
           studentRoster: 'student_roster',
           studentRealNames: 'student_real_names',
+          studentNotes: 'quiz/studentNotes',
+          studentNameIndex: 'quiz/studentNameIndex',
           studentReactionCounts: 'student_reaction_counts',
           profileSettings: 'quiz/profileSettings',
           attendance: 'attendance',
@@ -13388,6 +13435,17 @@ class App {
               throw new Error('班級經營資料包含不正確的項目代碼');
             }
           }
+        }
+
+        // 舊版備份檔的備註與真實姓名放在同學讀得到的位置，匯入時移到只有老師能讀的位置
+        if (classDataBackup?.quizStudents || classDataBackup?.studentRoster) {
+          const moved = this.splitStudentPrivacy({
+            students: classDataBackup.quizStudents, roster: classDataBackup.studentRoster, realNames: classDataBackup.studentRealNames,
+            notes: classDataBackup.studentNotes, nameIndex: classDataBackup.studentNameIndex
+          });
+          if (classDataBackup.quizStudents) classDataBackup.quizStudents = moved.students;
+          if (classDataBackup.studentRoster) classDataBackup.studentRoster = moved.roster;
+          Object.assign(classDataBackup, { studentRealNames: moved.realNames, studentNotes: moved.notes, studentNameIndex: moved.nameIndex });
         }
 
         // 解析備份檔案空間資訊與目前空間
@@ -19282,6 +19340,7 @@ class App {
     else {
       this._stopWatchingClasses?.();
       this._stopWatchingClasses = null;
+      this.stopWatchingStudentNotes();
       this._allRegisteredClasses = [];
     }
     if (!this._allRegisteredClasses) return; // 清單尚未讀取完成，讀到後會自動顯示
@@ -19323,6 +19382,7 @@ class App {
   // ===== 管理後台：班級管理與開課管制業務 =====
   // 只有老師登入後才讀取全部班級清單，同學的裝置不下載
   initAdminClassManagement() {
+    this.watchStudentNotes();
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -19357,13 +19417,14 @@ class App {
     if (matches.length > 1) throw Error('不同座號／學號不可整併成同一帳號，請只選擇同一位同學的帳號。');
     if (!matches.length) return {};
     const [key, entry] = matches[0];
-    const realName = await db.ref('student_real_names').child(entry.uid).once('value');
+    const label = (await db.ref('student_real_names').child(entry.uid).once('value')).val() || entry.label;
     return {
       [`student_roster/${key}/uid`]: targetUid,
       [`quiz/students/${targetUid}/studentNumber`]: entry.studentNumber,
       [`quiz/students/${targetUid}/rosterPending`]: false,
-      [`quiz/students/${targetUid}/note`]: entry.label,
-      [`student_real_names/${targetUid}`]: realName.val() || entry.label
+      [`quiz/students/${targetUid}/note`]: null,
+      [`quiz/studentNotes/${targetUid}`]: this.registeredStudents?.[targetUid]?.note || this.registeredStudents?.[entry.uid]?.note || label || null,
+      ...(label ? { [`student_real_names/${targetUid}`]: label, [`quiz/studentNameIndex/${this.studentNameKey(label)}/${targetUid}`]: true } : {})
     };
   }
 
@@ -19382,13 +19443,27 @@ class App {
     return { ambiguous: rosterMatches.length > 1, single: rosterMatches.length === 1 ? rosterMatches[0] : (matches.length === 1 ? matches[0] : null) };
   }
 
+  // 真實姓名轉成索引代號；同學只能查詢自己輸入的姓名，無法列出整份名單
+  studentNameKey(name) {
+    return this.studentRosterKey(this.normalizeStudentRosterName(name)).toLowerCase();
+  }
+
+  async lookupStudentRealName(name) {
+    const value = this.normalizeStudentRosterName(name);
+    if (!value || value.length > 100 || this.isAdmin || !this.studentProfileSettings?.rosterEnabled) return;
+    if (this._realNameMatch?.value === value) return;
+    const snap = await db.ref('quiz/studentNameIndex').child(this.studentNameKey(value)).once('value');
+    this._realNameMatch = { value, uids: snap.val() || {} };
+  }
+
   getStudentRosterNameMatches(name) {
     const value = this.normalizeStudentRosterName(name);
+    const realNameUids = this._realNameMatch?.value === value ? this._realNameMatch.uids : {};
     if (!value) return [];
     const students = Object.entries(this.registeredStudents || {}).filter(([, student]) => !student?.deletedAt);
     // 座號／學號優先精確比對，避免與其他同學的暱稱混淆。
     const numbers = students.filter(([, student]) => student?.studentNumber && this.normalizeStudentRosterName(student.studentNumber) === value);
-    const matches = numbers.length ? numbers : students.filter(([, student]) => this.normalizeStudentRosterName(student?.name) === value || (student?.studentNumber && this.normalizeStudentRosterName(student.note) === value));
+    const matches = numbers.length ? numbers : students.filter(([uid, student]) => this.normalizeStudentRosterName(student?.name) === value || (student?.studentNumber && (realNameUids[uid] || this.normalizeStudentRosterName(student.note) === value)));
     return matches.map(([uid, student]) => ({ uid, ...student }));
   }
 
@@ -19397,8 +19472,13 @@ class App {
     if (!status || this.isAdmin) return;
     const value = document.getElementById('inputStudentModalName')?.value.trim();
     status.hidden = !value;
+    clearTimeout(this._realNameLookupTimer);
     if (!value) return;
     const matches = this.getStudentRosterNameMatches(value);
+    // 顯示名稱找不到時，停止輸入半秒後再查詢一次是否為名冊上的真實姓名
+    if (!matches.length && this.studentProfileSettings?.rosterEnabled && this._realNameMatch?.value !== this.normalizeStudentRosterName(value)) {
+      this._realNameLookupTimer = setTimeout(() => this.lookupStudentRealName(value).then(() => this.updateStudentRosterNameMatch()).catch(() => {}), 500);
+    }
     const ownUid = this.getUserId(), own = this.registeredStudents?.[ownUid];
     if (this.getCurrentUserName() && own?.name && !own.rosterPending && this.studentProfileSettings?.allowNicknameEdit !== false) {
       status.textContent = matches.some(match => match.uid !== ownUid) ? '這個白板顯示名稱已被其他同學使用，請改用其他名稱。' : '正在修改您目前的白板顯示名稱，儲存後會保留原帳號與學習歷程。';
@@ -19416,6 +19496,15 @@ class App {
   async validateRosterRealName(uid, value, expectedName) {
     if (!this.requiresRosterRealNameMatch()) return true;
     const field = document.getElementById('studentRealNameInput');
+    if (await this.usesDatabaseRules()) {
+      // 由資料庫比對，名冊上的真實姓名不會下載到同學的裝置
+      if (!String(value || '').trim()) { this.studentRosterError('請輸入與名冊相符的真實姓名。'); field?.focus(); return false; }
+      try { await this.linkDevice(uid, this.studentNameKey(value)); return true; }
+      catch (error) {
+        if (!this.isPermissionDenied(error)) throw error;
+        this.studentRosterError('真實姓名與名單資料不符，請確認前方輸入的姓名、座號或學號。'); field?.focus(); return false;
+      }
+    }
     let expected = expectedName;
     if (expected === undefined) expected = (await db.ref('student_real_names').child(uid).once('value')).val();
     if (!String(expected || '').trim()) { this.studentRosterError('名冊尚未設定這位同學的真實姓名，請老師先補齊資料。'); return false; }
@@ -19432,6 +19521,7 @@ class App {
     const number = document.getElementById('studentNumberInput');
     if (number) number.value = '';
     const input = document.getElementById('inputStudentModalName');
+    await this.lookupStudentRealName(input?.value);
     const matches = this.getStudentRosterNameMatches(input?.value);
     this.updateStudentRosterNameMatch();
     const ownUid = this.getUserId(), own = this.registeredStudents?.[ownUid];
@@ -19459,7 +19549,7 @@ class App {
     return true;
   }
 
-  findStudentRosterDuplicates(rows, students, roster) {
+  findStudentRosterDuplicates(rows, students, roster, realNames = {}) {
     const groups = new Map();
     rows.forEach((entry, index) => {
       const name = this.normalizeStudentRosterName(entry.nickname || entry.label);
@@ -19469,15 +19559,15 @@ class App {
     return rows.flatMap((entry, index) => {
       const value = this.normalizeStudentRosterName(entry.nickname || entry.label);
       const sameNumber = Boolean(roster[entry.key]) || Object.values(students).some(student => student?.studentNumber && this.studentRosterKey(student.studentNumber) === entry.key);
-      const sameName = Object.values(students).some(student => this.normalizeStudentRosterName(student?.name) === value || (!entry.nickname && this.normalizeStudentRosterName(student?.note) === value)) || Object.values(roster).some(record => this.normalizeStudentRosterName(record.label) === value);
+      const sameName = Object.values(students).some(student => this.normalizeStudentRosterName(student?.name) === value || (!entry.nickname && this.normalizeStudentRosterName(student?.note) === value)) || Object.values(roster).some(record => this.normalizeStudentRosterName(realNames[record.uid] || record.label) === value);
       const repeated = groups.get(value).length > 1;
       const reasons = [sameNumber ? '座號／學號已存在' : '', sameName ? '與現有名單的名稱重複' : '', repeated ? '本次 CSV 有同名項目' : ''].filter(Boolean);
       return reasons.length ? [{ index, entry, sameNumber, nameExists: sameName || repeated, reason: reasons.join('；') }] : [];
     });
   }
 
-  chooseStudentRosterDuplicates(rows, students, roster) {
-    const duplicates = this.findStudentRosterDuplicates(rows, students, roster);
+  chooseStudentRosterDuplicates(rows, students, roster, realNames) {
+    const duplicates = this.findStudentRosterDuplicates(rows, students, roster, realNames);
 
     const modal = document.getElementById('studentRosterDuplicatesModal');
     const list = document.getElementById('studentRosterDuplicateRows');
@@ -19517,10 +19607,10 @@ class App {
     this.studentProfileSettings = { allowRealNameEdit: false, ...(snap.val() || {}) };
     if (!this.isAdmin) {
       const uid = this.getUserId();
-      const [profile, realName] = await Promise.all([db.ref('quiz/students').child(uid).once('value'), db.ref('student_real_names').child(uid).once('value')]);
+      const profile = await db.ref('quiz/students').child(uid).once('value');
       if (classCode !== (window.currentClassCode || '')) throw Error('教室已切換，請重新開啟設定。');
       this._studentOwnProfile = profile.val();
-      this._studentOwnRealName = realName.val() || '';
+      this._studentOwnRealName = window.boardStorage.local.getItem('real_name:' + classCode) || '';
     }
     for (const [id, key] of [['allowStudentNicknameEdit', 'allowNicknameEdit'], ['allowStudentRealNameEdit', 'allowRealNameEdit'], ['allowOutsideRoster', 'allowOutsideRoster']]) {
       const field = document.getElementById(id);
@@ -19649,6 +19739,8 @@ class App {
         for (const field of ['comments', 'likes', 'votes', 'reactions', 'likesCount']) if (record?.[field]) updates[`${path}/${id}/${field}`] = null;
       }
     });
+    updates['quiz/studentNotes'] = null;
+    updates['quiz/studentNameIndex'] = null;
     updates['quiz/rosterResetAt'] = Date.now();
     return updates;
   }
@@ -19744,11 +19836,12 @@ class App {
       if (!mode) return;
       if (!this.isAdmin || classCode !== (window.currentClassCode || '')) throw Error('教室或教師身分已切換，請重新匯入。');
       const root = db.ref();
-      const [rosterSnap, studentsSnap] = await Promise.all([root.child('student_roster').once('value'), root.child('quiz/students').once('value')]);
+      const [rosterSnap, studentsSnap, realNamesSnap, notesSnap] = await Promise.all(['student_roster', 'quiz/students', 'student_real_names', 'quiz/studentNotes'].map(path => root.child(path).once('value')));
       if (!this.isAdmin || classCode !== (window.currentClassCode || '')) throw Error('教室或教師身分已切換，請重新匯入。');
-      const oldRoster = rosterSnap.val() || {}, oldStudents = studentsSnap.val() || {};
+      const oldRoster = rosterSnap.val() || {}, oldStudents = studentsSnap.val() || {}, oldRealNames = realNamesSnap.val() || {};
+      for (const [uid, note] of Object.entries(notesSnap.val() || {})) if (oldStudents[uid]) oldStudents[uid] = { ...oldStudents[uid], note };
       const replacing = mode === 'replace';
-      rows = await this.chooseStudentRosterDuplicates(rows, oldStudents, oldRoster);
+      rows = await this.chooseStudentRosterDuplicates(rows, oldStudents, oldRoster, oldRealNames);
       if (!rows) return;
       if (!rows.length) { this.showNotification('未匯入名冊', '未勾選任何項目，沒有資料需要匯入。'); return; }
       if (!this.isAdmin || classCode !== (window.currentClassCode || '')) throw Error('教室或教師身分已切換，未執行匯入。');
@@ -19760,10 +19853,22 @@ class App {
         if (!previous && matches.length > 1) throw Error(`座號／學號「${entry.studentNumber}」對應多個帳號，請先整併帳號。`);
         const uid = previous?.uid || matches[0]?.[0] || root.child('quiz/students').push().key;
         const student = students[uid];
-        updates[`student_roster/${entry.key}`] = { studentNumber: entry.studentNumber, label: entry.label, uid };
+        // 名冊與公開的同學資料不放真實姓名；姓名與備註另存在只有老師能讀的位置
+        updates[`student_roster/${entry.key}`] = { studentNumber: entry.studentNumber, uid };
         updates[`quiz/students/${uid}/studentNumber`] = entry.studentNumber;
-        updates[`quiz/students/${uid}/note`] = entry.label;
+        if (student?.note !== undefined) updates[`quiz/students/${uid}/note`] = null;
         updates[`student_real_names/${uid}`] = entry.label;
+        const nameKey = this.studentNameKey(entry.label);
+        if (replacing) {
+          updates['quiz/studentNotes'] = { ...updates['quiz/studentNotes'], [uid]: entry.label };
+          const index = updates['quiz/studentNameIndex'] || {};
+          updates['quiz/studentNameIndex'] = { ...index, [nameKey]: { ...index[nameKey], [uid]: true } };
+        } else {
+          const oldName = oldRealNames[uid];
+          if (oldName && this.studentNameKey(oldName) !== nameKey) updates[`quiz/studentNameIndex/${this.studentNameKey(oldName)}/${uid}`] = null;
+          updates[`quiz/studentNotes/${uid}`] = entry.label;
+          updates[`quiz/studentNameIndex/${nameKey}/${uid}`] = true;
+        }
         if (entry.approvedDuplicate) updates[`quiz/students/${uid}/approvedDuplicateName`] = entry.nickname || entry.label;
         if (entry.nickname) { updates[`quiz/students/${uid}/name`] = entry.nickname; updates[`quiz/students/${uid}/nicknamePreset`] = true; }
         if (!student) {
@@ -19852,12 +19957,14 @@ class App {
       const snap = await db.ref('student_roster').child(this.studentRosterKey(value)).once('value'), entry = snap.val();
       if (input.value.trim() !== value || classCode !== (window.currentClassCode || '')) return null;
       if (!entry?.uid) throw Error('查無此座號或學號，請確認輸入內容或詢問老師。');
-      const [studentSnap, realSnap] = await Promise.all([db.ref('quiz/students').child(entry.uid).once('value'), db.ref('student_real_names').child(entry.uid).once('value')]);
+      // 只有需要由瀏覽器核對姓名時才讀取真實姓名；新版規則改由資料庫比對
+      const compareHere = this.requiresRosterRealNameMatch() && !(await this.usesDatabaseRules());
+      const [studentSnap, realSnap] = await Promise.all([db.ref('quiz/students').child(entry.uid).once('value'), compareHere ? db.ref('student_real_names').child(entry.uid).once('value') : null]);
       if (input.value.trim() !== value || classCode !== (window.currentClassCode || '')) return null;
       const profile = studentSnap.val();
       if (!profile) throw Error('此名冊項目已移除，請詢問老師重新匯入。');
-      this._rosterLookup = { entry, profile, realName: realSnap.val() || entry.label };
-      this.syncStudentProfileFields(profile, this.requiresRosterRealNameMatch() && this.studentProfileSettings?.allowRealNameEdit === true ? undefined : this._rosterLookup.realName);
+      this._rosterLookup = { entry, profile, realName: compareHere ? realSnap.val() || entry.label || '' : undefined };
+      this.syncStudentProfileFields(profile);
       // 保留使用者實際輸入，避免格式正規化造成誤認。
       input.value = value;
       const status = document.getElementById('studentRosterLookupStatus');
@@ -19868,32 +19975,26 @@ class App {
 
   async saveRosterStudentLogin() {
     // 每次送出重讀指定座號與個人資料，不下載整份名冊。
-    const numberValue = document.getElementById('studentNumberInput')?.value.trim();
     const enteredRealName = document.getElementById('studentRealNameInput')?.value.trim() || '';
     if (this.classRequiresRealName && !this.isAdmin && !enteredRealName) { this.studentRosterError('請自行輸入真實姓名。'); document.getElementById('studentRealNameInput')?.focus(); return; }
-    const sameLookup = this._rosterLookup && this.studentRosterKey(this._rosterLookup.entry.studentNumber) === this.studentRosterKey(numberValue);
-    const sameMember = this._studentOwnProfile?.studentNumber && this.studentRosterKey(this._studentOwnProfile.studentNumber) === this.studentRosterKey(numberValue);
-    const typedRealName = this.classRequiresRealName || sameLookup || sameMember ? enteredRealName : '';
     const result = await this.lookupStudentRoster(); if (!result) return;
     const { entry, profile } = result;
     if (!(await this.validateRosterRealName(entry.uid, enteredRealName, result.realName))) return;
     const nameInput = document.getElementById('inputStudentModalName');
     const name = this.studentProfileSettings.allowNicknameEdit === false && (!profile.rosterPending || profile.nicknamePreset) ? profile.name : nameInput.value.trim();
-    const realName = this.requiresRosterRealNameMatch() ? result.realName : this.studentProfileSettings.allowRealNameEdit !== true ? result.realName : (typedRealName || document.getElementById('studentRealNameInput').value.trim());
     if (!name) { this.studentRosterError('請輸入白板顯示名稱。'); return; }
-    if (!realName) { this.studentRosterError('請輸入真實姓名。'); return; }
     const oldUid = this.getUserId();
     const taken = await this.getTakenStudentNames();
     if (this.normalizeStudentRosterName(name) !== this.normalizeStudentRosterName(profile.approvedDuplicateName) && name !== profile.name && Array.from(taken).some(n => n.toLowerCase() === name.toLowerCase())) { this.studentRosterError('這個白板顯示名稱已被使用，請選擇其他名稱。'); return; }
     const avatar = this.selectedAvatarId ?? profile.avatar ?? this.getCurrentUserAvatar();
     this.registerDevice(entry.uid);
     try {
+      if (this.classRequiresRealName && !this.isAdmin && !(await this.storeRealName(entry.uid, enteredRealName))) throw Error('真實姓名儲存失敗，請檢查網路後重試。');
       await db.ref().update({
         [`quiz/students/${entry.uid}/name`]: name,
         [`quiz/students/${entry.uid}/avatar`]: avatar,
         [`quiz/students/${entry.uid}/rosterPending`]: false,
-        [`quiz/students/${entry.uid}/lastLoginAt`]: Date.now(),
-        [`student_real_names/${entry.uid}`]: realName
+        [`quiz/students/${entry.uid}/lastLoginAt`]: Date.now()
       });
     } catch (error) {
       this.registerDevice(); // 登入未完成，恢復原本的登記
@@ -19902,7 +20003,6 @@ class App {
     this.setUserId(entry.uid);
     const code = window.currentClassCode || '';
     window.boardStorage.local.setItem('student_number:' + code, entry.studentNumber);
-    window.boardStorage.local.setItem('real_name:' + code, realName);
     this.registeredStudents = { ...this.registeredStudents, [entry.uid]: { ...profile, name, avatar, rosterPending: false } };
     this._studentOwnProfile = { ...profile, name, avatar, rosterPending: false };
     this.setCurrentUserAvatar(avatar); this.setUserName(name, { persist: false });
@@ -20160,6 +20260,82 @@ class App {
     // 依時間倒序（最新優先）
     activities.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     return activities;
+  }
+
+  // 老師備註存在 quiz/studentNotes，只有老師登入後才讀取，再併入老師畫面使用的名冊
+  watchStudentNotes() {
+    if (this._stopWatchingNotes || !this.isAdmin || typeof db === 'undefined' || !db) return;
+    const ref = db.ref('quiz/studentNotes');
+    const listener = ref.on('value', snapshot => {
+      const previous = this.studentNotes || {};
+      this.studentNotes = snapshot.val() || {};
+      for (const uid of Object.keys(previous)) if (!(uid in this.studentNotes) && this.registeredStudents?.[uid]) delete this.registeredStudents[uid].note;
+      this.withStudentNotes(this.registeredStudents);
+      if (this.activeTabId === 'panel-admin' && this.currentAdminFeatureKey === 'classStudents') this.renderAdminStudentsList();
+    }, error => {
+      this._stopWatchingNotes = null;
+      console.warn('無法讀取學生備註:', error);
+    });
+    this._stopWatchingNotes = () => ref.off('value', listener);
+  }
+
+  stopWatchingStudentNotes() {
+    this._stopWatchingNotes?.();
+    this._stopWatchingNotes = null;
+    for (const uid of Object.keys(this.studentNotes || {})) if (this.registeredStudents?.[uid]) delete this.registeredStudents[uid].note;
+    this.studentNotes = null;
+  }
+
+  withStudentNotes(students) {
+    if (this.isAdmin && students) for (const [uid, note] of Object.entries(this.studentNotes || {})) if (students[uid] && !students[uid].deletedAt) students[uid].note = note;
+    return students;
+  }
+
+  // 刪除同學時，一併清除只有老師能讀的備註與姓名索引
+  studentPrivateRemoval(uid) {
+    const updates = { [`student_real_names/${uid}`]: null, [`quiz/studentNotes/${uid}`]: null };
+    const realName = this.classRealNames?.[uid];
+    if (realName) updates[`quiz/studentNameIndex/${this.studentNameKey(realName)}/${uid}`] = null;
+    return updates;
+  }
+
+  /**
+   * 把舊格式（備註在 quiz/students、姓名在 student_roster）整理成新的存放位置，不修改傳入的資料
+   */
+  splitStudentPrivacy({ students, roster, realNames, notes, nameIndex } = {}) {
+    const result = { students: {}, roster: {}, realNames: { ...realNames }, notes: { ...notes }, nameIndex: { ...nameIndex } };
+    for (const [uid, student] of Object.entries(students || {})) {
+      const { note, ...profile } = student || {};
+      result.students[uid] = profile;
+      if (note && !(uid in result.notes)) result.notes[uid] = note;
+    }
+    for (const [key, entry] of Object.entries(roster || {})) {
+      const { label, ...record } = entry || {};
+      result.roster[key] = record;
+      if (label && record.uid && !result.realNames[record.uid]) result.realNames[record.uid] = label;
+    }
+    for (const [uid, realName] of Object.entries(result.realNames)) {
+      const key = realName && this.studentNameKey(realName);
+      if (key) result.nameIndex[key] = { ...result.nameIndex[key], [uid]: true };
+    }
+    return result;
+  }
+
+  // 換上新規則前，整理一個班級的舊資料；重複執行結果相同。回傳整理的人數
+  async migrateStudentPrivacy(classCode) {
+    if (!this.isAdmin || !classCode) throw Error('請先登入教師管理後台。');
+    const room = rawRef(`classes/${classCode}`);
+    const paths = { students: 'quiz/students', roster: 'student_roster', realNames: 'student_real_names', notes: 'quiz/studentNotes', nameIndex: 'quiz/studentNameIndex' };
+    const old = {};
+    await Promise.all(Object.entries(paths).map(async ([key, path]) => { old[key] = (await room.child(path).once('value')).val() || {}; }));
+    const next = this.splitStudentPrivacy(old), updates = {};
+    for (const [uid, student] of Object.entries(old.students)) if (student?.note !== undefined) updates[`quiz/students/${uid}/note`] = null;
+    for (const [key, entry] of Object.entries(old.roster)) if (entry?.label !== undefined) updates[`student_roster/${key}/label`] = null;
+    for (const [uid, realName] of Object.entries(next.realNames)) if (old.realNames[uid] !== realName) updates[`student_real_names/${uid}`] = realName;
+    for (const [uid, note] of Object.entries(next.notes)) if (old.notes[uid] !== note) updates[`quiz/studentNotes/${uid}`] = note;
+    for (const [key, uids] of Object.entries(next.nameIndex)) for (const uid of Object.keys(uids)) if (!old.nameIndex[key]?.[uid]) updates[`quiz/studentNameIndex/${key}/${uid}`] = true;
+    if (Object.keys(updates).length) await room.update(updates);
+    return Object.keys(old.students).filter(uid => old.students[uid]?.note !== undefined).length;
   }
 
   async loadClassRealNames() {
@@ -20589,7 +20765,7 @@ class App {
       await this.loadStudentProfileSettings();
       await this.loadClassRealNames();
       const snap = await db.ref('quiz/students').once('value');
-      this.registeredStudents = snap.val() || {};
+      this.registeredStudents = this.withStudentNotes(snap.val() || {});
       this.renderAdminStudentsList();
       if (!silent) this.showNotification('名冊已更新', '已重新同步雲端最新學生名冊！');
     } catch (e) {
@@ -21999,7 +22175,7 @@ class App {
       ]);
       if (!this.isAdmin || classCode !== window.currentClassCode || answersRef !== quizManager.answersRef) return;
       const answers = answersSnapshot.val() || {};
-      const roster = rosterSnapshot.val() || {};
+      const roster = this.withStudentNotes(rosterSnapshot.val() || {});
       this.registeredStudents = roster;
       const questions = quiz.allQuestions?.length ? quiz.allQuestions : quiz.questions || [];
       const targets = new Map();
@@ -22351,12 +22527,13 @@ class App {
 
     try {
       // 1. 更新名冊 (保留更名歷程與備註欄位)
-      await db.ref('quiz/students').child(uid).update({
-        name: newName,
-        note: newNote,
-        avatar: avatarId,
-        previousNames: prevNames,
-        updatedAt: Date.now()
+      await db.ref().update({
+        [`quiz/students/${uid}/name`]: newName,
+        [`quiz/students/${uid}/note`]: null, // 舊版備註位置，同學讀得到
+        [`quiz/students/${uid}/avatar`]: avatarId,
+        [`quiz/students/${uid}/previousNames`]: prevNames,
+        [`quiz/students/${uid}/updatedAt`]: Date.now(),
+        [`quiz/studentNotes/${uid}`]: newNote || null
       });
 
       if (!this.registeredStudents) this.registeredStudents = {};
@@ -22411,7 +22588,7 @@ class App {
       for (const uid of selected) {
         // 僅留下不含姓名的刪除標記，避免舊分享或舊連線把帳號補回名冊。
         updates[`quiz/students/${uid}`] = { deletedAt };
-        updates[`student_real_names/${uid}`] = null;
+        Object.assign(updates, this.studentPrivateRemoval(uid));
         updates[`student_reaction_counts/${uid}`] = null;
       }
       for (const [key, entry] of Object.entries(rosterSnap.val() || {})) if (selected.has(entry?.uid)) updates[`student_roster/${key}`] = null;
@@ -22455,7 +22632,7 @@ class App {
           // 1. 自名冊刪除
           if (!this.isAdmin) return;
           const studentNumber = this.registeredStudents?.[uid]?.studentNumber;
-          const removal = { [`quiz/students/${uid}`]: null, [`student_real_names/${uid}`]: null, [`student_reaction_counts/${uid}`]: null };
+          const removal = { [`quiz/students/${uid}`]: null, ...this.studentPrivateRemoval(uid), [`student_reaction_counts/${uid}`]: null };
           if (studentNumber) removal[`student_roster/${this.studentRosterKey(studentNumber)}`] = null;
           await db.ref().update(removal);
           if (this.classRealNames) delete this.classRealNames[uid];
@@ -23057,6 +23234,7 @@ class App {
       // 4. 刪除被合併的來源帳號
       for (const sUid of sourceUids) {
         await db.ref('quiz/students').child(sUid).remove().catch(() => {});
+        await db.ref().update(this.studentPrivateRemoval(sUid)).catch(() => {});
         if (this.registeredStudents[sUid]) {
           delete this.registeredStudents[sUid];
         }
@@ -31643,6 +31821,8 @@ function resetAll(options = {}) {
     'student_roster',
     'quiz/profileSettings/rosterEnabled',
     'student_real_names',
+    'quiz/studentNotes',
+    'quiz/studentNameIndex',
     'student_reaction_counts',
     'quiz/presence', // 徹底清除線上連線與快取記錄，避免舊名稱殘留
     'attendance',
