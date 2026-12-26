@@ -12050,9 +12050,7 @@ class App {
     const online = this.isUserOnline(uid);
     row.classList.toggle('is-online', online);
     row.querySelector('.duplicate-presence-badge').textContent = online ? '目前線上' : '目前離線';
-    row.querySelector('.duplicate-presence-hint').textContent = online
-      ? '這個帳號正在使用中，如果不是您在其他裝置開啟的，請改用其他名稱。'
-      : '這個帳號目前沒有人使用。';
+    row.querySelector('.duplicate-presence-hint').textContent = online ? '如果不是您在其他裝置開啟的，請改用其他名稱。' : '';
   }
 
   renderOnlineCount() {
