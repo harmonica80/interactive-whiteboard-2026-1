@@ -11145,3 +11145,47 @@ body.is-admin-logged-in .floating-student-avatar-container {
   color: var(--danger-color);
   border-color: var(--danger-color);
 }
+
+/* ===== 同名提示：原帳號目前線上或離線 ===== */
+.duplicate-presence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.duplicate-presence[hidden] {
+  display: none;
+}
+
+.duplicate-presence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.duplicate-presence-badge::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.duplicate-presence.is-online .duplicate-presence-badge {
+  border-color: var(--success-color);
+}
+
+.duplicate-presence.is-online .duplicate-presence-badge::before {
+  background: var(--success-color);
+}

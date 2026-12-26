@@ -1647,6 +1647,7 @@ class App {
 
       const existingStudent = this.findExistingStudentByName(name);
       this.matchedExistingStudent = existingStudent;
+      this.updateDuplicateStudentPresence();
 
       if (err) {
         err.style.display = 'none';
@@ -1668,7 +1669,7 @@ class App {
         }
 
         if (dupDesc) {
-          dupDesc.innerHTML = `課堂中已有其他同學使用名稱「<strong style="color: #cf1322;">${this.escapeHtml(name)}</strong>」。`;
+          dupDesc.innerHTML = `課堂中已有其他同學使用名稱「<strong style="color: var(--danger-color);">${this.escapeHtml(name)}</strong>」。`;
         }
         if (txtSuggested) {
           txtSuggested.textContent = suggestedName;
@@ -12034,7 +12035,28 @@ class App {
     return users.size;
   }
 
+  isUserOnline(uid) {
+    const now = Date.now() + (Number(this.serverTimeOffset) || 0);
+    return Object.values(this.onlinePresence || {}).some(session => session?.userId === uid && session.timestamp && now - session.timestamp <= this.PRESENCE_EXPIRE_MS);
+  }
+
+  // 同名提示中顯示原帳號目前線上或離線，協助同學判斷是不是自己的帳號
+  updateDuplicateStudentPresence() {
+    const row = document.getElementById('duplicateStudentPresence');
+    if (!row) return;
+    const uid = this.matchedExistingStudent?.uid;
+    row.hidden = !uid;
+    if (!uid) return;
+    const online = this.isUserOnline(uid);
+    row.classList.toggle('is-online', online);
+    row.querySelector('.duplicate-presence-badge').textContent = online ? '目前線上' : '目前離線';
+    row.querySelector('.duplicate-presence-hint').textContent = online
+      ? '這個帳號正在使用中，如果不是您在其他裝置開啟的，請改用其他名稱。'
+      : '這個帳號目前沒有人使用。';
+  }
+
   renderOnlineCount() {
+    this.updateDuplicateStudentPresence();
     const onlineEl = document.getElementById('onlineCount');
     if (!onlineEl) return;
     onlineEl.textContent = `線上人數 ${this.getOnlineUserCount()} 人`;
