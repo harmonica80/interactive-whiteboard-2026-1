@@ -397,6 +397,56 @@
     }
 
     /**
+     * 讀取整個資料庫的教師資料；讀取失敗時拋出錯誤，由呼叫端決定如何處理
+     */
+    async loadTeachers() {
+      const snap = await window.rawRef('teachers').once('value');
+      return snap.val() || {};
+    }
+
+    isCustomPasswordProfile(profile) {
+      return Boolean(profile && profile.passwordHash && profile.passwordHash !== DEFAULT_PASSWORD_HASH);
+    }
+
+    /**
+     * 初始密碼 1234 是否停用：只要資料庫內有任何一位老師設定過專屬密碼，就全面停用
+     */
+    isDefaultPasswordRetired(teachers) {
+      return Object.values(teachers || {}).some(profile => this.isCustomPasswordProfile(profile));
+    }
+
+    /**
+     * 目前登入的老師能否管理這個班級。
+     * 可管理：自己的班級、尚未綁定老師的班級、原老師資料已被刪除（忘記密碼重設）的班級。
+     */
+    canManageOwner(ownerId, teachers) {
+      return !ownerId || ownerId === this.getActiveTeacherId() || !this.isCustomPasswordProfile((teachers || {})[ownerId]);
+    }
+
+    async assertCanManageClasses(codes) {
+      const list = [...new Set((codes || []).filter(Boolean))];
+      if (!list.length) return;
+      const teachers = await this.loadTeachers();
+      for (const code of list) {
+        const snap = await window.rawRef(`registered_classes/${code}/ownerTeacherId`).once('value');
+        if (!this.canManageOwner(snap.val(), teachers)) throw new Error(`班級【${code}】屬於其他老師，無法管理。`);
+      }
+    }
+
+    /**
+     * 重新整理或切換班級後，確認恢復的老師登入狀態仍然有效
+     * @returns {Promise<string>} 空字串代表有效，否則為需要登出的原因
+     */
+    async checkRestoredSession() {
+      const teachers = await this.loadTeachers();
+      if (this.isDefaultPasswordRetired(teachers) && !this.isCustomPasswordProfile(teachers[this.getActiveTeacherId()])) {
+        return '初始密碼已停用，請用老師設定的專屬密碼重新登入。';
+      }
+      const ownerId = await this.getCurrentClassOwnerTeacherId();
+      return this.canManageOwner(ownerId, teachers) ? '' : '這個班級屬於其他老師，請輸入該班老師的密碼。';
+    }
+
+    /**
      * 核心密碼驗證
      * @param {string} inputPassword 輸入的明文密碼
      * @returns {Promise<Object>} 驗證結果
@@ -419,6 +469,26 @@
       }
 
       const inputHash = await this.sha256(inputTrimmed);
+
+      // 初始密碼看整個資料庫，不看單一瀏覽器：換新瀏覽器或無痕視窗也不能再用 1234 登入
+      if (inputHash === DEFAULT_PASSWORD_HASH) {
+        let teachers;
+        try {
+          teachers = await this.loadTeachers();
+        } catch (e) {
+          return { success: false, message: '目前無法確認初始密碼是否可用，請檢查網路後再試一次。' };
+        }
+        if (this.isDefaultPasswordRetired(teachers)) {
+          const record = this.recordFailedAttempt();
+          return {
+            success: false,
+            locked: record.isLocked,
+            remainingSeconds: record.remainingSeconds,
+            remainingAttempts: record.remainingAttempts,
+            message: '⛔ 這個白板已有老師設定專屬密碼，初始密碼 1234 已全面停用。請輸入老師設定的專屬密碼。'
+          };
+        }
+      }
 
       // 2. 判斷當前環境（班級課堂 vs 公共課堂）
       const classCode = window.currentClassCode;
@@ -719,9 +789,10 @@
         const classCode = window.currentClassCode;
         let infoText = '';
         let hasCustomPassword = false;
+        let ownerId = null;
 
         if (classCode) {
-          const ownerId = await this.getCurrentClassOwnerTeacherId();
+          ownerId = await this.getCurrentClassOwnerTeacherId();
           let teacherName = '授課老師';
           if (ownerId) {
             const p = await this.getTeacherProfile(ownerId);

@@ -171,6 +171,7 @@ window.ClassRoomManager = {
   async deleteClass(code, deleteSpaceData = true) {
     const sanitized = this.sanitizeClassCode(code);
     if (!sanitized) return;
+    await window.teacherAuthManager?.assertCanManageClasses([sanitized]);
 
     await rawRef(`registered_classes/${sanitized}`).remove();
     if (deleteSpaceData) {
@@ -185,6 +186,7 @@ window.ClassRoomManager = {
     const sanitizedNew = this.sanitizeClassCode(newCode);
     if (!sanitizedOld) throw new Error('原始班級代碼無效！');
     if (!sanitizedNew) throw new Error('新班級代碼不可為空或包含不合法字元！');
+    await window.teacherAuthManager?.assertCanManageClasses([sanitizedOld]);
 
     const nameToSet = (newName || sanitizedNew).trim();
     const codeChanged = sanitizedOld !== sanitizedNew;
@@ -344,6 +346,7 @@ window.ClassRoomManager = {
     const sCode = this.sanitizeClassCode(sourceCode);
     const targets = (targetCodes || []).map(c => this.sanitizeClassCode(c));
     if (!targets.length) throw new Error('請至少選擇一個目標班級！');
+    await window.teacherAuthManager?.assertCanManageClasses([sCode, ...targets]);
 
     const srcPath = (p) => sCode ? `classes/${sCode}/${p}` : p;
     const tgtPath = (tCode, p) => tCode ? `classes/${tCode}/${p}` : p;
@@ -759,6 +762,7 @@ window.ClassRoomManager = {
     const sCode = this.sanitizeClassCode(sourceCode);
     const targets = (targetCodes || []).map(c => this.sanitizeClassCode(c)).filter(Boolean);
     if (!targets.length) throw new Error('請至少選擇一個目標班級！');
+    await window.teacherAuthManager?.assertCanManageClasses([sCode, ...targets]);
 
     const srcPath = (p) => sCode ? `classes/${sCode}/${p}` : p;
     const tgtPath = (tCode, p) => tCode ? `classes/${tCode}/${p}` : p;
@@ -867,6 +871,7 @@ window.ClassRoomManager = {
     const sCode = this.sanitizeClassCode(sourceCode);
     const targets = (targetCodes || []).map(c => this.sanitizeClassCode(c));
     if (!targets.length) throw new Error('請至少選擇一個目標班級！');
+    await window.teacherAuthManager?.assertCanManageClasses([sCode, ...targets]);
 
     const srcPath = (p) => sCode ? `classes/${sCode}/${p}` : p;
     const tgtPath = (tCode, p) => tCode ? `classes/${tCode}/${p}` : p;

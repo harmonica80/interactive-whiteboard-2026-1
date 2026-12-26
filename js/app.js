@@ -19049,6 +19049,7 @@ class App {
 
     // 初始化管理後台的班級即時清單監聽
     this.initAdminClassManagement();
+    this.verifyRestoredAdminSession();
 
     // Modal 點擊背景關閉與 ESC 鍵支援
     const modal = document.getElementById('classSwitchModal');
@@ -19249,13 +19250,46 @@ class App {
     this.openClassInviteModal();
   }
 
+  // 後台只列出自己的班級；尚未綁定老師的班級也會列出
+  async refreshManageableClasses() {
+    const auth = window.teacherAuthManager;
+    const all = this._allRegisteredClasses || [];
+    let list = [];
+    if (this.isAdmin && auth) {
+      try {
+        const teachers = await auth.loadTeachers();
+        list = all.filter(item => auth.canManageOwner(item.ownerTeacherId, teachers));
+      } catch (e) {
+        console.warn('讀取班級所屬老師失敗:', e);
+        list = all.filter(item => item.ownerTeacherId === auth.getActiveTeacherId());
+      }
+    }
+    if (all !== this._allRegisteredClasses) return; // 讀取期間清單已更新，由較新的一次負責顯示
+    this.renderAdminClassList(list);
+    this.initCrossClassCopySection(list);
+    this.populateAdminClassAvatarDropdown();
+  }
+
+  // 恢復登入狀態後向資料庫確認，避免用初始密碼登入過或進入其他老師班級時仍保有老師權限
+  async verifyRestoredAdminSession() {
+    if (!this.isAdmin || !window.teacherAuthManager) return;
+    let reason = '';
+    try {
+      reason = await window.teacherAuthManager.checkRestoredSession();
+    } catch (e) {
+      return; // 網路不穩時保留登入狀態，下次重新整理再確認
+    }
+    if (!reason || !this.isAdmin) return;
+    logoutAdmin();
+    this.showNotification('🔒 請重新登入', reason);
+  }
+
   // ===== 管理後台：班級管理與開課管制業務 =====
   initAdminClassManagement() {
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     window.ClassRoomManager.onClassesChange((classList) => {
-      this.renderAdminClassList(classList);
-      this.initCrossClassCopySection(classList);
-      this.populateAdminClassAvatarDropdown();
+      this._allRegisteredClasses = classList;
+      this.refreshManageableClasses();
       // 切換班級時重置點名 session，確保即時載入該班最新名冊與線上學生
       this.setupStudentCheckInSync();
       this.currentAttendanceSession = null;
@@ -31723,6 +31757,7 @@ async function submitAdminPassword() {
       }
 
       window.app.checkDefaultPasswordBanner();
+      window.app.refreshManageableClasses();
 
       if (typeof window.app.checkTimerExpiry === 'function') {
         window.app.checkTimerExpiry();
@@ -31751,50 +31786,10 @@ async function submitAdminPassword() {
       }
     }
   } else {
-    // 容錯備援舊邏輯
-    if (pwd === '1234') {
-      if (window.teacherAuthManager && window.teacherAuthManager.isDefaultPasswordExpired()) {
-        const errBox = document.getElementById('adminPasswordErrorMsg');
-        if (errBox) {
-          errBox.style.display = 'block';
-          errBox.innerHTML = '⛔ 初始預設密碼已超過一週（7天）寬限期並已失效！請使用專屬密碼，或點選「忘記密碼？」查看 Firebase 控制台自救方式。';
-        }
-        return;
-      }
-      window.app.isAdmin = true;
-      if (typeof window.app.startAdminIdleMonitor === 'function') {
-        window.app.startAdminIdleMonitor();
-      }
-      if (window.videoQuiz) window.videoQuiz.setAdminState(true);
-      if (window.quiz && typeof window.quiz.setAdminState === 'function') window.quiz.setAdminState(true);
-      const targetFeature = window.app.pendingAdminFeature;
-      window.app.pendingAdminFeature = null;
-      window.app.closeAdminPasswordModal();
-      if (targetFeature && typeof window.app.openAdminFeature === 'function') {
-        window.app.openAdminFeature(targetFeature);
-      } else {
-        window.app.switchToTab('panel-admin');
-      }
-      window.app.updateAdminActiveActivitiesUI();
-  if (typeof window.app.applyFloatingButtonPosition === 'function') {
-    window.app.applyFloatingButtonPosition();
-  }
-      window.app.renderFirebaseQuotaBanners();
-      window.app.scheduleCurrentClassStorageSync();
-      if (typeof window.app.applyFloatingButtonPosition === 'function') {
-        window.app.applyFloatingButtonPosition();
-      }
-      window.app.showNotification('成功', '已進入管理員模式！');
-      window.app.checkDefaultPasswordBanner();
-    } else {
-      const errBox = document.getElementById('adminPasswordErrorMsg');
-      if (errBox) {
-        errBox.style.display = 'block';
-        errBox.innerHTML = '密碼不正確！';
-        errBox.classList.remove('admin-input-shake');
-        void errBox.offsetWidth;
-        errBox.classList.add('admin-input-shake');
-      }
+    const errBox = document.getElementById('adminPasswordErrorMsg');
+    if (errBox) {
+      errBox.style.display = 'block';
+      errBox.textContent = '密碼驗證功能尚未載入，請重新整理頁面後再試一次。';
     }
   }
 }
@@ -31830,6 +31825,7 @@ function logoutAdmin(isAutoIdleLogout = false) {
   if (window.app && typeof window.app.checkDefaultPasswordBanner === 'function') {
     window.app.checkDefaultPasswordBanner();
   }
+  window.app.refreshManageableClasses();
 }
 
 // ===== 管理員編輯提問（含附件刪除、更換與新增） =====
