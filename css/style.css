@@ -7991,6 +7991,25 @@ body.wc-fullscreen-active #panel-word-cloud.active .wc-canvas-wrapper {
   overflow-y: auto;
 }
 
+/* 詞頻排行榜：加分（+）與焦點詞彙（燈泡） */
+.wc-ranking-list .wc-rank-btn {
+  min-width: 26px;
+  height: auto;
+  padding: 1px 4px;
+  font-size: 14px;
+}
+.wc-ranking-list .wc-rank-reward {
+  font-weight: 900;
+  color: var(--success-color);
+  border-color: var(--success-color);
+}
+.wc-ranking-list .wc-rank-focus span { filter: grayscale(1); opacity: 0.6; }
+.wc-ranking-list .wc-rank-focus.is-focused {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color) inset;
+}
+.wc-ranking-list .wc-rank-focus.is-focused span { filter: none; opacity: 1; }
+
 /* 送出成功飛入動畫 Toast */
 .wc-flying-word-toast {
   position: fixed;

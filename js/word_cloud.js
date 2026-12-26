@@ -1703,7 +1703,7 @@
 
       if (isFocused) {
         this.focusWords.add(lower);
-        window.app?.showNotification('⭐ 設為焦點', `已將「${word}」設為重點放大加粗顯示！`);
+        window.app?.showNotification('💡 設為焦點', `已將「${word}」設為重點放大加粗顯示！`);
       } else {
         this.focusWords.delete(lower);
         window.app?.showNotification('取消焦點', `已取消「${word}」的焦點標記。`);
@@ -2105,17 +2105,17 @@
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
               <span style="font-weight: 800; color: ${rankColor}; width: 24px; flex-shrink: 0; font-size: 14px;">#${idx + 1}</span>
               <span style="font-weight: bold; color: ${item.isFocused ? '#2563eb' : 'var(--text-primary)'}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.word}">
-                ${item.isFocused ? '⭐ ' : ''}${this.escapeHtml(item.word)}
+                ${item.isFocused && !window.app?.isAdmin ? '💡 ' : ''}${this.escapeHtml(item.word)}
               </span>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-              <div style="width: 50px; height: 7px; background: rgba(0,0,0,0.06); border-radius: 4px; overflow: hidden;" title="${pct}% 佔比">
+            <div style="display: flex; align-items: center; gap: ${window.app?.isAdmin ? 4 : 8}px; flex-shrink: 0;">
+              <div style="width: ${window.app?.isAdmin ? 24 : 50}px; height: 7px; background: rgba(0,0,0,0.06); border-radius: 4px; overflow: hidden;" title="${pct}% 佔比">
                 <div style="width: ${pct}%; height: 100%; background: ${isMultiple ? 'linear-gradient(90deg, #3b82f6, #ec4899)' : 'var(--accent-color)'}; border-radius: 4px; transition: width 0.3s ease;"></div>
               </div>
               <span style="font-weight: 900; color: ${isMultiple ? '#2563eb' : 'var(--accent-color)'}; font-size: 14px; min-width: 32px; text-align: right;">${item.count}票</span>
               ${window.app?.isAdmin ? `
-                <button type="button" class="preset-btn" onclick="window.wordCloud?.rewardWordVoters('${encodeURIComponent(item.word)}')" style="padding: 1px 6px; font-size: 14px; color: #d97706; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.08); height: auto;" title="依計分模式獎勵送出此詞彙的同學或所屬小組">⭐</button>
-                <button type="button" class="preset-btn" onclick="window.wordCloud?.toggleFocusWord('${encodeURIComponent(item.word)}')" style="padding: 1px 6px; font-size: 14px; color: ${item.isFocused ? 'var(--accent-color)' : 'var(--text-secondary)'}; border-color: ${item.isFocused ? '#2563eb' : 'var(--border-color)'}; background: ${item.isFocused ? 'rgba(37,99,235,0.1)' : 'transparent'}; height: auto;" title="${item.isFocused ? '取消焦點詞彙' : '設為焦點詞彙'}">${item.isFocused ? '★' : '☆'}</button>
+                <button type="button" class="preset-btn wc-rank-btn wc-rank-reward" onclick="window.wordCloud?.rewardWordVoters('${encodeURIComponent(item.word)}')" title="加分：依計分模式獎勵送出此詞彙的同學或所屬小組" aria-label="加分">+</button>
+                <button type="button" class="preset-btn wc-rank-btn wc-rank-focus${item.isFocused ? ' is-focused' : ''}" onclick="window.wordCloud?.toggleFocusWord('${encodeURIComponent(item.word)}')" title="${item.isFocused ? '取消焦點詞彙' : '設為焦點詞彙（放大顯示在文字雲中央）'}" aria-label="焦點詞彙" aria-pressed="${item.isFocused ? 'true' : 'false'}"><span aria-hidden="true">💡</span></button>
                 <button type="button" class="preset-btn" onclick="window.wordCloud?.toggleHideWord('${encodeURIComponent(item.word)}')" style="padding: 1px 6px; font-size: 14px; color: #ef4444; border-color: rgba(239,68,68,0.3); background: transparent; height: auto;" title="隱藏此詞彙">✕</button>
               ` : ''}
             </div>
