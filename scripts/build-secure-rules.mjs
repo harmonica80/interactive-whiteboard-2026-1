@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前只保護老師密碼與登入；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入與同學裝置登記；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -12,6 +12,13 @@ const isTeacher = (base, teacherId) => [
   `${base}.child('teacher_sessions').child(auth.uid).child('proof').val() === ${base}.child('teacher_secrets').child(${teacherId}).val()`,
   `${base}.child('teacher_sessions').child(auth.uid).child('at').val() > now - ${SESSION_HOURS * 60 * 60 * 1000}`
 ].join(' && ')
+
+// 裝置登記「這台裝置＝這位同學」：只能登記自己的裝置，時間以伺服器為準
+const deviceLinks = {
+  $device: {
+    '.validate': "$device === auth.uid && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('at').val() === now"
+  }
+}
 
 export const secureRules = {
   rules: {
@@ -38,6 +45,12 @@ export const secureRules = {
         passwordHash: { '.validate': 'false' }
       }
     },
+    classes: {
+      '.read': signedIn,
+      '.write': signedIn,
+      $code: { device_links: deviceLinks }
+    },
+    device_links: { '.read': signedIn, '.write': signedIn, ...deviceLinks },
     $node: { '.read': signedIn, '.write': signedIn }
   }
 }

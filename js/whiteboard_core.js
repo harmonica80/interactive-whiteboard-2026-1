@@ -18,9 +18,9 @@
     return false;
   }
 
-  const persistentUid = (
-    urlParams.get('uid') ||
+  let persistentUid = (
     (window.parent && window.parent.app && typeof window.parent.app.getUserId === 'function' && window.parent.app.getUserId()) ||
+    urlParams.get('uid') ||
     window.boardStorage.local.getItem('whiteboard_uid') ||
     window.boardStorage.session.getItem('whiteboard_uid') ||
     ('u_' + Math.random().toString(36).substring(2, 9))
@@ -30,8 +30,28 @@
     window.boardStorage.session.setItem('whiteboard_uid', persistentUid);
   } catch (e) {}
 
-  const myClientId = persistentUid;
-  const myPresenceKey = 'u_' + persistentUid;
+  let myClientId = persistentUid;
+  let myPresenceKey = 'u_' + persistentUid;
+
+  // 同學在主頁面用座號或原本名稱登入後，白板同步換成同一個代號，作品才會算在同一位同學名下
+  function changeIdentity(uid) {
+    if (!uid || uid === persistentUid) return;
+    persistentUid = myClientId = uid;
+    try {
+      window.boardStorage.local.setItem('whiteboard_uid', uid);
+      window.boardStorage.session.setItem('whiteboard_uid', uid);
+    } catch (e) {}
+    if (myPresenceRef) {
+      myPresenceRef.onDisconnect().cancel();
+      myPresenceRef.remove().catch(() => {});
+    }
+    myPresenceKey = 'u_' + uid;
+    if (roomRef) {
+      myPresenceRef = roomRef.child('presence').child(myPresenceKey);
+      myPresenceRef.onDisconnect().remove();
+    }
+    checkMyLockStatus();
+  }
 
   let myName = (
     urlParams.get('name') ||
@@ -50,6 +70,7 @@
       if (e.data.userName) {
         myName = e.data.userName;
       }
+      changeIdentity(e.data.userId);
       applySettingsUI();
       if (typeof updateMyPresence === 'function') {
         updateMyPresence();
@@ -393,6 +414,10 @@
       checkMyLockStatus();
       renderParticipantsList();
     });
+
+    // 單獨開啟白板時，自行登記「這台裝置＝這位同學」；嵌在主頁面時由主頁面登記
+    const device = window.parent === window && window.boardTarget?.mode === 'secure' && window.firebaseAuth?.currentUser?.uid;
+    if (device) db.ref('device_links').child(device).set({ uid: persistentUid, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
 
     // 5. 線上參與者 (Presence)
     myPresenceRef = roomRef.child('presence').child(myPresenceKey);

@@ -177,3 +177,21 @@ test('簡易模式與尚未換規則的安全模式維持原本登入方式', as
     assert.equal((await login(device, '1234')).success, true)
   }
 })
+
+test('裝置登記：只能登記自己的裝置；班級其他資料照常讀寫', async () => {
+  const server = new Server(secureRules)
+  const phone = server.device('phone-a'), other = server.device('phone-b')
+  for (const base of ['classes/A/device_links', 'device_links']) {
+    await phone.rawRef(`${base}/phone-a`).set({ uid: 'r1', at: TIMESTAMP })
+    await phone.rawRef(`${base}/phone-a`).set({ uid: 'r2', at: TIMESTAMP })
+    assert.equal(server.value(`${base}/phone-a`).uid, 'r2')
+    await assert.rejects(other.rawRef(`${base}/phone-a`).set({ uid: 'r9', at: TIMESTAMP }))
+    await assert.rejects(phone.rawRef(`${base}/phone-a`).set({ uid: '', at: TIMESTAMP }))
+    await assert.rejects(phone.rawRef(`${base}/phone-a`).set({ uid: 'r1', at: 123 }))
+    await assert.rejects(server.device(null).rawRef(`${base}/x`).set({ uid: 'r1', at: TIMESTAMP }))
+  }
+  await other.rawRef('classes/A/quiz/answers/r1').set([1])
+  await other.rawRef('classes/B').set({ quiz: { students: { r1: { name: '小美' } } } })
+  await other.rawRef('classes/A').remove()
+  assert.equal(server.value('classes/A'), null)
+})

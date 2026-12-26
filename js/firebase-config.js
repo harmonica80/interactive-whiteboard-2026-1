@@ -82,16 +82,6 @@ window.ClassRoomManager = {
     }
   },
 
-  // 使用者唯一識別碼 (跨重整保留)
-  getUserId() {
-    let uid = window.boardStorage.local.getItem('app_user_id');
-    if (!uid) {
-      uid = 'user_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
-      window.boardStorage.local.setItem('app_user_id', uid);
-    }
-    return uid;
-  },
-
   // 身分管理 (student / teacher)
   getUserRole() {
     return window.boardStorage.local.getItem('user_role') || 'student';
@@ -206,7 +196,8 @@ window.ClassRoomManager = {
       try {
         const spaceSnap = await rawRef(`classes/${sanitizedOld}`).once('value');
         if (spaceSnap.exists() && spaceSnap.val() !== null) {
-          await rawRef(`classes/${sanitizedNew}`).set(spaceSnap.val());
+          const { device_links: _links, ...classSpace } = spaceSnap.val(); // 裝置登記會在同學重新進入時自動建立
+          await rawRef(`classes/${sanitizedNew}`).set(classSpace);
           await rawRef(`classes/${sanitizedOld}`).remove();
         }
       } catch (err) {

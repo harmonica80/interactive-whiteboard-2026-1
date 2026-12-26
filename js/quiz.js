@@ -210,13 +210,7 @@ class Quiz {
   async submitAnswer(answerData) {
     if (!this.currentQuiz || !this.currentQuiz.active) return false;
     
-    let userId = window.boardTarget?.mode === 'secure'
-      ? window.firebaseAuth?.currentUser?.uid
-      : ((window.app && window.app.userId) || window.boardStorage.local.getItem('quiz_user_id'));
-    if (!userId && window.boardTarget?.mode !== 'secure') {
-      userId = 'user_' + Math.random().toString(36).slice(2, 11);
-      window.boardStorage.local.setItem('quiz_user_id', userId);
-    }
+    const userId = window.app?.getUserId?.();
     if (!userId) {
       if (window.app) window.app.showNotification('無法作答', '請確認已完成登入後重新整理。');
       return false;

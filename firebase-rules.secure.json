@@ -22,6 +22,24 @@
         }
       }
     },
+    "classes": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$code": {
+        "device_links": {
+          "$device": {
+            ".validate": "$device === auth.uid && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('at').val() === now"
+          }
+        }
+      }
+    },
+    "device_links": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$device": {
+        ".validate": "$device === auth.uid && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('at').val() === now"
+      }
+    },
     "$node": {
       ".read": "auth != null",
       ".write": "auth != null"

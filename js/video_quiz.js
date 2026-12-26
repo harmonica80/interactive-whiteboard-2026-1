@@ -2784,15 +2784,7 @@
     }
 
     getAnswerUserId() {
-      if (window.boardTarget?.mode === 'secure') {
-        return window.firebaseAuth?.currentUser?.uid || '';
-      }
-      let userId = window.boardStorage.local.getItem('quiz_user_id');
-      if (!userId) {
-        userId = 'user_' + Math.random().toString(36).substr(2, 9);
-        window.boardStorage.local.setItem('quiz_user_id', userId);
-      }
-      return userId;
+      return window.app?.getUserId?.() || '';
     }
 
     setQuizAnswerRound(round, activation) {

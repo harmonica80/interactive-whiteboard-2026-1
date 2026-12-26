@@ -150,6 +150,8 @@ class App {
       window.boardStorage.local.setItem('user_id', uniqueId);
     }
 
+    this.registerDevice();
+
     this.quiz = new Quiz();
     window.quiz = this.quiz;
     
@@ -233,6 +235,31 @@ class App {
       window.boardStorage.local.setItem('user_id', uid);
     }
     return uid;
+  }
+
+  // 切換成指定的同學身分；所有功能都透過 getUserId() 取得同一個代號
+  setUserId(uid) {
+    for (const key of ['user_id', 'app_user_id', 'quiz_user_id']) window.boardStorage.local.setItem(key, uid);
+    this.syncIdentityToWhiteboard();
+  }
+
+  // 向資料庫登記「這台裝置＝這位同學」，資料庫規則據此判斷是不是本人的資料。
+  // 需在寫入該同學的資料之前呼叫；簡易模式沒有裝置代號，不需要登記。
+  registerDevice(uid = this.getUserId()) {
+    const device = window.boardTarget?.mode === 'secure' ? window.firebaseAuth?.currentUser?.uid : '';
+    if (!device || !uid) return Promise.resolve();
+    return db.ref('device_links').child(device).set({ uid, at: firebase.database.ServerValue.TIMESTAMP })
+      .catch(error => console.warn('登記裝置失敗:', error));
+  }
+
+  syncIdentityToWhiteboard() {
+    const iframe = document.getElementById('whiteboardFrame');
+    iframe?.contentWindow?.postMessage({
+      type: 'UPDATE_ADMIN_STATUS',
+      isAdmin: !!this.isAdmin,
+      userId: this.getUserId(),
+      userName: this.getCurrentUserName() || (this.isAdmin ? '老師' : '同學')
+    }, window.location.origin === 'null' ? '*' : window.location.origin);
   }
 
   getCurrentUserName() {
@@ -414,6 +441,8 @@ class App {
         userId: myUid
       }).catch(() => {});
     }
+
+    this.syncIdentityToWhiteboard();
 
     // 重新渲染當前畫面以更新作者標籤與操作按鈕
     this.renderQuestions();
@@ -1482,12 +1511,14 @@ class App {
     // 若找到原帳號 UID 則採用，否則建立穩定關聯 UID
     const targetUid = existingStudent?.uid || this.getUserId();
 
-    if (!(await this.saveRequiredRealName(targetUid))) return;
+    this.registerDevice(targetUid);
+    if (!(await this.saveRequiredRealName(targetUid))) {
+      this.registerDevice(); // 未完成登入，恢復原本的登記
+      return;
+    }
 
     // 1. 同步更換本地身分 UID (使多裝置或重新進入繼承原有提問/作品所有權)
-    window.boardStorage.local.setItem('user_id', targetUid);
-    window.boardStorage.local.setItem('app_user_id', targetUid);
-    window.boardStorage.local.setItem('quiz_user_id', targetUid);
+    this.setUserId(targetUid);
 
     // 2. 頭像同步：若彈窗中未手動更換新頭像，且原帳號已有頭像，自動繼承原頭像
     let targetAvatar = this.selectedAvatarId;
@@ -2441,14 +2472,7 @@ class App {
     }
 
     if (targetId === 'panel-whiteboard') {
-      const iframe = document.getElementById('whiteboardFrame');
-      if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage({
-          type: 'UPDATE_ADMIN_STATUS',
-          isAdmin: !!this.isAdmin,
-          userName: this.getCurrentUserName() || (this.isAdmin ? '老師' : '同學')
-        }, window.location.origin === 'null' ? '*' : window.location.origin);
-      }
+      this.syncIdentityToWhiteboard();
     }
     
     if (targetId === 'panel-admin') {
@@ -14498,7 +14522,7 @@ class App {
         return;
       }
       
-      const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+      const userId = this.getUserId();
       const result = game.results && game.results[userId];
       const hasCompleted = !!result;
 
@@ -14610,7 +14634,7 @@ class App {
       document.getElementById('focusPlayArea').style.display = 'none';
       document.getElementById('focusFinishArea').style.display = 'block';
       
-      const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+      const userId = this.getUserId();
       const result = game.results && game.results[userId];
       if (game.gameType === 'classicsQuiz' && result) {
         document.getElementById('focusPlayArea').style.display = 'flex';
@@ -15047,7 +15071,7 @@ class App {
     else if (game.status === 'playing') {
       document.getElementById('buzzCountdownArea').style.display = 'none';
       
-      const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+      const userId = this.getUserId();
       const hasCompleted = game.results && game.results[userId];
 
       if (hasCompleted) {
@@ -15078,7 +15102,7 @@ class App {
       document.getElementById('buzzPlayArea').style.display = 'none';
       document.getElementById('buzzFinishArea').style.display = 'block';
       
-      const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+      const userId = this.getUserId();
       const result = game.results && game.results[userId];
       if (result) {
         document.getElementById('lblBuzzTime').textContent = Number(result.timeSpent || 0).toFixed(2);
@@ -15271,7 +15295,7 @@ class App {
       this.buzzCircleInterval = null;
     }
 
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     const userName = window.boardStorage.local.getItem('user_name') || '匿名';
     const now = Date.now();
     // 優先使用本地倒數完成時記錄的 buzzStartTimeLocal，若無則依序使用 buzzGame.startTime 或 now
@@ -15686,7 +15710,7 @@ class App {
     const start = this.focusStartTimeLocal || now;
     const rawElapsed = (now - start) / 1000;
     const timeSpent = Math.max(0.1, Number(rawElapsed.toFixed(2)) || 0.1);
-    const userId = window.boardStorage.local.getItem('user_id') || ('user_' + Math.random().toString(36).substr(2, 5));
+    const userId = this.getUserId();
     const userName = window.boardStorage.local.getItem('user_name') || '匿名學生';
 
     db.ref(`quiz/focusGame/results/${userId}`).set({
@@ -15799,7 +15823,7 @@ class App {
     const rawElapsed = (now - start) / 1000 + (this.focusHelpPenaltySeconds || 0);
     const timeSpent = Math.max(0.1, Number(rawElapsed.toFixed(2)) || 0.1);
     
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     const userName = window.boardStorage.local.getItem('comment_nickname') || window.boardStorage.local.getItem('user_name') || '匿名';
 
     db.ref(`quiz/focusGame/results/${userId}`).set({
@@ -16254,7 +16278,7 @@ class App {
   submitCharTestAnswers() {
     if (!this.focusGame || this.focusGame.status !== 'playing') return;
     
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     const isCrossword = this.focusGame.gameType === 'characterCrossword';
     const isUnitedWords = this.focusGame.gameType === 'characterUnitedWords';
     const questions = this.focusGame.questions || [];
@@ -16386,7 +16410,7 @@ class App {
   }
 
   retryCharacterTest() {
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     db.ref(`quiz/focusGame/results/${userId}`).remove()
       .then(() => {
         this.showNotification('提示', '已重設，可以重新作答！');
@@ -19845,14 +19869,20 @@ class App {
     const taken = await this.getTakenStudentNames();
     if (this.normalizeStudentRosterName(name) !== this.normalizeStudentRosterName(profile.approvedDuplicateName) && name !== profile.name && Array.from(taken).some(n => n.toLowerCase() === name.toLowerCase())) { this.studentRosterError('這個白板顯示名稱已被使用，請選擇其他名稱。'); return; }
     const avatar = this.selectedAvatarId ?? profile.avatar ?? this.getCurrentUserAvatar();
-    await db.ref().update({
-      [`quiz/students/${entry.uid}/name`]: name,
-      [`quiz/students/${entry.uid}/avatar`]: avatar,
-      [`quiz/students/${entry.uid}/rosterPending`]: false,
-      [`quiz/students/${entry.uid}/lastLoginAt`]: Date.now(),
-      [`student_real_names/${entry.uid}`]: realName
-    });
-    for (const key of ['user_id', 'app_user_id', 'quiz_user_id']) window.boardStorage.local.setItem(key, entry.uid);
+    this.registerDevice(entry.uid);
+    try {
+      await db.ref().update({
+        [`quiz/students/${entry.uid}/name`]: name,
+        [`quiz/students/${entry.uid}/avatar`]: avatar,
+        [`quiz/students/${entry.uid}/rosterPending`]: false,
+        [`quiz/students/${entry.uid}/lastLoginAt`]: Date.now(),
+        [`student_real_names/${entry.uid}`]: realName
+      });
+    } catch (error) {
+      this.registerDevice(); // 登入未完成，恢復原本的登記
+      throw error;
+    }
+    this.setUserId(entry.uid);
     const code = window.currentClassCode || '';
     window.boardStorage.local.setItem('student_number:' + code, entry.studentNumber);
     window.boardStorage.local.setItem('real_name:' + code, realName);
@@ -21109,7 +21139,7 @@ class App {
 
     const senderBadge = document.getElementById('studentWhisperSenderBadge');
     if (senderBadge) {
-      const myName = this.currentUser || window.boardStorage.local.getItem('whiteboard_username') || '同學';
+      const myName = this.getCurrentUserName() || '尚未設定名稱';
       senderBadge.textContent = `目前傳送身分：${myName}`;
     }
 
@@ -21147,7 +21177,7 @@ class App {
     const classCode = (window.ClassRoomManager && typeof window.ClassRoomManager.getActiveClassCode === 'function')
       ? window.ClassRoomManager.getActiveClassCode()
       : (window.currentClassCode || 'oneoff');
-    const uid = this.userId || window.boardStorage.local.getItem('whiteboard_uid') || 'guest';
+    const uid = this.getUserId();
     return `wb_student_whispers_${classCode}_${uid}`;
   }
 
@@ -21163,9 +21193,9 @@ class App {
     const btn = document.getElementById('btnSubmitStudentWhisper');
     if (btn) btn.disabled = true;
 
-    const uid = this.userId || window.boardStorage.local.getItem('whiteboard_uid') || ('u_' + Date.now());
-    const userName = this.currentUser || window.boardStorage.local.getItem('whiteboard_username') || '匿名同學';
-    const userAvatar = this.currentAvatar !== undefined ? this.currentAvatar : 0;
+    const uid = this.getUserId();
+    const userName = this.getCurrentUserName() || '未設定名稱的同學';
+    const userAvatar = this.getCurrentUserAvatar();
     const now = Date.now();
 
     const msgData = {

@@ -174,7 +174,7 @@
     if (this.focusTimerInterval) clearInterval(this.focusTimerInterval)
     this.focusTimerInterval = null
     const game = this.focusGame
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest'
+    const userId = this.getUserId()
     const userName = window.boardStorage.local.getItem('comment_nickname') || window.boardStorage.local.getItem('user_name') || '匿名'
     const now = Date.now();
     const start = this.focusStartTimeLocal || (game && game.startTime) || now;
@@ -277,7 +277,7 @@
     if (this.renderFocusGameLeaderboard) {
       const resultsToRender = (game && game.results && Object.keys(game.results).length > 0)
         ? game.results
-        : (result ? { [window.boardStorage.local.getItem('user_id') || 'guest']: result } : null);
+        : (result ? { [this.getUserId()]: result } : null);
       this.renderFocusGameLeaderboard('classicsQuizSelfRankList', resultsToRender);
     }
   }

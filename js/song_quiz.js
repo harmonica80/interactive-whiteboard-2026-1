@@ -480,7 +480,7 @@
     this.focusTimerInterval = null;
 
     const game = this.focusGame;
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     const now = Date.now();
     const start = this.focusStartTimeLocal || (game && game.startTime) || now;
     const rawElapsed = (now - start) / 1000 + (this.focusHelpPenaltySeconds || 0);
@@ -591,7 +591,7 @@
     if (this.renderFocusGameLeaderboard) {
       const resultsToRender = (game && game.results && Object.keys(game.results).length > 0)
         ? game.results
-        : (result ? { [window.boardStorage.local.getItem('user_id') || 'guest']: result } : null);
+        : (result ? { [this.getUserId()]: result } : null);
       this.renderFocusGameLeaderboard('songQuizSelfRankList', resultsToRender);
     }
   };
@@ -687,7 +687,7 @@
     const roundStatus = round.status || 'waiting';
     const buzzedUser = round.buzzedUser || null;
     const eliminatedUsers = round.eliminatedUsers || {};
-    const myUid = window.boardStorage.local.getItem('user_id') || 'guest';
+    const myUid = this.getUserId();
     const isMeBuzzed = buzzedUser && (buzzedUser.uid === myUid);
     const amIEliminated = !!eliminatedUsers[myUid];
 
@@ -1111,7 +1111,7 @@
       return;
     }
 
-    const userId = (this.getUserId && typeof this.getUserId === 'function') ? this.getUserId() : (window.boardStorage.local.getItem('user_id') || 'guest');
+    const userId = this.getUserId();
     const userName = currentName;
 
     // 檢查是否已被淘汰
@@ -1193,7 +1193,7 @@
     const question = (game.questions || [])[qIndex];
     if (!question) return;
 
-    const userId = window.boardStorage.local.getItem('user_id') || 'guest';
+    const userId = this.getUserId();
     const userName = window.boardStorage.local.getItem('comment_nickname') || window.boardStorage.local.getItem('user_name') || '同學';
 
     const chosenOption = optIdx >= 0 ? (question.options || [])[optIdx] : '（逾時未答）';
