@@ -397,11 +397,25 @@
     }
 
     /**
-     * 讀取整個資料庫的教師資料；讀取失敗時拋出錯誤，由呼叫端決定如何處理
+     * 讀取整個資料庫的教師資料；讀取失敗時拋出錯誤，由呼叫端決定如何處理。
+     * 部分資料庫規則不允許讀取整份名單，此時改為依班級的所屬老師逐一讀取。
      */
     async loadTeachers() {
-      const snap = await window.rawRef('teachers').once('value');
-      return snap.val() || {};
+      try {
+        const snap = await window.rawRef('teachers').once('value');
+        return snap.val() || {};
+      } catch (e) {
+        if (!/permission/i.test(String((e && (e.code || e.message)) || e))) throw e;
+      }
+      const classes = (await window.rawRef('registered_classes').once('value')).val() || {};
+      const ids = new Set(Object.values(classes).map(item => item && item.ownerTeacherId).filter(Boolean));
+      ids.add(this.getActiveTeacherId());
+      const teachers = {};
+      await Promise.all([...ids].map(async id => {
+        const profile = (await window.rawRef(`teachers/${id}`).once('value')).val();
+        if (profile) teachers[id] = profile;
+      }));
+      return teachers;
     }
 
     isCustomPasswordProfile(profile) {
@@ -583,27 +597,24 @@
         // 搜尋 Firebase 中所有教師看是否有匹配的密碼
         try {
           if (window.firebase && typeof window.rawRef === 'function') {
-            const snap = await window.rawRef('teachers').once('value');
-            if (snap.exists() && snap.val()) {
-              const allTeachers = snap.val();
-              for (const tid in allTeachers) {
-                const t = allTeachers[tid];
-                if (tid !== activeId && t?.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH &&
-                    await this.matchesPasswordHash(inputTrimmed, t.passwordHash, inputHash)) {
-                  this.clearLockout();
-                  this.setActiveTeacher(t.teacherId, t.name);
-                  this.currentVerifiedTeacher = t;
-                  // 若在班級中，自動綁定為該老師
-                  if (classCode && window.rawRef) {
-                    window.rawRef(`registered_classes/${classCode}/ownerTeacherId`).set(t.teacherId).catch(() => {});
-                  }
-                  return {
-                    success: true,
-                    teacher: t,
-                    isDefault: false,
-                    message: `歡迎 ${t.name}！密碼驗證成功。`
-                  };
+            const allTeachers = await this.loadTeachers();
+            for (const tid in allTeachers) {
+              const t = allTeachers[tid];
+              if (tid !== activeId && t?.passwordHash && t.passwordHash !== DEFAULT_PASSWORD_HASH &&
+                  await this.matchesPasswordHash(inputTrimmed, t.passwordHash, inputHash)) {
+                this.clearLockout();
+                this.setActiveTeacher(t.teacherId, t.name);
+                this.currentVerifiedTeacher = t;
+                // 若在班級中，自動綁定為該老師
+                if (classCode && window.rawRef) {
+                  window.rawRef(`registered_classes/${classCode}/ownerTeacherId`).set(t.teacherId).catch(() => {});
                 }
+                return {
+                  success: true,
+                  teacher: t,
+                  isDefault: false,
+                  message: `歡迎 ${t.name}！密碼驗證成功。`
+                };
               }
             }
           }
