@@ -2656,8 +2656,15 @@
       return { x: obj.x || 0, y: obj.y || 0, width: obj.width || 320, height: obj.height || 200 };
     }
     if (obj.type === 'text') {
-      const el = obj.width ? null : document.getElementById(`html_obj_${obj.id}`);
-      return { x: obj.x || 0, y: obj.y || 0, width: obj.width || (el && el.offsetWidth) || 40, height: obj.height || 40 };
+      // 以畫面上的實際大小為準；白板分頁尚未顯示時量不到，先用文字行數估算
+      const el = document.getElementById(`html_obj_${obj.id}`);
+      const lines = (obj.text || '').split('\n').length;
+      return {
+        x: obj.x || 0,
+        y: obj.y || 0,
+        width: obj.width || (el && el.offsetWidth) || 40,
+        height: (el && el.offsetHeight) || obj.height || Math.round((obj.fontSize || 28) * 1.4 * lines + 8)
+      };
     }
     if (obj.type === 'rect') {
       return { x: obj.x || 0, y: obj.y || 0, width: Math.max(5, obj.width || 0), height: Math.max(5, obj.height || 0) };
