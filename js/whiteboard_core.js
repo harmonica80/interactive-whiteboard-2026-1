@@ -3993,7 +3993,8 @@
       return;
     }
     const cur = state.canvases[state.activeCanvasId] || { pages: ['page_1'] };
-    const newPageId = 'page_' + (cur.pages.length + 1);
+    // 用現有最大編號加 1，刪除中間頁面後才不會與留下的頁面重複
+    const newPageId = 'page_' + (Math.max(0, ...cur.pages.map(id => parseInt(String(id).replace('page_', ''), 10) || 0)) + 1);
     cur.pages.push(newPageId);
     state.canvases[state.activeCanvasId] = cur;
     renderPagesTabs();
