@@ -117,6 +117,8 @@
     btnRemoveTemplate: document.getElementById('btnRemoveTemplate'),
     btnCloseTemplates: document.getElementById('btnCloseTemplates'),
     templateLayer: document.getElementById('templateLayer'),
+    templateEditable: document.getElementById('templateEditable'),
+    templateEditableRow: document.getElementById('templateEditableRow'),
     btnToggleStudentPages: document.getElementById('btnToggleStudentPages'),
     btnUndo: document.getElementById('btnUndo'),
     btnRedo: document.getElementById('btnRedo'),
@@ -609,7 +611,8 @@
   }
 
   // ===== 頁面範本 =====
-  // 範本墊在書寫內容下方，不會被擦掉或移動；資料庫只存種類（pages/{頁}/template）
+  // 方格紙與國字注音格是固定底圖，資料庫只存種類（pages/{頁}/template）。
+  // 其他範本的文字與區塊是帶有 tpl 標記的物件：老師可修改，同學能否修改由 template.editable 決定；橡皮擦與框選都會略過。
   let templateRef = null;
   let pageTemplate = null;
 
@@ -623,7 +626,13 @@
   function renderPageTemplate(value) {
     const next = WhiteboardTemplates.normalize(value);
     if (JSON.stringify(next) === JSON.stringify(pageTemplate)) return;
+    const sameSheet = Boolean(next && pageTemplate) && JSON.stringify({ ...next, editable: 0 }) === JSON.stringify({ ...pageTemplate, editable: 0 });
     pageTemplate = next;
+    refreshTemplateObjectAccess();
+    if (sameSheet) {
+      updateTemplateMenuState();
+      return;
+    }
     els.templateLayer.innerHTML = next ? WhiteboardTemplates.svg(next) : '';
     updateTemplateMenuState();
     // 正在書寫時不移動畫面
@@ -644,6 +653,37 @@
     updateWorldTransform();
   }
 
+  const templateObjectList = () => Object.values(state.objects).filter(obj => obj && obj.tpl);
+
+  // 同學不能修改時，範本物件不接收點擊，可直接在上面書寫與框選
+  function refreshTemplateObjectAccess() {
+    templateObjectList().forEach(setTemplateObjectAccess);
+    if (state.selectedObjIds.some(id => state.objects[id] && !canModifyObject(state.objects[id]))) deselectAll();
+  }
+
+  function setTemplateObjectAccess(obj) {
+    const el = document.getElementById(`svg_obj_${obj.id}`) || document.getElementById(`html_obj_${obj.id}`);
+    if (el) el.style.pointerEvents = canModifyObject(obj) ? 'auto' : 'none';
+  }
+
+  // 範本物件一律放在同層的最下面，並維持彼此的先後順序
+  function insertTemplateElement(layer, el, id) {
+    el.dataset.tpl = id;
+    const next = [...layer.children].find(child => (child.dataset.tpl ? child.dataset.tpl > id : child.tagName.toLowerCase() !== 'defs'));
+    layer.insertBefore(el, next || null);
+  }
+
+  function isTemplateChanged() {
+    if (!pageTemplate || !pageTemplate.objects) return false;
+    const originals = WhiteboardTemplates.objects(pageTemplate, '');
+    const current = templateObjectList();
+    const keys = ['x', 'y', 'width', 'text', 'cx', 'cy', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'fontSize', 'rotation'];
+    return current.length !== originals.length || current.some(obj => {
+      const original = originals.find(item => obj.id.endsWith(item.id));
+      return !original || keys.some(key => obj[key] !== original[key]);
+    });
+  }
+
   function applyPageTemplate(value) {
     if (!canManagePages()) {
       flashToast('⚠️ 老師未開放學生更換範本');
@@ -654,14 +694,42 @@
       return;
     }
     closeTemplateMenu();
-    trackWrite(templateRef.set(value));
+    if (isTemplateChanged()) {
+      showWhiteboardConfirm('📋 更換範本', '這一頁的範本已經修改過，更換或移除後，修改過的範本文字與區塊會消失；其他書寫內容會保留。確定要繼續嗎？', () => writePageTemplate(value));
+    } else {
+      writePageTemplate(value);
+    }
+  }
+
+  function writePageTemplate(value) {
+    const base = `pages/${getPageKey()}`;
+    const updates = {};
+    templateObjectList().forEach(obj => { updates[`${base}/objects/${obj.id}`] = null; });
+    let next = value;
+    const objects = value ? WhiteboardTemplates.objects(value, `tpl_${Date.now().toString(36)}_`) : [];
+    if (objects.length) {
+      next = { ...value, objects: true, editable: isTeacherUser() ? els.templateEditable.checked : false };
+      objects.forEach(obj => { updates[`${base}/objects/${obj.id}`] = obj; });
+    }
+    updates[`${base}/template`] = next;
+    trackWrite(roomRef.update(updates));
     if (value) {
       fitTemplateToView();
-      flashToast(`✅ 已套用「${WhiteboardTemplates.list.find(item => item.type === value.type).name}」`);
+      const name = WhiteboardTemplates.list.find(item => item.type === value.type).name;
+      flashToast(!objects.length ? `✅ 已套用「${name}」`
+        : next.editable ? `✅ 已套用「${name}」，同學可以修改範本` : `✅ 已套用「${name}」，只有老師可以修改範本`);
     } else {
       flashToast('已移除範本，書寫內容保留');
     }
   }
+
+  // 套用後仍可隨時切換，只更新一個設定值
+  els.templateEditable.onchange = () => {
+    if (!isTeacherUser() || !pageTemplate || !pageTemplate.objects || !templateRef) return;
+    const editable = els.templateEditable.checked;
+    trackWrite(templateRef.child('editable').set(editable));
+    flashToast(editable ? '🔓 同學可以修改這一頁的範本' : '🔒 只有老師可以修改這一頁的範本');
+  };
 
   function currentPageData() {
     return pageTemplate ? { objects: state.objects, template: pageTemplate } : { objects: state.objects };
@@ -698,6 +766,8 @@
   }
 
   function updateTemplateMenuState() {
+    els.templateEditableRow.style.display = isTeacherUser() ? '' : 'none';
+    if (pageTemplate && pageTemplate.objects) els.templateEditable.checked = pageTemplate.editable;
     els.btnRemoveTemplate.disabled = !pageTemplate;
     els.templateList.querySelectorAll('.template-card').forEach(card => {
       const isCurrent = Boolean(pageTemplate) && card.dataset.type === pageTemplate.type;
@@ -960,6 +1030,7 @@
     // 載入範本與增頁使用相同權限
     els.btnTemplates.style.display = canManagePages() ? 'inline-flex' : 'none';
     if (!canManagePages()) closeTemplateMenu();
+    refreshTemplateObjectAccess();
 
     // 垃圾桶清空功能 (納入「老師管理頁面」權限控制，僅老師或開放學生管頁面時可用，避免誤清空或惡意清空)
     if (els.btnTrashCanvas) {
@@ -1431,6 +1502,7 @@
     if (isTeacherUser()) return true;
     if (state.isIndividuallyLocked) return false;
     if (!state.settings.studentCanEdit) return false;
+    if (obj.tpl) return Boolean(pageTemplate && pageTemplate.editable);
     if (state.settings.canMoveOthers) return true;
     // 嚴格模式：僅可動自己創建的物件
     return (obj.authorId === myClientId || obj.author === myName);
@@ -1475,7 +1547,8 @@
       el.id = `html_obj_${obj.id}`;
       el.className = 'board-text';
       el.innerHTML = `<div class="obj-author-badge" id="badge_obj_${obj.id}"></div><div class="sticky-content" contenteditable="false" spellcheck="false"></div>`;
-      els.htmlLayer.appendChild(el);
+      if (obj.tpl) insertTemplateElement(els.htmlLayer, el, obj.id);
+      else els.htmlLayer.appendChild(el);
       bindObjectInteraction(el, obj);
       const content = el.querySelector('.sticky-content');
       content.ondblclick = (event) => {
@@ -1494,9 +1567,17 @@
     el.style.fontSize = (obj.fontSize || 28) + 'px';
     el.style.transform = obj.rotation ? `rotate(${obj.rotation}deg)` : '';
     el.style.transformOrigin = 'center center';
+    el.style.textAlign = obj.align || '';
+    el.style.background = obj.bg || '';
+    el.style.borderRadius = obj.bg ? '999px' : '';
     const badge = el.querySelector('.obj-author-badge');
-    badge.textContent = obj.author || '同學';
-    badge.style.display = state.showAuthorBadge ? 'block' : 'none';
+    if (obj.tpl) {
+      if (badge) badge.remove();
+      setTemplateObjectAccess(obj);
+    } else {
+      badge.textContent = obj.author || '同學';
+      badge.style.display = state.showAuthorBadge ? 'block' : 'none';
+    }
     const content = el.querySelector('.sticky-content');
     if (content.contentEditable !== 'true') {
       content.innerHTML = formatTextWithLinks(obj.text || '');
@@ -1752,7 +1833,8 @@
       else if (obj.type === 'rect') el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       else if (obj.type === 'circle') el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       el.id = `svg_obj_${obj.id}`;
-      els.svgLayer.appendChild(el);
+      if (obj.tpl) insertTemplateElement(els.svgLayer, el, obj.id);
+      else els.svgLayer.appendChild(el);
       bindSvgInteraction(el, obj);
     }
 
@@ -1768,7 +1850,7 @@
       el.setAttribute('stroke', obj.color || state.currentColor || '#2563eb');
       el.setAttribute('stroke-width', obj.strokeWidth || 3);
       el.setAttribute('fill', obj.fill || 'transparent');
-      el.setAttribute('rx', '4');
+      el.setAttribute('rx', obj.radius || 4);
     } else if (obj.type === 'circle') {
       el.setAttribute('cx', obj.cx);
       el.setAttribute('cy', obj.cy);
@@ -1795,6 +1877,11 @@
       el.setAttribute('transform', `rotate(${obj.rotation} ${cx} ${cy})`);
     } else {
       el.removeAttribute('transform');
+    }
+
+    if (obj.tpl) {
+      setTemplateObjectAccess(obj);
+      return;
     }
 
     // SVG 物件作者標籤 (置於起點上方)
@@ -1982,7 +2069,7 @@
     const pad = 10 / (state.view.zoom || 1);
     const hitBox = { x: pos.x - pad, y: pos.y - pad, w: pad * 2, h: pad * 2 };
     Object.values(state.objects).forEach(obj => {
-      if (!obj || !canModifyObject(obj)) return;
+      if (!obj || obj.tpl || !canModifyObject(obj)) return; // 範本不會被橡皮擦擦掉
       const ob = getObjBounds(obj);
       if (intersectRect(hitBox, ob) && isNearStroke(obj, pos, pad)) {
         eraseObjectByObj(obj);
@@ -1998,7 +2085,7 @@
   function handleObjectPointerDown(e, obj, el, isSvg) {
     obj = state.objects[obj.id] || obj; // 一律使用最新內容，避免還原時回到舊位置
     if (state.currentTool === 'eraser') {
-      if (isPalmTouch(e)) return;
+      if (obj.tpl || isPalmTouch(e)) return;
       activePointerId = e.pointerId;
       e.preventDefault();
       e.stopPropagation();
@@ -2047,6 +2134,27 @@
         snapshots[id] = JSON.parse(JSON.stringify(o));
       }
     });
+    // 範本：移動區塊時，標題與下層分支跟著移動，連接線的端點也跟著走
+    const templateObjects = templateObjectList();
+    const linkedEnds = {};
+    Object.keys(snapshots).filter(id => state.objects[id].tpl).forEach(function follow(id) {
+      const part = state.objects[id].part;
+      if (!part) return;
+      templateObjects.forEach(o => {
+        if (o.owner === part && !snapshots[o.id]) {
+          snapshots[o.id] = JSON.parse(JSON.stringify(o));
+          follow(o.id);
+        }
+      });
+    });
+    const movingParts = new Set(Object.keys(snapshots).map(id => state.objects[id].part).filter(Boolean));
+    templateObjects.forEach(o => {
+      if (!o.from || snapshots[o.id]) return;
+      const ends = { from: movingParts.has(o.from), to: movingParts.has(o.to) };
+      if (!ends.from && !ends.to) return;
+      linkedEnds[o.id] = ends;
+      snapshots[o.id] = JSON.parse(JSON.stringify(o));
+    });
 
     let hasMoved = false;
 
@@ -2083,10 +2191,15 @@
           target.cy = Math.round(orig.cy + dy);
           renderSvgElement(target);
         } else if (target.type === 'arrow' || target.type === 'line') {
-          target.x1 = Math.round(orig.x1 + dx);
-          target.y1 = Math.round(orig.y1 + dy);
-          target.x2 = Math.round(orig.x2 + dx);
-          target.y2 = Math.round(orig.y2 + dy);
+          const ends = linkedEnds[id] || { from: true, to: true };
+          if (ends.from) {
+            target.x1 = Math.round(orig.x1 + dx);
+            target.y1 = Math.round(orig.y1 + dy);
+          }
+          if (ends.to) {
+            target.x2 = Math.round(orig.x2 + dx);
+            target.y2 = Math.round(orig.y2 + dy);
+          }
           renderSvgElement(target);
         } else if (target.type === 'pen') {
           target.d = translateSvgPath(orig.d, dx, dy);
@@ -2661,13 +2774,6 @@
     }
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    if (pageTemplate) {
-      minX = Math.min(minX, 0);
-      minY = Math.min(minY, 0);
-      maxX = Math.max(maxX, WhiteboardTemplates.width);
-      maxY = Math.max(maxY, WhiteboardTemplates.height);
-    }
-
     objs.forEach(o => {
       const b = getObjBounds(o);
       if (b.x < minX) minX = b.x;
@@ -3083,6 +3189,7 @@
           const box = { x: minX, y: minY, w, h };
           const newSelected = [];
           Object.values(state.objects).forEach(obj => {
+            if (obj.tpl) return; // 框選只選書寫內容，範本用點選
             const ob = getObjBounds(obj);
             if (intersectRect(box, ob)) {
               newSelected.push(obj.id);
@@ -4034,10 +4141,15 @@
       return;
     }
     showWhiteboardConfirm('🗑️ 清空當前頁面', pageTemplate ? '確定要清空當前頁面的所有內容嗎？範本會保留，可從「載入範本」移除。' : '確定要清空當前頁面的所有內容嗎？', () => {
-      if (objectsRef) objectsRef.remove();
-      state.objects = {};
-      els.svgLayer.innerHTML = '';
-      els.htmlLayer.innerHTML = '';
+      const templateIds = new Set(templateObjectList().map(obj => obj.id));
+      if (objectsRef && !templateIds.size) objectsRef.remove();
+      const updates = {};
+      Object.keys(state.objects).filter(id => !templateIds.has(id)).forEach(id => {
+        updates[id] = null;
+        delete state.objects[id];
+        removeObjectDOM(id);
+      });
+      if (objectsRef && templateIds.size && Object.keys(updates).length) trackWrite(objectsRef.update(updates));
       flashToast('🗑️ 當前頁面已清空');
     });
   }
@@ -4214,6 +4326,7 @@
     }
 
     objs.forEach(o => {
+      if (o.tpl) return;
       const b = getObjBounds(o);
       const mx = toMiniX(b.x);
       const my = toMiniY(b.y);
@@ -5026,7 +5139,8 @@
       ctx.drawImage(sheet, 0, 0);
     }
 
-    const objs = Object.values(pageObjects || {});
+    const all = Object.values(pageObjects || {});
+    const objs = [...all.filter(obj => obj.tpl).sort((a, b) => (a.id < b.id ? -1 : 1)), ...all.filter(obj => !obj.tpl)];
     // 預載圖片
     const imgPromises = [];
     objs.forEach(obj => {
@@ -5080,26 +5194,47 @@
         ctx.font = `600 ${size}px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif`;
         ctx.textBaseline = 'top';
         const maxWidth = (obj.width || size * 32) - 7;
+        const boxWidth = obj.width || Math.max(...(obj.text || '').split('\n').map(line => ctx.measureText(line).width)) + 8;
+        if (obj.bg) {
+          ctx.fillStyle = obj.bg;
+          ctx.beginPath();
+          ctx.roundRect(obj.x, obj.y, boxWidth, size * 1.4 + 8, (size * 1.4 + 8) / 2);
+          ctx.fill();
+          ctx.fillStyle = obj.color || '#1e293b';
+        }
+        ctx.textAlign = obj.align === 'center' ? 'center' : 'left';
+        const textX = obj.align === 'center' ? obj.x + boxWidth / 2 : obj.x + 4;
         let lineY = obj.y + 4 + size * 0.2;
         (obj.text || '').split('\n').forEach(paragraph => {
           let line = '';
           for (const ch of paragraph) {
-            if (line && ctx.measureText(line + ch).width > maxWidth) { ctx.fillText(line, obj.x + 4, lineY); lineY += size * 1.4; line = ''; }
+            if (line && ctx.measureText(line + ch).width > maxWidth) { ctx.fillText(line, textX, lineY); lineY += size * 1.4; line = ''; }
             line += ch;
           }
-          ctx.fillText(line, obj.x + 4, lineY);
+          ctx.fillText(line, textX, lineY);
           lineY += size * 1.4;
         });
         ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
       } else if (obj.type === 'rect') {
         ctx.strokeStyle = obj.color || '#1e293b';
-        ctx.lineWidth = (obj.strokeWidth || 3) * 1.5;
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.lineWidth = obj.tpl ? obj.strokeWidth : (obj.strokeWidth || 3) * 1.5;
+        ctx.beginPath();
+        ctx.roundRect(obj.x, obj.y, obj.width, obj.height, obj.radius || 0);
+        if (obj.fill) {
+          ctx.fillStyle = obj.fill;
+          ctx.fill();
+        }
+        if (obj.strokeWidth !== 0) ctx.stroke();
       } else if (obj.type === 'circle') {
         ctx.strokeStyle = obj.color || '#1e293b';
         ctx.lineWidth = (obj.strokeWidth || 3) * 1.5;
         ctx.beginPath();
         ctx.ellipse(obj.cx, obj.cy, obj.rx, obj.ry, 0, 0, Math.PI * 2);
+        if (obj.fill) {
+          ctx.fillStyle = obj.fill;
+          ctx.fill();
+        }
         ctx.stroke();
       } else if (obj.type === 'sticky') {
         ctx.fillStyle = obj.bg || '#fef08a';

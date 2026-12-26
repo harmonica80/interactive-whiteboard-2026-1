@@ -676,6 +676,32 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
+    .template-permission {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--bg-input);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .template-permission input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 2px 0 0;
+      accent-color: var(--accent-color);
+    }
+    .template-permission strong {
+      display: block;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
     .template-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -2052,9 +2078,13 @@
         <strong>選一個範本，點一下就會套用到這一頁</strong>
         <button type="button" class="btn-close" id="btnCloseTemplates" aria-label="關閉範本選單">✕</button>
       </div>
+      <label class="template-permission" id="templateEditableRow">
+        <input type="checkbox" id="templateEditable">
+        <span><strong>同學可以修改範本</strong>勾選後，同學能改標題文字、移動或刪除區塊；沒有勾選時只有老師能改。套用後也能隨時切換。</span>
+      </label>
       <div class="template-list" id="templateList"></div>
       <div class="template-menu-foot">
-        <span>已書寫的內容會保留，範本不會被擦掉。</span>
+        <span>已書寫的內容會保留，橡皮擦不會擦到範本。方格紙與國字注音格是固定格線。</span>
         <button type="button" class="btn-pill" id="btnRemoveTemplate">移除這一頁的範本</button>
       </div>
     </section>
@@ -2385,7 +2415,7 @@
             <li><strong>剪貼簿即時貼上</strong>：在白板上按 <code>Ctrl+V</code>，若為圖片將自動置中貼上；若為文字將自動生成<strong>黃色便利貼</strong>，且文字中的網址會自動轉換為超連結！</li>
             <li><strong>PDF 頁面解析插入</strong>：點選工具列「📄 PDF」圖示，即可自由預覽勾選所需頁面，系統會自動在畫布上整齊依序編排不重疊。</li>
             <li><strong>教學控場與權限</strong>：老師可在上方即時開關「🔒 學生可編輯」、「👥 可動他人物件（關閉時學生僅能動自己物件）」、「🎯 全班跟隨視角 / 自由分組」，並可切換「👤 作者姓名標籤」。</li>
-            <li><strong>載入範本</strong>：點頁籤旁的「📋 載入範本」，可套用分組區塊、KWL 表、文氏圖、心智圖、方格紙與國字注音格。範本墊在最下層，書寫時不會被擦掉，每一頁可以用不同的範本。</li>
+            <li><strong>載入範本</strong>：點頁籤旁的「📋 載入範本」，可套用分組區塊、KWL 表、文氏圖、心智圖、方格紙與國字注音格。範本在最下層，橡皮擦不會擦到，每一頁可以用不同的範本。老師雙擊標題可改文字、拖曳可移動區塊；勾選「同學可以修改範本」，同學也能一起改。</li>
             <li><strong>書寫與標記</strong>：鉛筆、螢光筆、直線、箭頭與形狀都可調整顏色和粗細；按住 <code>Shift</code> 可畫出水平、垂直或 45 度的直線。</li>
             <li><strong>文字</strong>：選「文字」後在畫布上點一下就能打字，點其他地方完成輸入；雙擊文字可以再修改，拖曳角落可放大縮小。</li>
             <li><strong>觸控筆</strong>：使用觸控筆時，手掌和手指不會畫出線條，兩指仍可移動或縮放畫面。</li>
@@ -2573,7 +2603,7 @@
 
   </div>
 
-  <script type="application/x-board-script" data-src="js/whiteboard_templates.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c11"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_templates.js?v=c2"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c12"></script>
 </body>
 </html>
