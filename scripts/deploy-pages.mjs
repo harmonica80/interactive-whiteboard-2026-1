@@ -34,6 +34,11 @@ try {
       after += Buffer.byteLength(code)
     }
   }
+  // 嵌入的白板頁以版本編號區分，避免瀏覽器沿用暫存的舊檔
+  const indexFile = join(target, 'index.html')
+  const indexSource = readFileSync(indexFile, 'utf8')
+  if (indexSource.split('__BUILD__').length !== 3) throw new Error('index.html 找不到版本編號的位置，請檢查 __BUILD__')
+  writeFileSync(indexFile, indexSource.replaceAll('__BUILD__', git(['rev-parse', '--short', 'HEAD'])))
   console.log(`壓縮完成：${Math.round(before / 1024)} KB → ${Math.round(after / 1024)} KB`)
   if (!checkOnly) {
     const source = git(['rev-parse', '--short', 'HEAD'])

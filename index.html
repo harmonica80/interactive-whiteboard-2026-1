@@ -7485,6 +7485,9 @@ Python</pre>
         canvasUrl.searchParams.set('role', isAdmin ? 'teacher' : 'student');
         canvasUrl.searchParams.set('name', userName);
         canvasUrl.searchParams.set('uid', uid);
+        // 部署時會把 __BUILD__ 換成版本編號，重新整理就能取得新版白板；未經部署程式時改用當下時間
+        const build = '__BUILD__';
+        canvasUrl.searchParams.set('build', /^[0-9a-f]+$/.test(build) ? build : Date.now());
         iframe.src = canvasUrl.href;
       }
     });
