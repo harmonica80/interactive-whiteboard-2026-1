@@ -74,8 +74,9 @@
       activeCanvasId: 'main',
       activePageId: 'page_1'
     },
-    currentTool: 'select', // select, pen, rect, circle, arrow, sticky, hand, eraser
+    currentTool: 'select', // select, pen, highlighter, rect, circle, line, arrow, text, sticky, hand, eraser
     currentColor: '#2563eb', // 工具列預設顏色改為藍色 (Item 4)
+    highlighterColor: '#eab308', // 螢光筆獨立記住顏色，預設黃色
     currentStrokeWidth: 4,
     showAuthorBadge: true,
     view: { x: 0, y: 0, zoom: 1 },
@@ -140,6 +141,7 @@
     userCount: document.getElementById('userCount'),
     userList: document.getElementById('userList'),
     readonlyBanner: document.getElementById('readonlyBanner'),
+    offlineBanner: document.getElementById('offlineBanner'),
     // Guide Modal
     btnHelpGuide: document.getElementById('btnHelpGuide'),
     guideModal: document.getElementById('guideModal'),
@@ -237,6 +239,22 @@
   let objectsRef = null;
   let myPresenceRef = null;
   let archivesRef = null;
+
+  // ===== 老師筆跡即時預覽 =====
+  // 只有老師的鉛筆與螢光筆邊寫邊送，每 0.3 秒送一次新增線段；同學畫完一筆才送出，以節省流量
+  const LIVE_STROKE_INTERVAL_MS = 300;
+  const liveStrokeKey = 't_' + Math.random().toString(36).slice(2, 10); // 每個分頁獨立，老師的投影端也看得到平板端筆跡
+  let liveRef = null;
+  let liveTimer = null;
+  let liveSentCount = 0;
+  let liveSegmentIndex = 0;
+  let liveDisconnectArmed = false;
+
+  // ===== 連線狀態與待送出的內容 =====
+  let isBoardConnected = false;
+  let hasConnectedOnce = false;
+  let offlineBannerTimer = null;
+  let pendingWrites = 0;
   const archiveBank = {};
   window.whiteboardArchives = archiveBank;
   if (window.parent) {
@@ -371,6 +389,7 @@
     myPresenceRef = roomRef.child('presence').child(myPresenceKey);
     updateMyPresence();
     myPresenceRef.onDisconnect().remove();
+    setupConnectionNotice();
 
     // 每 40 秒定時發送心跳維護在線狀態
     setInterval(() => {
@@ -389,8 +408,161 @@
     bindCurrentPageObjects();
   }
 
+  // ===== 斷線提示 =====
+  function trackWrite(promise) {
+    pendingWrites++;
+    renderOfflineBanner();
+    return promise.catch(err => {
+      console.error('Firebase object sync error:', err);
+      flashToast('⚠️ 有內容沒有儲存成功，請檢查網路後再試一次');
+    }).finally(() => {
+      pendingWrites = Math.max(0, pendingWrites - 1);
+      renderOfflineBanner();
+    });
+  }
+
+  function renderOfflineBanner() {
+    const banner = els.offlineBanner;
+    if (!banner || banner.style.display !== 'block') return;
+    banner.textContent = pendingWrites > 0
+      ? `📡 網路中斷，有 ${pendingWrites} 項內容還沒送出。請不要關閉或重新整理頁面，連線後會自動送出。`
+      : '📡 網路中斷，正在重新連線。可以繼續書寫，連線後會自動送出。';
+  }
+
+  function setupConnectionNotice() {
+    const showBanner = () => {
+      if (!els.offlineBanner || isBoardConnected) return;
+      els.offlineBanner.style.display = 'block';
+      renderOfflineBanner();
+    };
+    // 開啟後 10 秒仍未連上才提示，避免正常連線過程閃爍
+    offlineBannerTimer = setTimeout(showBanner, 10000);
+    db.ref('.info/connected').on('value', (snap) => {
+      isBoardConnected = snap.val() === true;
+      clearTimeout(offlineBannerTimer);
+      if (!isBoardConnected) {
+        liveDisconnectArmed = false;
+        // 短暫斷線（2.5 秒內恢復）不打擾
+        if (hasConnectedOnce) offlineBannerTimer = setTimeout(showBanner, 2500);
+        else offlineBannerTimer = setTimeout(showBanner, 10000);
+        return;
+      }
+      const wasShown = els.offlineBanner && els.offlineBanner.style.display === 'block';
+      if (els.offlineBanner) els.offlineBanner.style.display = 'none';
+      if (wasShown) flashToast('✅ 已重新連線，內容會自動送出');
+      if (hasConnectedOnce) {
+        // 斷線時伺服器已移除線上記錄，重新連線後補回，跟隨老師視角才能繼續
+        updateMyPresence();
+        myPresenceRef.onDisconnect().remove();
+      }
+      hasConnectedOnce = true;
+    });
+    window.addEventListener('beforeunload', (e) => {
+      if (pendingWrites > 0 && !isBoardConnected) { e.preventDefault(); e.returnValue = ''; }
+    });
+  }
+
   function getPageKey(canvasId, pageId) {
     return `${canvasId || state.activeCanvasId}_${pageId || state.activePageId}`;
+  }
+
+  // 筆跡只保留線條路徑 d；舊資料另存的 points 內容相同，讀入時去除，之後修改該筆時一併從雲端清掉
+  const legacyPointIds = new Set();
+  function slimPenObject(obj) {
+    if (!obj || obj.type !== 'pen' || !obj.points) return obj;
+    if (!obj.d) obj.d = pointsToSvgPath(Object.values(obj.points));
+    delete obj.points;
+    legacyPointIds.add(obj.id);
+    return obj;
+  }
+
+  // 去除肉眼看不出差異的多餘座標（Douglas-Peucker，誤差以畫面像素計）
+  function simplifyPoints(pts, tolerance) {
+    if (pts.length < 3) return pts.slice();
+    const keep = new Uint8Array(pts.length);
+    keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let maxDist = 0, index = -1;
+      for (let i = a + 1; i < b; i++) {
+        const dist = distanceToSegment(pts[i].x, pts[i].y, pts[a].x, pts[a].y, pts[b].x, pts[b].y);
+        if (dist > maxDist) { maxDist = dist; index = i; }
+      }
+      if (index > 0 && maxDist > tolerance) { keep[index] = 1; stack.push([a, index], [index, b]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  }
+
+  function distanceToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len)) : 0;
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  const strokeTolerance = () => 0.35 / (state.view.zoom || 1);
+
+  function bindLiveStrokes(pageKey) {
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    if (liveRef) {
+      liveRef.off();
+      if (liveSegmentIndex > 0) liveRef.child(liveStrokeKey).remove().catch(() => {});
+    }
+    liveSentCount = liveSegmentIndex = 0;
+    liveDisconnectArmed = false;
+    liveRef = roomRef.child('live').child(pageKey);
+    const show = (snap) => { if (snap.key !== liveStrokeKey) renderLivePreview(snap.key, snap.val()); };
+    liveRef.on('child_added', show);
+    liveRef.on('child_changed', show);
+    liveRef.on('child_removed', (snap) => document.getElementById(`live_${snap.key}`)?.remove());
+  }
+
+  function renderLivePreview(key, stroke) {
+    if (!stroke || !stroke.i || state.objects[stroke.i]) return;
+    const pairs = Object.values(stroke.s || {}).join(' ').split(' ');
+    if (pairs.length < 2) return;
+    let d = '';
+    for (let i = 0; i + 1 < pairs.length; i += 2) d += `${i ? ' L' : 'M'} ${pairs[i]} ${pairs[i + 1]}`;
+    let el = document.getElementById(`live_${key}`);
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      el.id = `live_${key}`;
+      els.svgLayer.appendChild(el);
+    }
+    el.dataset.stroke = stroke.i;
+    applyPenStyle(el, { d, color: stroke.c, strokeWidth: stroke.w, highlighter: stroke.h });
+    el.style.pointerEvents = 'none';
+  }
+
+  function removeLivePreviewByStroke(strokeId) {
+    els.svgLayer.querySelectorAll('path[data-stroke]').forEach(el => { if (el.dataset.stroke === strokeId) el.remove(); });
+  }
+
+  function queueLiveStroke() {
+    if (liveTimer || !liveRef || !isBoardConnected || !isTeacherUser()) return;
+    liveTimer = setTimeout(flushLiveStroke, LIVE_STROKE_INTERVAL_MS);
+  }
+
+  function flushLiveStroke() {
+    liveTimer = null;
+    const d = state.activeDrawing;
+    if (!d || d.type !== 'pen' || !liveRef || !isBoardConnected) return;
+    const fresh = d.points.slice(liveSentCount);
+    if (!fresh.length) return;
+    const segment = simplifyPoints(fresh, strokeTolerance()).map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const ref = liveRef.child(liveStrokeKey);
+    if (!liveDisconnectArmed) {
+      ref.onDisconnect().remove();
+      liveDisconnectArmed = true;
+    }
+    if (liveSegmentIndex === 0) {
+      ref.set({ i: d.id, c: d.color, w: d.strokeWidth, h: d.highlighter ? 1 : null, s: { 0: segment } }).catch(() => {});
+    } else {
+      ref.child('s').child(String(liveSegmentIndex)).set(segment).catch(() => {});
+    }
+    liveSentCount = d.points.length;
+    liveSegmentIndex++;
   }
 
   function bindCurrentPageObjects() {
@@ -399,19 +571,22 @@
       objectsRef.off();
     }
     const pageKey = getPageKey();
+    bindLiveStrokes(pageKey);
     objectsRef = roomRef.child('pages').child(pageKey).child('objects');
 
     // 監聽單一物件新增/變更 (增量同步，極致省流)
     objectsRef.on('child_added', (snap) => {
-      const obj = snap.val();
+      const obj = slimPenObject(snap.val());
       if (!obj || !obj.id) return;
+      removeLivePreviewByStroke(obj.id);
       state.objects[obj.id] = obj;
       renderObject(obj);
     });
 
     objectsRef.on('child_changed', (snap) => {
-      const obj = snap.val();
+      const obj = slimPenObject(snap.val());
       if (!obj || !obj.id) return;
+      removeLivePreviewByStroke(obj.id);
       state.objects[obj.id] = obj;
       renderObject(obj);
     });
@@ -759,6 +934,7 @@
   }
 
   function switchCanvasAndPage(canvasId, pageId, broadcast) {
+    cancelActiveDrawing();
     state.activeCanvasId = canvasId;
     state.activePageId = pageId;
 
@@ -1099,6 +1275,8 @@
       }
     });
 
+    if (els.colorCurrentDot) els.colorCurrentDot.style.background = toolName === 'highlighter' ? state.highlighterColor : state.currentColor;
+
     els.canvasViewport.className = 'grid-bg';
     if (toolName === 'select') els.canvasViewport.classList.add('cursor-select');
     else if (toolName === 'hand') els.canvasViewport.classList.add('cursor-grab');
@@ -1121,6 +1299,8 @@
 
     if (obj.type === 'sticky') {
       renderStickyNoteDOM(obj);
+    } else if (obj.type === 'text') {
+      renderTextDOM(obj);
     } else if (obj.type === 'image') {
       renderImageDOM(obj);
     } else {
@@ -1142,6 +1322,95 @@
     badges.forEach(b => {
       b.style.display = state.showAuthorBadge ? 'block' : 'none';
     });
+  }
+
+  // 0. 文字渲染（無底色，可直接打字）
+  function renderTextDOM(obj) {
+    let el = document.getElementById(`html_obj_${obj.id}`);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = `html_obj_${obj.id}`;
+      el.className = 'board-text';
+      el.innerHTML = `<div class="obj-author-badge" id="badge_obj_${obj.id}"></div><div class="sticky-content" contenteditable="false" spellcheck="false"></div>`;
+      els.htmlLayer.appendChild(el);
+      bindObjectInteraction(el, obj);
+      const content = el.querySelector('.sticky-content');
+      content.ondblclick = (event) => {
+        const current = state.objects[obj.id];
+        if (state.currentTool !== 'select' || !current || !canModifyObject(current) || event.target.closest('a')) return;
+        event.stopPropagation();
+        startTextEditing(current);
+      };
+      content.onkeydown = (event) => { if (event.key === 'Escape') { event.preventDefault(); content.blur(); } };
+      content.onblur = () => finishTextEditing(obj.id);
+    }
+    el.style.left = obj.x + 'px';
+    el.style.top = obj.y + 'px';
+    el.style.width = obj.width ? obj.width + 'px' : 'max-content';
+    el.style.color = obj.color || '#1e293b';
+    el.style.fontSize = (obj.fontSize || 28) + 'px';
+    el.style.transform = obj.rotation ? `rotate(${obj.rotation}deg)` : '';
+    el.style.transformOrigin = 'center center';
+    const badge = el.querySelector('.obj-author-badge');
+    badge.textContent = obj.author || '同學';
+    badge.style.display = state.showAuthorBadge ? 'block' : 'none';
+    const content = el.querySelector('.sticky-content');
+    if (content.contentEditable !== 'true') {
+      content.innerHTML = formatTextWithLinks(obj.text || '');
+      if (el.offsetHeight) obj.height = el.offsetHeight; // 高度由文字內容決定
+    }
+  }
+
+  function createTextObject(x, y) {
+    const fontSize = { 2: 20, 4: 28, 8: 44 }[state.currentStrokeWidth] || 28;
+    const obj = {
+      id: 'obj_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+      type: 'text', author: myName, authorId: myClientId,
+      x: Math.round(x), y: Math.round(y - fontSize * 0.7),
+      text: '', color: state.currentColor, fontSize
+    };
+    state.objects[obj.id] = obj;
+    renderTextDOM(obj);
+    startTextEditing(obj);
+  }
+
+  function startTextEditing(obj) {
+    const content = document.querySelector(`#html_obj_${obj.id} .sticky-content`);
+    if (!content) return;
+    deselectAll();
+    content.innerText = obj.text || '';
+    content.contentEditable = 'true';
+    content.focus();
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  // 離開輸入框才寫入雲端；空白文字直接移除
+  function finishTextEditing(id) {
+    const el = document.getElementById(`html_obj_${id}`);
+    const content = el && el.querySelector('.sticky-content');
+    if (!content || content.contentEditable !== 'true') return;
+    const text = content.innerText.replace(/\u00a0/g, ' ').trim();
+    content.contentEditable = 'false';
+    const current = state.objects[id];
+    if (!current) { el.remove(); return; }
+    const isNew = !current.text;
+    if (!text) {
+      if (!isNew) pushHistoryAction({ type: 'delete', objects: [JSON.parse(JSON.stringify(current))] });
+      if (isNew) { delete state.objects[id]; removeObjectDOM(id); } else deleteObject(id);
+      return;
+    }
+    if (text === current.text || !canModifyObject(current)) { renderTextDOM(current); return; }
+    const before = JSON.parse(JSON.stringify(current));
+    current.text = text;
+    renderTextDOM(current);
+    pushObjectUpdate(current, isNew ? undefined : before);
+    const after = JSON.parse(JSON.stringify(current));
+    pushHistoryAction(isNew ? { type: 'create', objects: [after] } : { type: 'update', before: [before], after: [after] });
   }
 
   // 1. 便利貼渲染
@@ -1318,12 +1587,25 @@
   }
 
   // 3. SVG 筆劃、矩形、圓形、箭頭渲染
+  function applyPenStyle(el, obj) {
+    el.setAttribute('d', obj.d);
+    el.setAttribute('stroke', obj.color || state.currentColor || '#2563eb');
+    el.setAttribute('stroke-width', obj.strokeWidth || 4);
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke-linecap', 'round');
+    el.setAttribute('stroke-linejoin', 'round');
+    if (obj.highlighter) {
+      el.setAttribute('stroke-opacity', '0.4');
+      el.style.mixBlendMode = 'multiply';
+    }
+  }
+
   function renderSvgElement(obj) {
     let el = document.getElementById(`svg_obj_${obj.id}`);
     const shouldRecreate = el && obj.type === 'arrow' && el.tagName.toLowerCase() !== 'path';
     if (!el || shouldRecreate) {
       if (shouldRecreate) el.remove();
-      if (obj.type === 'pen' || obj.type === 'arrow') el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      if (obj.type === 'pen' || obj.type === 'arrow' || obj.type === 'line') el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       else if (obj.type === 'rect') el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       else if (obj.type === 'circle') el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       el.id = `svg_obj_${obj.id}`;
@@ -1332,12 +1614,9 @@
     }
 
     if (obj.type === 'pen') {
-      el.setAttribute('d', obj.d);
-      el.setAttribute('stroke', obj.color || state.currentColor || '#2563eb');
-      el.setAttribute('stroke-width', obj.strokeWidth || 4);
-      el.setAttribute('fill', 'none');
-      el.setAttribute('stroke-linecap', 'round');
-      el.setAttribute('stroke-linejoin', 'round');
+      applyPenStyle(el, obj);
+    } else if (obj.type === 'line') {
+      applyPenStyle(el, { ...obj, d: `M ${obj.x1} ${obj.y1} L ${obj.x2} ${obj.y2}` });
     } else if (obj.type === 'rect') {
       el.setAttribute('x', obj.x);
       el.setAttribute('y', obj.y);
@@ -1535,6 +1814,25 @@
     return true;
   }
 
+  // 線條類物件要真的碰到線才擦除，避免斜線旁的空白處誤擦
+  function isNearStroke(obj, pos, pad) {
+    if (!['pen', 'line', 'arrow'].includes(obj.type)) return true;
+    let { x, y } = pos;
+    if (obj.rotation) {
+      const b = getObjBounds(obj), cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = -obj.rotation * Math.PI / 180;
+      const dx = x - cx, dy = y - cy;
+      x = cx + dx * Math.cos(r) - dy * Math.sin(r);
+      y = cy + dx * Math.sin(r) + dy * Math.cos(r);
+    }
+    const c = obj.type === 'pen' ? (obj.d || '').match(/-?[\d.]+/g)?.map(Number) || [] : [obj.x1, obj.y1, obj.x2, obj.y2];
+    const reach = pad + (obj.strokeWidth || 4) / 2;
+    if (c.length === 2) return Math.hypot(x - c[0], y - c[1]) <= reach;
+    for (let i = 0; i + 3 < c.length; i += 2) {
+      if (distanceToSegment(x, y, c[i], c[i + 1], c[i + 2], c[i + 3]) <= reach) return true;
+    }
+    return false;
+  }
+
   function eraseAtPoint(clientX, clientY) {
     if (!isStudentAllowedToEdit()) return;
     const pos = screenToWorld(clientX, clientY);
@@ -1543,14 +1841,22 @@
     Object.values(state.objects).forEach(obj => {
       if (!obj || !canModifyObject(obj)) return;
       const ob = getObjBounds(obj);
-      if (intersectRect(hitBox, ob)) {
+      if (intersectRect(hitBox, ob) && isNearStroke(obj, pos, pad)) {
         eraseObjectByObj(obj);
       }
     });
   }
 
+  let penDown = false;
+  let lastPenAt = -Infinity;
+  let activePointerId = null;
+  let activePointerType = '';
+
   function handleObjectPointerDown(e, obj, el, isSvg) {
+    obj = state.objects[obj.id] || obj; // 一律使用最新內容，避免還原時回到舊位置
     if (state.currentTool === 'eraser') {
+      if (isPalmTouch(e)) return;
+      activePointerId = e.pointerId;
       e.preventDefault();
       e.stopPropagation();
       if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -1612,7 +1918,7 @@
         const target = state.objects[id];
         if (!target) return;
 
-        if (target.type === 'sticky' || target.type === 'image') {
+        if (target.type === 'sticky' || target.type === 'image' || target.type === 'text') {
           target.x = Math.round(orig.x + dx);
           target.y = Math.round(orig.y + dy);
           const hEl = document.getElementById(`html_obj_${id}`);
@@ -1633,7 +1939,7 @@
           target.cx = Math.round(orig.cx + dx);
           target.cy = Math.round(orig.cy + dy);
           renderSvgElement(target);
-        } else if (target.type === 'arrow') {
+        } else if (target.type === 'arrow' || target.type === 'line') {
           target.x1 = Math.round(orig.x1 + dx);
           target.y1 = Math.round(orig.y1 + dy);
           target.x2 = Math.round(orig.x2 + dx);
@@ -1641,9 +1947,6 @@
           renderSvgElement(target);
         } else if (target.type === 'pen') {
           target.d = translateSvgPath(orig.d, dx, dy);
-          if (orig.points) {
-            target.points = orig.points.map(p => ({ x: Math.round(p.x + dx), y: Math.round(p.y + dy) }));
-          }
           renderSvgElement(target);
         }
       });
@@ -1888,7 +2191,7 @@
         let newW = Math.max(25, -anchorSign.x * vLocalX);
         let newH = Math.max(25, -anchorSign.y * vLocalY);
 
-        if (obj.type === 'image' || me.shiftKey) {
+        if (obj.type === 'image' || obj.type === 'text' || me.shiftKey) {
           const ratio = initialBounds.width / Math.max(1, initialBounds.height);
           if (Math.abs(newW - initialBounds.width) > Math.abs(newH - initialBounds.height)) {
             newH = Math.max(20, newW / ratio);
@@ -1917,7 +2220,13 @@
           obj.cy = Math.round(newCenter.y);
           obj.rx = Math.max(5, Math.round(newW / 2));
           obj.ry = Math.max(5, Math.round(newH / 2));
-        } else if (obj.type === 'arrow') {
+        } else if (obj.type === 'text') {
+          // 拖曳角落時文字等比例放大縮小
+          obj.x = newX;
+          obj.y = newY;
+          if (initialObj.width) obj.width = newW; // 沒調整過寬度的文字，寬度隨內容自動伸縮
+          obj.fontSize = Math.max(12, Math.min(240, Math.round((initialObj.fontSize || 28) * newW / Math.max(1, initialBounds.width))));
+        } else if (obj.type === 'arrow' || obj.type === 'line') {
           const sx = newW / Math.max(1, initialBounds.width);
           const sy = newH / Math.max(1, initialBounds.height);
           obj.x1 = Math.round(newX + (initialObj.x1 - initialBounds.x) * sx);
@@ -1925,17 +2234,7 @@
           obj.x2 = Math.round(newX + (initialObj.x2 - initialBounds.x) * sx);
           obj.y2 = Math.round(newY + (initialObj.y2 - initialBounds.y) * sy);
         } else if (obj.type === 'pen') {
-          const sx = newW / Math.max(1, initialBounds.width);
-          const sy = newH / Math.max(1, initialBounds.height);
-          if (initialObj.points) {
-            obj.points = initialObj.points.map(p => ({
-              x: Math.round(newX + (p.x - initialBounds.x) * sx),
-              y: Math.round(newY + (p.y - initialBounds.y) * sy)
-            }));
-            obj.d = pointsToSvgPath(obj.points);
-          } else {
-            obj.d = scaleSvgPath(initialObj.d, initialBounds, newX, newY, newW, newH);
-          }
+          obj.d = scaleSvgPath(initialObj.d, initialBounds, newX, newY, newW, newH);
         }
       } else if (['n', 's', 'e', 'w'].includes(handleType)) {
         const dx = curPointer.x - startPointer.x;
@@ -2099,6 +2398,10 @@
     if (obj.type === 'image') {
       return { x: obj.x || 0, y: obj.y || 0, width: obj.width || 320, height: obj.height || 200 };
     }
+    if (obj.type === 'text') {
+      const el = obj.width ? null : document.getElementById(`html_obj_${obj.id}`);
+      return { x: obj.x || 0, y: obj.y || 0, width: obj.width || (el && el.offsetWidth) || 40, height: obj.height || 40 };
+    }
     if (obj.type === 'rect') {
       return { x: obj.x || 0, y: obj.y || 0, width: Math.max(5, obj.width || 0), height: Math.max(5, obj.height || 0) };
     }
@@ -2107,11 +2410,12 @@
       const ry = obj.ry || 10;
       return { x: (obj.cx || 0) - rx, y: (obj.cy || 0) - ry, width: rx * 2, height: ry * 2 };
     }
-    if (obj.type === 'arrow') {
-      const minX = Math.min(obj.x1 || 0, obj.x2 || 0) - 20;
-      const minY = Math.min(obj.y1 || 0, obj.y2 || 0) - 20;
-      const w = Math.max(25, Math.abs((obj.x2 || 0) - (obj.x1 || 0)) + 40);
-      const h = Math.max(25, Math.abs((obj.y2 || 0) - (obj.y1 || 0)) + 40);
+    if (obj.type === 'arrow' || obj.type === 'line') {
+      const pad = obj.type === 'line' ? 10 : 20;
+      const minX = Math.min(obj.x1 || 0, obj.x2 || 0) - pad;
+      const minY = Math.min(obj.y1 || 0, obj.y2 || 0) - pad;
+      const w = Math.abs((obj.x2 || 0) - (obj.x1 || 0)) + pad * 2;
+      const h = Math.abs((obj.y2 || 0) - (obj.y1 || 0)) + pad * 2;
       return { x: minX, y: minY, width: w, height: h };
     }
     if (obj.type === 'pen') {
@@ -2163,10 +2467,10 @@
   }
 
   function moveObjDelta(obj, dx, dy) {
-    if (obj.type === 'sticky' || obj.type === 'image' || obj.type === 'rect') {
+    if (obj.type === 'sticky' || obj.type === 'image' || obj.type === 'rect' || obj.type === 'text') {
       obj.x = Math.round(obj.x + dx);
       obj.y = Math.round(obj.y + dy);
-      if (obj.type === 'sticky' || obj.type === 'image') {
+      if (obj.type === 'sticky' || obj.type === 'image' || obj.type === 'text') {
         const hEl = document.getElementById(`html_obj_${obj.id}`);
         if (hEl) {
           hEl.style.left = obj.x + 'px';
@@ -2184,7 +2488,7 @@
       obj.cx = Math.round(obj.cx + dx);
       obj.cy = Math.round(obj.cy + dy);
       renderSvgElement(obj);
-    } else if (obj.type === 'arrow') {
+    } else if (obj.type === 'arrow' || obj.type === 'line') {
       obj.x1 = Math.round(obj.x1 + dx);
       obj.y1 = Math.round(obj.y1 + dy);
       obj.x2 = Math.round(obj.x2 + dx);
@@ -2192,12 +2496,6 @@
       renderSvgElement(obj);
     } else if (obj.type === 'pen') {
       obj.d = translateSvgPath(obj.d, dx, dy);
-      if (obj.points) {
-        obj.points.forEach(p => {
-          p.x = Math.round(p.x + dx);
-          p.y = Math.round(p.y + dy);
-        });
-      }
       renderSvgElement(obj);
     }
   }
@@ -2397,6 +2695,7 @@
   let pinchStartZoom = 1;
   let pinchLastMid = { x: 0, y: 0 };
 
+  let palmHintShown = false;
   function getTouchDistAndMid(t0, t1) {
     const dx = t1.clientX - t0.clientX;
     const dy = t1.clientY - t0.clientY;
@@ -2407,9 +2706,36 @@
     };
   }
 
+  // ===== 防手掌誤觸 =====
+  // 偵測到觸控筆後 60 秒內，手指與手掌不會畫線；下筆時也不會被誤判成兩指縮放
+  const PEN_ONLY_MS = 60000;
+  const STROKE_TOOLS = ['pen', 'highlighter', 'rect', 'circle', 'line', 'arrow', 'eraser'];
+  const isPalmTouch = (e) => e.pointerType === 'touch' && STROKE_TOOLS.includes(state.currentTool) && (penDown || Date.now() - lastPenAt < PEN_ONLY_MS);
+  const notePen = (e) => {
+    if (e.pointerType !== 'pen') return;
+    lastPenAt = Date.now();
+    if (e.type === 'pointerdown') penDown = true;
+    else if (e.type === 'pointerup' || e.type === 'pointercancel') penDown = false;
+  };
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, notePen, true));
+
+  function cancelActiveDrawing() {
+    const drawing = state.activeDrawing;
+    if (!drawing) return;
+    state.activeDrawing = null;
+    activePointerId = null;
+    delete state.objects[drawing.id];
+    removeObjectDOM(drawing.id);
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    if (liveSegmentIndex > 0 && liveRef) liveRef.child(liveStrokeKey).remove().catch(() => {});
+    liveSentCount = liveSegmentIndex = 0;
+  }
+
   els.canvasViewport.addEventListener('touchstart', (e) => {
     if (e.touches && e.touches.length >= 2) {
       e.preventDefault();
+      if (penDown || Date.now() - lastPenAt < 1000) return; // 正在用筆書寫，其他接觸點是手掌
       isPinching = true;
       state.isPanning = false;
       state.isMarqueeSelecting = false;
@@ -2417,16 +2743,9 @@
 
       // 若第一指剛觸碰瞬間觸發了未完成的短筆劃，取消該誤觸筆劃
       if (state.activeDrawing) {
-        const tempId = state.activeDrawing.id;
         const pts = state.activeDrawing.points;
-        if (!pts || pts.length <= 6) {
-          delete state.objects[tempId];
-          const el = document.getElementById('svg_' + tempId);
-          if (el && el.parentNode) el.parentNode.removeChild(el);
-        } else {
-          pushObjectUpdate(state.activeDrawing);
-        }
-        state.activeDrawing = null;
+        if (!pts || pts.length <= 6) cancelActiveDrawing();
+        else finishActiveDrawing();
       }
 
       const info = getTouchDistAndMid(e.touches[0], e.touches[1]);
@@ -2461,7 +2780,23 @@
   });
 
   els.canvasViewport.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'pen') isPinching = false;
     if (isPinching) return;
+    if (isPalmTouch(e)) {
+      if (!palmHintShown) {
+        palmHintShown = true;
+        flashToast('✍️ 使用觸控筆時，手指不會畫線；可用兩指移動或縮放畫面');
+      }
+      return;
+    }
+    // 手掌先碰到螢幕、筆才落下：取消手掌畫出的痕跡，改以筆為準
+    if (state.activeDrawing) {
+      if (e.pointerType === 'touch' && !e.isPrimary) return;
+      if (e.pointerType === 'pen' && activePointerType === 'touch') cancelActiveDrawing();
+      else finishActiveDrawing(); // 上一筆在視窗外放開，先把它收尾
+    }
+    activePointerId = e.pointerId;
+    activePointerType = e.pointerType;
     // 抓手平移模式 (空白鍵、中鍵或手掌工具)
     if (state.currentTool === 'hand' || e.button === 1 || isSpacePressed) {
       state.isPanning = true;
@@ -2481,14 +2816,17 @@
     const objId = 'obj_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
     // 1. 手繪畫筆 (Pen)
-    if (state.currentTool === 'pen') {
+    if (state.currentTool === 'pen' || state.currentTool === 'highlighter') {
+      const isHighlighter = state.currentTool === 'highlighter';
+      liveSentCount = liveSegmentIndex = 0;
       state.activeDrawing = {
         id: objId,
         type: 'pen',
         author: myName,
         authorId: myClientId,
-        color: state.currentColor,
-        strokeWidth: state.currentStrokeWidth,
+        color: isHighlighter ? state.highlighterColor : state.currentColor,
+        strokeWidth: isHighlighter ? ({ 2: 12, 4: 20, 8: 32 }[state.currentStrokeWidth] || 20) : state.currentStrokeWidth,
+        ...(isHighlighter ? { highlighter: true } : {}),
         d: `M ${pos.x.toFixed(1)} ${pos.y.toFixed(1)}`,
         points: [pos]
       };
@@ -2533,11 +2871,11 @@
       state.objects[objId] = state.activeDrawing;
       renderSvgElement(state.activeDrawing);
     }
-    // 4. 箭頭直線 (Arrow)
-    else if (state.currentTool === 'arrow') {
+    // 4. 箭頭與直線 (Arrow / Line)
+    else if (state.currentTool === 'arrow' || state.currentTool === 'line') {
       state.activeDrawing = {
         id: objId,
-        type: 'arrow',
+        type: state.currentTool,
         author: myName,
         authorId: myClientId,
         color: state.currentColor,
@@ -2621,8 +2959,18 @@
     }
   });
 
+  // 文字工具在 click 時建立輸入框，平板才能順利跳出鍵盤
+  els.canvasViewport.addEventListener('click', (e) => {
+    if (state.currentTool !== 'text' || isPinching || isSpacePressed) return;
+    if (!isStudentAllowedToEdit()) return;
+    const pos = screenToWorld(e.clientX, e.clientY);
+    setTool('select');
+    createTextObject(pos.x, pos.y);
+  });
+
   window.addEventListener('pointermove', (e) => {
     if (isPinching) return;
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
     if (state.isPanning) {
       state.view.x = e.clientX - state.panStart.x;
       state.view.y = e.clientY - state.panStart.y;
@@ -2640,12 +2988,21 @@
     const d = state.activeDrawing;
 
     if (d.type === 'pen') {
-      const lastPoint = d.points[d.points.length - 1];
+      // 取回瀏覽器合併掉的中間點，快速書寫時線條比較圓滑
+      const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       const minDistance = 0.75 / (state.view.zoom || 1);
-      if (lastPoint && Math.hypot(pos.x - lastPoint.x, pos.y - lastPoint.y) < minDistance) return;
-      d.points.push(pos);
-      d.d += ` L ${pos.x.toFixed(1)} ${pos.y.toFixed(1)}`;
+      let changed = false;
+      (events.length ? events : [e]).forEach(ev => {
+        const point = screenToWorld(ev.clientX, ev.clientY);
+        const lastPoint = d.points[d.points.length - 1];
+        if (lastPoint && Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y) < minDistance) return;
+        d.points.push(point);
+        d.d += ` L ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+        changed = true;
+      });
+      if (!changed) return;
       renderSvgElement(d);
+      queueLiveStroke();
     } else if (d.type === 'rect') {
       d.x = Math.min(d.startX, pos.x);
       d.y = Math.min(d.startY, pos.y);
@@ -2658,9 +3015,16 @@
       d.rx = Math.abs(pos.x - d.startX) / 2;
       d.ry = Math.abs(pos.y - d.startY) / 2;
       renderSvgElement(d);
-    } else if (d.type === 'arrow') {
+    } else if (d.type === 'arrow' || d.type === 'line') {
       d.x2 = pos.x;
       d.y2 = pos.y;
+      if (d.type === 'line' && e.shiftKey) {
+        // 按住 Shift 畫水平、垂直或 45 度線
+        const length = Math.hypot(pos.x - d.x1, pos.y - d.y1);
+        const angle = Math.round(Math.atan2(pos.y - d.y1, pos.x - d.x1) / (Math.PI / 4)) * (Math.PI / 4);
+        d.x2 = d.x1 + length * Math.cos(angle);
+        d.y2 = d.y1 + length * Math.sin(angle);
+      }
       renderSvgElement(d);
     }
   });
@@ -2668,7 +3032,9 @@
   // 空白鍵平移畫布全域狀態 (Item 4)
   let isSpacePressed = false;
 
-  window.addEventListener('pointerup', (event) => {
+  function endPointer(event) {
+    if (activePointerId !== null && event.pointerId !== activePointerId) return;
+    activePointerId = null;
     if (state.isErasing) {
       state.isErasing = false;
     }
@@ -2679,24 +3045,59 @@
         els.canvasViewport.classList.add('cursor-grab');
       }
     }
-
-    if (state.activeDrawing) {
-      const finishedObj = state.activeDrawing;
-      state.activeDrawing = null;
-      if (finishedObj.type === 'pen' && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
-        const finalPoint = screenToWorld(event.clientX, event.clientY);
-        const lastPoint = finishedObj.points[finishedObj.points.length - 1];
-        if (!lastPoint || Math.hypot(finalPoint.x - lastPoint.x, finalPoint.y - lastPoint.y) > 0.01) {
-          finishedObj.points.push(finalPoint);
-          finishedObj.d += ` L ${finalPoint.x.toFixed(1)} ${finalPoint.y.toFixed(1)}`;
-          renderSvgElement(finishedObj);
-        }
-      }
-      // 寫入 Firebase 同步
-      pushObjectUpdate(finishedObj);
-      pushHistoryAction({ type: 'create', objects: [JSON.parse(JSON.stringify(finishedObj))] });
+    if (!state.activeDrawing) return;
+    if (event.type === 'pointercancel') {
+      // 系統中斷觸控時，已寫了一段的筆跡保留，其餘取消
+      if (state.activeDrawing.type === 'pen' && state.activeDrawing.points.length > 6) finishActiveDrawing();
+      else cancelActiveDrawing();
+      return;
     }
-  });
+    const d = state.activeDrawing;
+    if (d.type === 'pen' && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+      const finalPoint = screenToWorld(event.clientX, event.clientY);
+      const lastPoint = d.points[d.points.length - 1];
+      if (!lastPoint || Math.hypot(finalPoint.x - lastPoint.x, finalPoint.y - lastPoint.y) > 0.01) d.points.push(finalPoint);
+    }
+    finishActiveDrawing();
+  }
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
+
+  function finishActiveDrawing() {
+    const obj = state.activeDrawing;
+    if (!obj) return;
+    if (obj.type !== 'pen') {
+      const size = obj.type === 'rect' ? Math.hypot(obj.width, obj.height)
+        : obj.type === 'circle' ? Math.hypot(obj.rx, obj.ry) * 2
+        : Math.hypot(obj.x2 - obj.x1, obj.y2 - obj.y1);
+      if (size * (state.view.zoom || 1) < 5) { cancelActiveDrawing(); return; } // 只點一下，不留下看不見的小物件
+      delete obj.startX;
+      delete obj.startY;
+      ['x', 'y', 'width', 'height', 'cx', 'cy', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2'].forEach(key => {
+        if (typeof obj[key] === 'number') obj[key] = Math.round(obj[key] * 10) / 10;
+      });
+    } else {
+      // 只存線條路徑，不再另存一份座標
+      const pts = simplifyPoints(obj.points, strokeTolerance());
+      if (pts.length === 1) pts.push(pts[0]);
+      obj.d = pointsToSvgPath(pts);
+      delete obj.points;
+    }
+    state.activeDrawing = null;
+    activePointerId = null;
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    renderSvgElement(obj);
+    if (liveSegmentIndex > 0 && roomRef && objectsRef) {
+      // 正式筆跡寫入與預覽清除同時完成，同學端不會閃爍
+      const pageKey = getPageKey();
+      trackWrite(roomRef.update({ [`pages/${pageKey}/objects/${obj.id}`]: obj, [`live/${pageKey}/${liveStrokeKey}`]: null }));
+    } else {
+      pushObjectUpdate(obj);
+    }
+    liveSentCount = liveSegmentIndex = 0;
+    pushHistoryAction({ type: 'create', objects: [JSON.parse(JSON.stringify(obj))] });
+  }
 
   // 滾輪縮放 (平滑對準滑鼠游標)
   els.canvasViewport.addEventListener('wheel', (e) => {
@@ -2723,6 +3124,17 @@
       e.preventDefault();
       redo();
       return;
+    }
+
+    // 工具快捷鍵（與按鈕提示一致）
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+      const tool = { v: 'select', p: 'pen', m: 'highlighter', r: 'rect', o: 'circle', l: 'line', a: 'arrow', t: 'text', s: 'sticky', h: 'hand', e: 'eraser' }[e.key.toLowerCase()];
+      const button = tool && els.floatingToolbar.querySelector(`.tool-btn[data-tool="${tool}"]`);
+      if (button && !button.disabled && !state.activeDrawing) {
+        e.preventDefault();
+        setTool(tool);
+        return;
+      }
     }
 
     // 空白鍵按住準備拖曳 (Item 4)
@@ -3108,7 +3520,7 @@
     if (!objectsRef) return;
     const ref = objectsRef.child(obj.id);
     if (!before) {
-      ref.set(obj).catch(err => console.error('Firebase object sync error:', err));
+      trackWrite(ref.set(obj));
       return;
     }
     const changes = {};
@@ -3118,8 +3530,12 @@
         changes[key] = obj[key] === undefined ? null : obj[key];
       }
     });
+    if (legacyPointIds.has(obj.id)) {
+      changes.points = null;
+      legacyPointIds.delete(obj.id);
+    }
     if (Object.keys(changes).length) {
-      ref.update(changes).catch(err => console.error('Firebase object sync error:', err));
+      trackWrite(ref.update(changes));
     }
   }
 
@@ -3129,7 +3545,7 @@
       removeObjectDOM(id);
       return;
     }
-    objectsRef.child(id).remove().catch(err => console.error(err));
+    trackWrite(objectsRef.child(id).remove());
   }
 
   // ===== 老師權限開關點擊事件 =====
@@ -3450,7 +3866,8 @@
   els.colorPalette.querySelectorAll('.color-swatch').forEach(sw => {
     sw.onclick = () => {
       const color = sw.dataset.color;
-      state.currentColor = color;
+      if (state.currentTool === 'highlighter') state.highlighterColor = color;
+      else state.currentColor = color;
       els.colorCurrentDot.style.background = color;
       els.colorPalette.style.display = 'none';
     };
@@ -4409,14 +4826,45 @@
         ctx.lineWidth = (obj.strokeWidth || 4) * 1.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        if (obj.points && obj.points.length > 1) {
-          ctx.beginPath();
-          ctx.moveTo(obj.points[0].x, obj.points[0].y);
-          for (let i = 1; i < obj.points.length; i++) {
-            ctx.lineTo(obj.points[i].x, obj.points[i].y);
+        const d = obj.d || pointsToSvgPath(Object.values(obj.points || {}));
+        if (d) {
+          ctx.save();
+          if (obj.highlighter) {
+            ctx.globalAlpha = 0.4;
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.lineWidth = obj.strokeWidth || 20;
           }
-          ctx.stroke();
+          ctx.stroke(new Path2D(d));
+          ctx.restore();
         }
+      } else if (obj.type === 'line') {
+        ctx.strokeStyle = obj.color || '#1e293b';
+        ctx.lineWidth = (obj.strokeWidth || 4) * 1.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(obj.x1, obj.y1);
+        ctx.lineTo(obj.x2, obj.y2);
+        ctx.stroke();
+      } else if (obj.type === 'arrow') {
+        ctx.fillStyle = obj.color || '#1e293b';
+        ctx.fill(new Path2D(getArrowPathData(obj.x1 || 0, obj.y1 || 0, obj.x2 || 0, obj.y2 || 0, obj.strokeWidth || 4)));
+      } else if (obj.type === 'text') {
+        const size = obj.fontSize || 28;
+        ctx.fillStyle = obj.color || '#1e293b';
+        ctx.font = `600 ${size}px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif`;
+        ctx.textBaseline = 'top';
+        const maxWidth = (obj.width || size * 32) - 7;
+        let lineY = obj.y + 4 + size * 0.2;
+        (obj.text || '').split('\n').forEach(paragraph => {
+          let line = '';
+          for (const ch of paragraph) {
+            if (line && ctx.measureText(line + ch).width > maxWidth) { ctx.fillText(line, obj.x + 4, lineY); lineY += size * 1.4; line = ''; }
+            line += ch;
+          }
+          ctx.fillText(line, obj.x + 4, lineY);
+          lineY += size * 1.4;
+        });
+        ctx.textBaseline = 'alphabetic';
       } else if (obj.type === 'rect') {
         ctx.strokeStyle = obj.color || '#1e293b';
         ctx.lineWidth = (obj.strokeWidth || 3) * 1.5;
@@ -4565,7 +5013,7 @@
     if (!t) {
       t = document.createElement('div');
       t.id = 'whiteboardToast';
-      t.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.92); color:#fff; padding:8px 20px; border-radius:24px; font-size:13px; font-weight:600; z-index:9999; box-shadow:0 6px 18px rgba(0,0,0,0.25); pointer-events:none; transition:all 0.2s;';
+      t.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.92); color:#fff; padding:8px 20px; border-radius:24px; font-size:14px; font-weight:600; z-index:9999; box-shadow:0 6px 18px rgba(0,0,0,0.25); pointer-events:none; transition:all 0.2s;';
       document.body.appendChild(t);
     }
     t.textContent = msg;

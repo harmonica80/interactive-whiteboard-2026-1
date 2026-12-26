@@ -717,6 +717,35 @@
       user-select: text;
     }
 
+    /* 文字物件 */
+    .board-text {
+      position: absolute;
+      max-width: 32em;
+      padding: 4px;
+      box-sizing: border-box;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      cursor: move;
+    }
+    .board-text .sticky-content {
+      min-width: 24px;
+      min-height: 1.4em;
+      outline: none;
+      user-select: none;
+    }
+    .board-text .sticky-content[contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    #canvasViewport.cursor-eraser .board-text .sticky-content {
+      pointer-events: none;
+    }
+
     .board-sticky-note a {
       color: #0284c7;
       text-decoration: underline;
@@ -901,6 +930,17 @@
       .tool-btn-history {
         width: 26px !important;
         height: 24px !important;
+      }
+    }
+
+    /* 手機橫向等高度很小的畫面：工具改為四欄，避免超出上下邊界 */
+    @media (max-height: 520px) {
+      .toolbar-grid {
+        grid-template-columns: repeat(4, 30px) !important;
+      }
+      .toolbar-styles {
+        flex-direction: row !important;
+        justify-content: center;
       }
     }
 
@@ -1642,6 +1682,27 @@
       display: none;
     }
 
+    .offline-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(92%, 620px);
+      box-sizing: border-box;
+      background: var(--danger-color);
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      z-index: 40;
+      display: none;
+    }
+
     /* 隱藏原生檔案上傳 input */
     .hidden-file-input {
       display: none;
@@ -1981,6 +2042,12 @@
               <path d="m3 21 2.2-.8-1.4-1.4L3 21z" fill="currentColor"/>
             </svg>
           </button>
+          <!-- 2b. 螢光筆 -->
+          <button class="tool-btn" data-tool="highlighter" title="螢光筆 (M)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" fill="#fde047"/>
+            </svg>
+          </button>
           <!-- 3. 矩形 -->
           <button class="tool-btn" data-tool="rect" title="矩形方框 (R)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1993,11 +2060,23 @@
               <circle cx="12" cy="12" r="9"/>
             </svg>
           </button>
-          <!-- 5. 箭頭直線 -->
+          <!-- 4b. 直線 -->
+          <button class="tool-btn" data-tool="line" title="直線 (L，按住 Shift 畫水平、垂直或 45 度)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="20" x2="20" y2="4"/>
+            </svg>
+          </button>
+          <!-- 5. 箭頭 -->
           <button class="tool-btn" data-tool="arrow" title="箭頭指示線 (A)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="19" x2="19" y2="5"/>
               <polyline points="10 5 19 5 19 14"/>
+            </svg>
+          </button>
+          <!-- 5b. 文字 -->
+          <button class="tool-btn" data-tool="text" title="文字 (T)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
             </svg>
           </button>
           <!-- 6. 便利貼 (Sticky Note - 黃色便條紙圖示) -->
@@ -2075,7 +2154,7 @@
               <div class="color-swatch" style="background:#8b5cf6;" data-color="#8b5cf6"></div>
             </div>
           </div>
-          <select class="stroke-size-select" id="strokeSizeSelect" title="筆刷粗細">
+          <select class="stroke-size-select" id="strokeSizeSelect" title="筆刷粗細與文字大小">
             <option value="2">細</option>
             <option value="4" selected>中</option>
             <option value="8">粗</option>
@@ -2098,6 +2177,9 @@
           </button>
         </div>
       </aside>
+
+      <!-- 斷線提示 -->
+      <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite"></div>
 
       <!-- 唯讀提示 Banner -->
       <div class="readonly-banner" id="readonlyBanner">
@@ -2183,6 +2265,10 @@
             <li><strong>剪貼簿即時貼上</strong>：在白板上按 <code>Ctrl+V</code>，若為圖片將自動置中貼上；若為文字將自動生成<strong>黃色便利貼</strong>，且文字中的網址會自動轉換為超連結！</li>
             <li><strong>PDF 頁面解析插入</strong>：點選工具列「📄 PDF」圖示，即可自由預覽勾選所需頁面，系統會自動在畫布上整齊依序編排不重疊。</li>
             <li><strong>教學控場與權限</strong>：老師可在上方即時開關「🔒 學生可編輯」、「👥 可動他人物件（關閉時學生僅能動自己物件）」、「🎯 全班跟隨視角 / 自由分組」，並可切換「👤 作者姓名標籤」。</li>
+            <li><strong>書寫與標記</strong>：鉛筆、螢光筆、直線、箭頭與形狀都可調整顏色和粗細；按住 <code>Shift</code> 可畫出水平、垂直或 45 度的直線。</li>
+            <li><strong>文字</strong>：選「文字」後在畫布上點一下就能打字，點其他地方完成輸入；雙擊文字可以再修改，拖曳角落可放大縮小。</li>
+            <li><strong>觸控筆</strong>：使用觸控筆時，手掌和手指不會畫出線條，兩指仍可移動或縮放畫面。</li>
+            <li><strong>斷線時</strong>：畫面上方會顯示提示，可以繼續書寫，但請不要關閉或重新整理頁面，連線後會自動送出。</li>
             <li><strong>畫布縮放與平移</strong>：使用手掌工具拖曳（或按住空白鍵 / 滑鼠滾輪拖曳），滾輪可自由放大縮小。</li>
           </ol>
         </div>
@@ -2366,6 +2452,6 @@
 
   </div>
 
-  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c9"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c10"></script>
 </body>
 </html>
