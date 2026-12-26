@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +34,7 @@ const roomRules = ({ room, teacher, strictName }) => {
   const mustMatchName = strictName ? `(${strictName} && !${allowsOutside})` : 'false'
   // 未開放名單外加入時，不能自行建立新的同學資料
   const ownProfile = `${isSelf} && (${student}.exists() || ${allowsOutside})`
+  const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
   const nameMatches = `(newData.child('nameKey').isString() && newData.child('nameKey').val().matches(/^[0-9a-f_]+$/) && ${nameIndex}.child(newData.child('nameKey').val()).child(${linkedUid}).exists())`
@@ -63,6 +64,23 @@ const roomRules = ({ room, teacher, strictName }) => {
         '.validate': 'newData.isString() && newData.val().length > 0 && newData.val().length <= 100'
       }
     },
+    // 出缺席：驗證碼與全班簽到記錄只有老師能讀；同學只能在簽到期間，以正確的驗證碼送出自己的一筆
+    attendance: {
+      '.read': teacher,
+      '.write': teacher,
+      activeCheckIn: {
+        status: { '.read': signedIn, code: { '.validate': 'false' } },
+        records: {
+          $uid: {
+            '.read': isSelf,
+            '.write': `${isSelf} && !data.exists() && ${checkIn}.child('status').child('active').val() === true && newData.child('code').val() === ${checkIn}.child('code').val() && newData.child('sessionId').val() === ${checkIn}.child('sessionId').val() && newData.child('uid').val() === $uid && newData.child('time').val() === now && !newData.child('awarded').exists()`
+          }
+        }
+      }
+    },
+    // 點數結算與分組（含小組點數）：限老師更改；結算記錄只有老師能讀
+    points: { '.read': teacher, '.write': teacher },
+    ...Object.fromEntries((strictName ? ['activeGroups', 'groupSets'] : ['groups']).map(path => [path, { '.read': signedIn, '.write': teacher }])),
     quiz: {
       '.read': teacher,
       students: {
@@ -77,9 +95,6 @@ const roomRules = ({ room, teacher, strictName }) => {
           lastLoginAt: { '.write': `${ownProfile} && newData.isNumber()` },
           rosterPending: { '.write': `${ownProfile} && newData.val() === false` },
           deletedAt: { '.write': `${ownProfile} && !newData.exists() && !data.exists()` },
-          // 簽到送點數目前由同學的裝置寫入，第 5 步改為老師加分後即移除
-          points: { '.write': `${ownProfile} && newData.isNumber()` },
-          pointsLog: { $log: { '.write': `${ownProfile} && !data.exists()` } },
           // 備註改存 studentNotes，避免同學讀到
           note: { '.validate': 'false' }
         }

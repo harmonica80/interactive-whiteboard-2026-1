@@ -37,6 +37,12 @@ export class Server {
           return { val: () => value, exists: () => value !== null }
         },
         set: async value => commit(as().write('/' + path, plain(value), { now: this.time }), path),
+        // 與 Firebase 相同：傳回 undefined 代表不寫入
+        transaction: async update => {
+          const value = update(this.value(path))
+          if (value !== undefined) commit(as().write('/' + path, plain(value), { now: this.time }), path)
+          return { committed: value !== undefined }
+        },
         remove: async () => commit(as().write('/' + path, null, { now: this.time }), path),
         update: async values => commit(as().update('/' + path.replace(/^\//, ''), plain(values), { now: this.time }), path)
       })

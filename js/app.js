@@ -19341,6 +19341,8 @@ class App {
       this._stopWatchingClasses?.();
       this._stopWatchingClasses = null;
       this.stopWatchingStudentNotes();
+      this._stopWatchingCheckIn?.();
+      this._stopWatchingCheckIn = null;
       this._allRegisteredClasses = [];
     }
     if (!this._allRegisteredClasses) return; // 清單尚未讀取完成，讀到後會自動顯示
@@ -19383,6 +19385,7 @@ class App {
   // 只有老師登入後才讀取全部班級清單，同學的裝置不下載
   initAdminClassManagement() {
     this.watchStudentNotes();
+    this.watchCheckInRewards();
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -24287,8 +24290,65 @@ class App {
     });
   }
 
+  // 老師登入後監看簽到記錄，由老師的裝置發放獎勵點數；簽到期間沒有老師在線上時，下次登入會自動補發
+  watchCheckInRewards() {
+    if (this._stopWatchingCheckIn || !this.isAdmin || typeof db === 'undefined' || !db) return;
+    const ref = db.ref('attendance/activeCheckIn');
+    const listener = ref.on('value', snapshot => {
+      this.syncActiveCheckIn(snapshot.val());
+      this.settleCheckInRewards(snapshot.val()).catch(() => {});
+    }, error => {
+      this._stopWatchingCheckIn = null;
+      console.warn('無法讀取簽到記錄:', error);
+    });
+    this._stopWatchingCheckIn = () => ref.off('value', listener);
+  }
+
+  /**
+   * 發放限時簽到的獎勵點數。每位同學每次簽到只發一次：以簽到代號作為點數記錄的代號，
+   * 並用交易寫入，老師同時開著多台裝置也不會重複加分。
+   */
+  settleCheckInRewards(checkIn) {
+    const points = parseInt(checkIn?.rewardPoints, 10) || 0;
+    if (!this.isAdmin || points <= 0 || !checkIn.sessionId) return Promise.resolve();
+    this._checkInRewarding ||= new Set();
+    const reason = checkIn.title ? `限時動態簽到（${checkIn.title}）` : '限時動態簽到獎勵';
+    return Promise.all(Object.entries(checkIn.records || {}).map(async ([uid, record]) => {
+      // 舊版網頁的簽到沒有 sessionId，點數已由同學的裝置寫入，不再補發
+      if (!record || record.awarded !== undefined || record.sessionId !== checkIn.sessionId) return;
+      const key = `${uid}/${checkIn.sessionId}`;
+      if (this._checkInRewarding.has(key)) return;
+      this._checkInRewarding.add(key);
+      try {
+        const logId = `checkin_${checkIn.sessionId}`;
+        await db.ref('quiz/students').child(uid).transaction(student => {
+          if (student?.deletedAt || student?.pointsLog?.[logId]) return undefined;
+          const balance = (parseInt(student?.points, 10) || 0) + points;
+          return {
+            ...(student || { name: record.name || '同學', avatar: record.avatar ?? 0 }),
+            points: balance,
+            pointsLog: { ...student?.pointsLog, [logId]: { amount: points, balance, reason, type: 'checkIn', timestamp: Date.now() } },
+            updatedAt: Date.now()
+          };
+        });
+        await db.ref(`attendance/activeCheckIn/records/${uid}/awarded`).set(points);
+      } catch (error) {
+        this._checkInRewarding.delete(key); // 下次更新或重新登入時再補發
+        console.warn('簽到點數發放失敗:', error);
+        throw error;
+      }
+    }));
+  }
+
   // 🚀 教師端啟動限時簽到 (支援智慧雙軌：全新一輪簽到 / 補簽模式)
   async startDynamicCheckIn() {
+    if (!this.isAdmin || this._startingCheckIn) return;
+    this._startingCheckIn = true;
+    try { await this.launchDynamicCheckIn(); }
+    finally { this._startingCheckIn = false; }
+  }
+
+  async launchDynamicCheckIn() {
     const db = window.db;
     if (!db) {
       if (this.showNotification) this.showNotification('⚠️ 資料庫尚未連線，請稍候重試。');
@@ -24325,6 +24385,18 @@ class App {
       startedAt: Date.now()
     };
 
+    // 清除前次記錄或更換獎勵點數前，先補發尚未入帳的點數
+    try {
+      await this.settleCheckInRewards((await db.ref('attendance/activeCheckIn').once('value')).val());
+    } catch (e) {
+      this.activeCheckInState = null;
+      this.showNotification('簽到未啟動', '前一次簽到的獎勵點數尚未入帳，請檢查網路後再試一次。');
+      return;
+    }
+
+    // 新版規則由資料庫比對驗證碼，不把驗證碼廣播給同學的裝置
+    const hideCode = await this.usesDatabaseRules();
+
     if (mode === 'new') {
       // 全新一輪簽到：清空 records
       this.activeCheckInRecords = {};
@@ -24346,10 +24418,36 @@ class App {
       duration,
       expireAt,
       rewardPoints,
-      code,
+      ...(hideCode ? {} : { code }),
       startedAt: this.activeCheckInState.startedAt
     });
 
+    this.trackActiveCheckIn();
+    this.renderAttendanceCheckInPanel();
+    if (this.showNotification) {
+      const modeText = mode === 'makeup' ? '【補簽模式】' : '【全新一輪簽到】';
+      this.showNotification(`🚀 限時動態簽到已啟動 ${modeText}！驗證碼：【${code}】`);
+    }
+  }
+
+  // 與資料庫同步簽到狀態：老師重新整理後可接續，多台裝置的倒數也不會互相影響；已超過時間則直接截止
+  syncActiveCheckIn(checkIn) {
+    if (!this.isAdmin || this._startingCheckIn || !checkIn?.sessionId) return;
+    const { records, status, ...remote } = checkIn, local = this.activeCheckInState;
+    if (!remote.active) {
+      if (local?.active) { local.active = false; this.renderAttendanceCheckInPanel(); }
+      return;
+    }
+    if (local?.active && local.sessionId === remote.sessionId) { local.expireAt = remote.expireAt; return; }
+    this.activeCheckInState = remote;
+    this.activeCheckInRecords = records || {};
+    if (remote.duration > 0 && Date.now() >= remote.expireAt) { this.stopDynamicCheckIn(); return; }
+    this.trackActiveCheckIn();
+    this.renderAttendanceCheckInPanel();
+  }
+
+  // 監看簽到記錄並倒數計時，時間到自動截止
+  trackActiveCheckIn() {
     // 掛載即時 records 監聽器
     if (this.checkInListenerRef) {
       this.checkInListenerRef.off();
@@ -24364,7 +24462,7 @@ class App {
 
     // 啟動本機定時倒數
     if (this.checkInTimerId) clearInterval(this.checkInTimerId);
-    if (duration > 0) {
+    if (this.activeCheckInState.duration > 0) {
       this.checkInTimerId = setInterval(() => {
         if (!this.activeCheckInState || !this.activeCheckInState.active) {
           clearInterval(this.checkInTimerId);
@@ -24382,16 +24480,11 @@ class App {
         }
       }, 1000);
     }
-
-    this.renderAttendanceCheckInPanel();
-    if (this.showNotification) {
-      const modeText = mode === 'makeup' ? '【補簽模式】' : '【全新一輪簽到】';
-      this.showNotification(`🚀 限時動態簽到已啟動 ${modeText}！驗證碼：【${code}】`);
-    }
   }
 
   // 延長簽到時間
   async extendDynamicCheckIn(seconds = 30) {
+    if (!this.isAdmin) return;
     if (!this.activeCheckInState || !this.activeCheckInState.active) return;
     const db = window.db;
     if (!db) return;
@@ -24411,6 +24504,7 @@ class App {
 
   // 🛑 教師端截止簽到
   async stopDynamicCheckIn() {
+    if (!this.isAdmin) return;
     if (this.checkInTimerId) {
       clearInterval(this.checkInTimerId);
       this.checkInTimerId = null;
@@ -24422,8 +24516,7 @@ class App {
 
     const db = window.db;
     if (db) {
-      await db.ref('attendance/activeCheckIn/active').set(false);
-      await db.ref('attendance/activeCheckIn/status').set({ active: false });
+      await db.ref('attendance/activeCheckIn').update({ active: false, status: { active: false } });
     }
 
     if (document.fullscreenElement) {
@@ -24463,6 +24556,7 @@ class App {
 
   // 📋 將簽到結果套入當堂點名單並存檔
   async applyCheckInToAttendanceSession() {
+    if (!this.isAdmin) return;
     const students = this.getAdminAllStudents();
     if (students.length === 0) {
       if (this.showNotification) this.showNotification('⚠️ 目前班級無任何學生資料可套用。');
@@ -24649,7 +24743,7 @@ class App {
       banner.style.background = 'linear-gradient(90deg, #10b981 0%, #059669 100%)';
       banner.innerHTML = `
         <span style="font-size: 18px;">✅</span>
-        <span>您已成功完成本堂課簽到！無需重複輸入 (獲得獎勵 +${status.rewardPoints || 1} 點)</span>
+        <span>您已成功完成本堂課簽到！無需重複輸入 ${status.rewardPoints > 0 ? `（出席獎勵 +${status.rewardPoints} 點由老師端發放）` : ''}</span>
         <button type="button" class="presentation-tool-btn" onclick="document.getElementById('studentCheckInBanner').style.display='none'" style="background: rgba(255,255,255,0.25); color: #ffffff; border: none; padding: 3px 10px; border-radius: 20px; font-size: 13px; cursor: pointer;">✕ 關閉</button>
       `;
       return;
@@ -24727,7 +24821,7 @@ class App {
     if (rewardBadge) {
       if (status.rewardPoints && status.rewardPoints > 0) {
         rewardBadge.style.display = 'inline-block';
-        rewardBadge.textContent = `⭐ 獲得獎勵 +${status.rewardPoints} 點`;
+        rewardBadge.textContent = `⭐ 出席獎勵 +${status.rewardPoints} 點，由老師端發放`;
       } else {
         rewardBadge.style.display = 'none';
       }
@@ -24787,13 +24881,16 @@ class App {
       return;
     }
 
-    // 比對驗證碼
-    if (code !== String(status.code)) {
+    // 比對驗證碼；新版規則不會收到正確的驗證碼，改由送出時的資料庫規則比對
+    const showWrongCode = () => {
       if (errorMsg) {
         errorMsg.textContent = '❌ 驗證碼不正確，請觀看老師大螢幕重新輸入！';
         errorMsg.style.display = 'block';
       }
       input.focus();
+    };
+    if (status.code !== undefined && code !== String(status.code)) {
+      showWrongCode();
       return;
     }
 
@@ -24817,81 +24914,29 @@ class App {
       const db = window.db;
       if (!db) return;
 
-      await db.ref(`attendance/activeCheckIn/records/${myUid}`).set({
-        uid: myUid,
-        name: myName,
-        avatar: myAvatar,
-        code,
-        time: Date.now()
-      });
+      const recordRef = db.ref(`attendance/activeCheckIn/records/${myUid}`);
+      // 換裝置補簽等情形：已有簽到記錄就不重複送出
+      if (!(await recordRef.once('value')).exists()) {
+        await this.registerDevice(myUid);
+        try {
+          await recordRef.set({
+            uid: myUid,
+            name: myName,
+            avatar: myAvatar,
+            code,
+            sessionId,
+            time: firebase.database.ServerValue.TIMESTAMP
+          });
+        } catch (error) {
+          if (!this.isPermissionDenied(error)) throw error;
+          showWrongCode();
+          return;
+        }
+      }
 
-      // 標記本機已簽到 (綁定專屬 sessionId)
+      // 標記本機已簽到 (綁定專屬 sessionId)；獎勵點數由老師的裝置發放，入帳時會自動顯示通知
       this.studentSignedCheckInSession = sessionId;
       window.boardStorage.local.setItem('last_signed_checkin_session', sessionId);
-
-      // 若有獎勵點數，寫入點數歷程並更新學生個人點數
-      if (status.rewardPoints && status.rewardPoints > 0) {
-        const rewardPts = parseInt(status.rewardPoints, 10) || 1;
-        let currentPoints = 0;
-        let studentData = {};
-        try {
-          const snap = await db.ref(`quiz/students/${myUid}`).once('value');
-          studentData = snap.val() || {};
-          currentPoints = parseInt(studentData.points, 10) || 0;
-        } catch (e) {
-          console.warn('Failed to read student points from firebase:', e);
-          currentPoints = parseInt(window.boardStorage.local.getItem(`points_${myUid}`) || '0', 10);
-        }
-
-        const newPts = currentPoints + rewardPts;
-        const logId = db.ref('quiz/students').child(myUid).child('pointsLog').push().key || ('log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
-        const sessionTitle = status.title ? `限時動態簽到（${status.title}）` : '限時動態簽到獎勵';
-        const logEntry = {
-          amount: rewardPts,
-          balance: newPts,
-          reason: sessionTitle,
-          type: 'checkIn',
-          timestamp: Date.now()
-        };
-
-        const updates = {};
-        updates[`quiz/students/${myUid}/name`] = myName;
-        updates[`quiz/students/${myUid}/avatar`] = myAvatar !== undefined ? myAvatar : 0;
-        updates[`quiz/students/${myUid}/points`] = newPts;
-        updates[`quiz/students/${myUid}/pointsLog/${logId}`] = logEntry;
-        updates[`quiz/students/${myUid}/updatedAt`] = Date.now();
-
-        await db.ref().update(updates);
-
-        // 同步本地狀態與快取
-        window.boardStorage.local.setItem(`points_${myUid}`, newPts);
-        if (!this.registeredStudents) this.registeredStudents = {};
-        if (!this.registeredStudents[myUid]) {
-          this.registeredStudents[myUid] = {
-            ...studentData,
-            name: myName,
-            avatar: myAvatar !== undefined ? myAvatar : 0,
-            points: newPts,
-            pointsLog: {}
-          };
-        } else {
-          this.registeredStudents[myUid].points = newPts;
-          if (!this.registeredStudents[myUid].pointsLog) this.registeredStudents[myUid].pointsLog = {};
-        }
-        this.registeredStudents[myUid].pointsLog[logId] = logEntry;
-
-        this.studentPreviousPoints = newPts;
-        const badge = document.getElementById('floatingStudentPointsBadge');
-        if (badge) {
-          badge.textContent = `${newPts}`;
-          if (this.showStudentPointsToStudents !== false) {
-            badge.style.display = 'inline-flex';
-          }
-        }
-
-        // 觸發彩帶激勵動畫與通知浮窗
-        this.triggerRewardAnimation(rewardPts, sessionTitle);
-      }
 
       // 更新頂部橫幅為簽到完成
       this.updateStudentCheckInBanner(status);
@@ -24906,13 +24951,19 @@ class App {
       if (rewardBadge) {
         if (status.rewardPoints && status.rewardPoints > 0) {
           rewardBadge.style.display = 'inline-block';
-          rewardBadge.textContent = `⭐ 獲得獎勵 +${status.rewardPoints} 點`;
+          rewardBadge.textContent = `⭐ 出席獎勵 +${status.rewardPoints} 點，由老師端發放`;
         } else {
           rewardBadge.style.display = 'none';
         }
       }
 
       if (errorMsg) errorMsg.style.display = 'none';
+    } catch (error) {
+      console.warn('簽到送出失敗:', error);
+      if (errorMsg) {
+        errorMsg.textContent = '簽到沒有送出，請檢查網路後再試一次。';
+        errorMsg.style.display = 'block';
+      }
     } finally {
       this.isSubmittingCheckIn = false;
     }
@@ -25015,6 +25066,7 @@ class App {
   }
 
   async adminQuickAdjustPoints(uid, amount, reason = '') {
+    if (!this.isAdmin) return;
     if (!uid) return;
     try {
       const student = (this.lastAdminStudentsList || []).find(s => s.uid === uid) || (this.registeredStudents || {})[uid];
@@ -25469,6 +25521,7 @@ class App {
   }
 
   async adminSavePointsAdjust() {
+    if (!this.isAdmin) return;
     const amtInput = document.getElementById('adminPointsAdjustAmount');
     const reasonInput = document.getElementById('adminPointsAdjustReason');
     const amount = parseInt(amtInput ? amtInput.value : 1, 10);
@@ -25712,6 +25765,7 @@ class App {
   }
 
   async adminSaveEditPointLog() {
+    if (!this.isAdmin) return;
     if (!this.currentEditingPointLog) return;
     const { uid, logId, oldAmount } = this.currentEditingPointLog;
     if (!uid || !logId) return;
@@ -25786,6 +25840,7 @@ class App {
   }
 
   adminDeletePointLog(uid, logId) {
+    if (!this.isAdmin) return;
     if (!uid || !logId) return;
     const student = (this.registeredStudents || {})[uid] || (this.lastAdminStudentsList || []).find(s => s.uid === uid);
     const pl = (student && student.pointsLog && student.pointsLog[logId]) ? student.pointsLog[logId] : null;
@@ -25842,6 +25897,7 @@ class App {
 
   // ===== 教師端：點數清空與結算歷程業務 =====
   async adminClearAllStudentPoints() {
+    if (!this.isAdmin) return;
     const classCode = (window.ClassRoomManager && typeof window.ClassRoomManager.getActiveClassCode === 'function')
       ? window.ClassRoomManager.getActiveClassCode()
       : (window.currentClassCode || '');
@@ -26013,6 +26069,7 @@ class App {
   }
 
   async adminExecutePointsSettlement() {
+    if (!this.isAdmin) return;
     const titleInput = document.getElementById('adminPointsSettlementTitleInput');
     const cleanTitle = (titleInput ? titleInput.value : '').trim();
     if (!cleanTitle) {
@@ -26301,6 +26358,7 @@ class App {
   }
 
   adminDeletePointsSettlement(settlementId) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🗑️',
       '刪除點數結算記錄',
@@ -26758,6 +26816,7 @@ class App {
   }
 
   async adminSaveAttendanceSession() {
+    if (!this.isAdmin) return;
     if (!this.currentAttendanceSession || !this.currentAttendanceSession.records) return;
 
     const titleInput = document.getElementById('adminAttendanceSessionTitle');
@@ -26901,6 +26960,7 @@ class App {
   }
 
   async adminDeleteAttendanceSession(sessionId) {
+    if (!this.isAdmin) return;
     if (!sessionId) return;
     this.showConfirmModal(
       '🗑️',
@@ -27250,6 +27310,7 @@ class App {
   }
 
   async adminSaveEditAttendanceSession() {
+    if (!this.isAdmin) return;
     const sess = this.currentEditingAttendanceSession;
     if (!sess || !sess.id || !sess.records) return;
 
@@ -32075,6 +32136,8 @@ async function submitTeacherSetup() {
 }
 
 function logoutAdmin(isAutoIdleLogout = false) {
+  if (window.app.activeCheckInState?.active) window.app.stopDynamicCheckIn(); // 登出前先截止進行中的簽到
+  window.app.activeCheckInState = null;
   window.app.isAdmin = false;
   window.teacherAuthManager?.dbAuth?.logout();
   if (typeof window.app.clearAdminSession === 'function') {

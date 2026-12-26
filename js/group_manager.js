@@ -531,6 +531,7 @@
 
     // 🧹 一鍵清除所有小組目前積分（保留目前分組結構與組員名單）
     async clearAllGroupPoints() {
+      if (!this.app?.isAdmin) return;
       if (!this.activeGroupSet || !this.activeGroupSet.groups || Object.keys(this.activeGroupSet.groups).length === 0) {
         if (this.app && typeof this.app.showNotification === 'function') {
           this.app.showNotification('⚠️ 目前尚未建立任何小組！');
@@ -599,6 +600,7 @@
     // 核心功能 3：歷史分組記錄庫與載入
     // ==========================================
     async saveCurrentToHistory(customName) {
+      if (!this.app?.isAdmin) return;
       if (!this.activeGroupSet || !this.activeGroupSet.groups || Object.keys(this.activeGroupSet.groups).length === 0) {
         if (this.app && this.app.showNotification) {
           this.app.showNotification('⚠️ 目前尚未建立小組，無法儲存為歷史記錄。');
@@ -719,6 +721,7 @@
     }
 
     async deleteHistoryGroupSet(setId) {
+      if (!this.app?.isAdmin) return;
       const db = this.getDb();
       const classCode = this.getActiveClassCode();
       if (!db) return false;
@@ -787,6 +790,7 @@
     // 核心功能 4：小組獨立積分與轉移機制
     // ==========================================
     async addGroupPoints(groupId, deltaPoints, reason = '課堂小組表現優異') {
+      if (!this.app?.isAdmin) return;
       const delta = parseInt(deltaPoints, 10);
       if (isNaN(delta) || delta === 0) return;
       if (!this.activeGroupSet || !this.activeGroupSet.groups || !this.activeGroupSet.groups[groupId]) return;
@@ -826,6 +830,7 @@
     }
 
     async transferGroupPointsToMembers(groupId, options = {}) {
+      if (!this.app?.isAdmin) return;
       if (!this.activeGroupSet || !this.activeGroupSet.groups || !this.activeGroupSet.groups[groupId]) return;
       const g = this.activeGroupSet.groups[groupId];
       const members = g.memberUids || [];
@@ -899,6 +904,7 @@
     }
 
     async saveActiveGroupSet(setData) {
+      if (!this.app?.isAdmin) return;
       this.activeGroupSet = setData;
       const classCode = this.getActiveClassCode();
       const db = this.getDb();
