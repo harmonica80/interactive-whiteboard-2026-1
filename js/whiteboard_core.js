@@ -3309,6 +3309,39 @@
   }
 
   // ===== PDF 頁面解析與選取插入 (圖 2) =====
+  // PDF 與 ZIP 工具只有匯入、匯出時才下載，開啟白板不必先等
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+  const EXTRA_TOOLS = {
+    pdfjs: { src: CDN + 'pdf.js/3.11.174/pdf.min.js', get: () => window.pdfjsLib },
+    jspdf: { src: CDN + 'jspdf/2.5.1/jspdf.umd.min.js', get: () => window.jspdf && window.jspdf.jsPDF },
+    jszip: { src: CDN + 'jszip/3.10.1/jszip.min.js', get: () => window.JSZip }
+  };
+  const extraToolLoads = {};
+  function loadExtraTool(name) {
+    const tool = EXTRA_TOOLS[name];
+    if (tool.get()) return Promise.resolve(tool.get());
+    if (!extraToolLoads[name]) {
+      extraToolLoads[name] = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = tool.src;
+        script.onload = () => {
+          if (name === 'pdfjs' && window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js';
+          }
+          if (tool.get()) resolve(tool.get());
+          else script.onerror();
+        };
+        script.onerror = () => {
+          script.remove();
+          delete extraToolLoads[name]; // 失敗後可再按一次重試
+          reject(new Error('工具下載失敗，請檢查網路後再試一次'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return extraToolLoads[name];
+  }
+
   let currentPdfDoc = null;
   let selectedPdfPages = new Set();
 
@@ -3328,6 +3361,7 @@
       return;
     }
     trackFullscreenBeforeFile();
+    loadExtraTool('pdfjs').catch(() => {}); // 選檔案時先在背景下載
     els.pdfFileInput.click();
   };
 
@@ -3336,8 +3370,13 @@
     const file = e.target.files && e.target.files[0];
     if (!file) return;
 
-    if (!window.pdfjsLib) {
-      flashToast('⏳ PDF 解析元件載入中，請稍候重試！');
+    let pdfjsLib;
+    try {
+      if (!window.pdfjsLib) flashToast('⏳ 正在準備 PDF 工具...');
+      pdfjsLib = await loadExtraTool('pdfjs');
+    } catch (err) {
+      flashToast('⚠️ PDF ' + err.message);
+      els.pdfFileInput.value = '';
       return;
     }
 
@@ -4181,8 +4220,7 @@
         flashToast('正在讀取備份檔案...');
         let jsonStr = '';
         if (file.name.endsWith('.zip')) {
-          const JSZip = window.JSZip;
-          if (!JSZip) throw new Error('ZIP 解析庫未就緒');
+          const JSZip = await loadExtraTool('jszip');
           const zip = await JSZip.loadAsync(file);
           const dataFile = zip.file('whiteboard_data.json');
           if (!dataFile) throw new Error('ZIP 壓縮檔中未找到 whiteboard_data.json');
@@ -4243,9 +4281,11 @@
     const pages = curCanvas.pages || ['page_1'];
     flashToast(`正在匯出多頁 PDF (${pages.length} 頁)...`);
 
-    const { jsPDF } = window.jspdf || {};
-    if (!jsPDF) {
-      flashToast('⚠️ jsPDF 函式庫未載入，請確認網路連線');
+    let jsPDF;
+    try {
+      jsPDF = await loadExtraTool('jspdf');
+    } catch (err) {
+      flashToast('⚠️ PDF ' + err.message);
       return;
     }
 
@@ -4291,9 +4331,11 @@
   // 3. 匯出 ZIP 壓縮包
   async function exportCanvasToZip() {
     flashToast('正在打包 ZIP 壓縮備份...');
-    const JSZip = window.JSZip;
-    if (!JSZip) {
-      flashToast('⚠️ JSZip 函式庫未載入，請確認網路連線');
+    let JSZip;
+    try {
+      JSZip = await loadExtraTool('jszip');
+    } catch (err) {
+      flashToast('⚠️ ZIP ' + err.message);
       return;
     }
 
@@ -4345,9 +4387,10 @@
 
   // 完整白板備份：讀取所有畫布與頁面，讀取失敗時不產生不完整備份。
   async function exportFullWhiteboardToZip() {
-    if (!window.JSZip || !roomRef) { flashToast('⚠️ ZIP 元件或資料庫尚未就緒'); return; }
+    if (!roomRef) { flashToast('⚠️ 資料庫尚未就緒'); return; }
     try {
       flashToast('正在打包完整白板...');
+      const JSZip = await loadExtraTool('jszip');
       const canvases = state.canvases;
       const pages = {};
       for (const [canvasId, canvas] of Object.entries(canvases)) {
@@ -4361,7 +4404,7 @@
         }
       }
       const data = { app: '即時互動白板', version: '1.0', scope: 'full-whiteboard', exportTime: new Date().toISOString(), activeCanvasId: state.activeCanvasId, activePageId: state.activePageId, canvases, pages };
-      const zip = new window.JSZip();
+      const zip = new JSZip();
       zip.file('whiteboard_data.json', JSON.stringify(data));
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
       const url = URL.createObjectURL(blob);

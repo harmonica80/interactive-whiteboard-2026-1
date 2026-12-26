@@ -101,5 +101,7 @@
    - 每次 `git commit` 完成後，**必須同時推送至 `main` 與 `gh-pages` 兩個遠端分支**，確保 GitHub 原始碼與 GitHub Pages 線上環境即時同步：
      ```bash
      git push origin main
-     git push origin main:gh-pages --force
+     npm run deploy
      ```
+   - `main` 保留完整原始碼，**一律只修改 `main`**；`npm run deploy`（`scripts/deploy-pages.mjs`）會把 `js/`、`css/` 壓縮後的版本推送到 `gh-pages`，檔名與路徑不變。首次使用先執行 `npm install`。
+   - 不可直接修改 `gh-pages`，每次部署都會覆蓋。若無法執行部署程式，可改用 `git push origin main:gh-pages --force`，網站功能相同，只是檔案未壓縮。

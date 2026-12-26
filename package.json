@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "http-server . -c-1 -p 4173",
     "check:syntax": "node scripts/check-whiteboard-syntax.mjs",
+    "deploy": "node scripts/deploy-pages.mjs",
     "test:smoke": "playwright test",
     "test": "npm run check:syntax && npm run test:smoke"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
+    "esbuild": "^0.28.2",
     "http-server": "^14.1.1"
   }
 }
