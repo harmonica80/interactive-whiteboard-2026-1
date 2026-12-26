@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +34,34 @@ const roomRules = ({ room, teacher, strictName }) => {
   const mustMatchName = strictName ? `(${strictName} && !${allowsOutside})` : 'false'
   // 未開放名單外加入時，不能自行建立新的同學資料
   const ownProfile = `${isSelf} && (${student}.exists() || ${allowsOutside})`
+  // 這台裝置登記的同學，以及能否在這間教室發表內容
+  const me = `${room}.child('device_links').child(auth.uid).child('uid')`
+  const canPost = `${signedIn} && ${me}.isString() && (${room}.child('quiz').child('students').child(${me}.val()).exists() || ${allowsOutside})`
+  const ownsItem = item => `${signedIn} && ${me}.isString() && ${item}.child('userId').val() === ${me}.val()`
+  // 發表、修改與刪除自己的內容；資料夾與舊的累計按讚數限老師
+  const ownItem = (fields, extra = '') => ({
+    '.write': `(${canPost} && !data.exists() && newData.child('userId').val() === ${me}.val()${extra}) || (${ownsItem('data')} && !newData.exists())`,
+    ...Object.fromEntries(fields.map(([field, valid]) => [field, { '.write': `${ownsItem('data.parent()')} && ${valid}` }]))
+  })
+  const editedAt = ['updatedAt', 'newData.val() === now']
+  const sharedItems = (path, fields) => ({
+    '.read': signedIn,
+    '.write': teacher,
+    $id: {
+      ...ownItem([...fields, editedAt], " && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()"),
+      // 按讚：每人每種表情一次
+      reactedBy: { $uid: { $type: { '.write': `${isSelf} && ${room}.child('${path}').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())` } } }
+    }
+  })
+  const mediaFiles = path => ({
+    '.read': teacher,
+    '.write': teacher,
+    $id: {
+      '.read': signedIn,
+      '.write': `(${canPost} && newData.isString() && !data.exists() && !${room}.child('${path}').child($id).exists()) || (${ownsItem(`${room}.child('${path}').child($id)`)} && !newData.exists())`
+    }
+  })
+  const teacherOnly = { '.read': signedIn, '.write': teacher }
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -64,6 +92,15 @@ const roomRules = ({ room, teacher, strictName }) => {
         '.validate': 'newData.isString() && newData.val().length > 0 && newData.val().length <= 100'
       }
     },
+    // 提問、圖片、影片與留言：同學只能發表，並修改或刪除自己的內容
+    questions: sharedItems('questions', [['text', 'newData.isString()'], ['attachments', 'true']]),
+    images: sharedItems('images', [['filename', 'newData.isString()']]),
+    videos: sharedItems('videos', [['filename', 'newData.isString()']]),
+    image_blobs: mediaFiles('images'),
+    video_blobs: mediaFiles('videos'),
+    attachments: { '.read': teacher, '.write': teacher, $id: { '.read': signedIn, ...ownItem([]) } },
+    comments: { ...teacherOnly, $kind: { $item: { '.indexOn': ['timestamp'], $id: ownItem([['text', 'newData.isString()'], editedAt], " && newData.child('timestamp').val() === now") } } },
+    teacherShares: teacherOnly,
     // 出缺席：驗證碼與全班簽到記錄只有老師能讀；同學只能在簽到期間，以正確的驗證碼送出自己的一筆
     attendance: {
       '.read': teacher,
@@ -80,7 +117,7 @@ const roomRules = ({ room, teacher, strictName }) => {
     },
     // 點數結算與分組（含小組點數）：限老師更改；結算記錄只有老師能讀
     points: { '.read': teacher, '.write': teacher },
-    ...Object.fromEntries((strictName ? ['activeGroups', 'groupSets'] : ['groups']).map(path => [path, { '.read': signedIn, '.write': teacher }])),
+    ...Object.fromEntries((strictName ? ['activeGroups', 'groupSets'] : ['groups']).map(path => [path, teacherOnly])),
     quiz: {
       '.read': teacher,
       students: {
@@ -110,6 +147,7 @@ const roomRules = ({ room, teacher, strictName }) => {
       },
       profileSettings: { '.read': signedIn, '.write': teacher },
       rosterResetAt: { '.read': signedIn, '.write': teacher },
+      ...Object.fromEntries(['questionFolders', 'imageFolders', 'videoFolders', 'teacherShareFolders'].map(path => [path, teacherOnly])),
       // 線上名單：代號以自己的裝置代號開頭才能寫入；歸零限老師
       presence: {
         '.read': signedIn,
@@ -121,6 +159,11 @@ const roomRules = ({ room, teacher, strictName }) => {
     $node: { '.read': signedIn, '.write': signedIn }
   }
 }
+
+// 上層已允許老師讀寫，Firebase 的權限會往下延伸，內層相同的條件可省略以縮小規則
+const withoutRepeated = (node, inherited) => Object.fromEntries(Object.entries(node)
+  .filter(([key, value]) => !(['.read', '.write'].includes(key) && value === inherited))
+  .map(([key, value]) => [key, value && typeof value === 'object' && !Array.isArray(value) ? withoutRepeated(value, inherited) : value]))
 
 export const secureRules = {
   rules: {
@@ -161,7 +204,7 @@ export const secureRules = {
       $code: {
         '.read': managesClass,
         '.write': managesClass,
-        ...roomRules({ room: "root.child('classes').child($code)", teacher: managesClass, strictName: "root.child('registered_classes').child($code).child('requireRealName').val() === true" })
+        ...withoutRepeated(roomRules({ room: "root.child('classes').child($code)", teacher: managesClass, strictName: "root.child('registered_classes').child($code).child('requireRealName').val() === true" }), managesClass)
       }
     },
     // 一次性課堂：由任何一位已登入的老師管理

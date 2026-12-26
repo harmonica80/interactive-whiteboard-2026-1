@@ -177,7 +177,8 @@ test('班級管理：同學不能讀清單、建立、修改或刪除班級，�
   const student = server.device('student')
   assert.equal(await student.classes.checkClassExists('甲班'), true)
   assert.equal(await student.classes.checkClassExists('沒有'), false)
-  await student.rawRef('classes/甲班/questions/q2').set({ text: '同學提問' })
+  await student.rawRef('classes/甲班/device_links/student').set({ uid: 's1', at: TIMESTAMP })
+  await student.rawRef('classes/甲班/questions/q2').set({ text: '同學提問', userId: 's1' })
   for (const attempt of [
     () => student.rawRef('registered_classes').once('value'),
     () => student.rawRef('registered_classes').remove(),

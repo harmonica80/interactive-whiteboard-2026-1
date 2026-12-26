@@ -2965,6 +2965,16 @@ body {
   transform: translateY(0) scale(0.95);
 }
 
+/* 自己按過的表情 */
+.reaction-btn.is-reacted {
+  border-color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-card));
+}
+
+.reaction-btn.is-reacted .reaction-count {
+  color: var(--text-primary);
+}
+
 .reaction-btn .reaction-count {
   font-size: 14px;
   font-weight: bold;

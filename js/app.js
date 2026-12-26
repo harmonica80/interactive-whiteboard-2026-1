@@ -602,14 +602,8 @@ class App {
 
   isItemOwner(item) {
     if (this.isAdmin) return true; // 授課老師/管理員可管理所有內容
-    if (!item) return false;
-    const myUid = this.getUserId();
-    const myName = this.getCurrentUserName();
-    if (item.userId && item.userId === myUid) return true;
-    if (myName && item.user && item.user === myName && myName !== '匿名' && myName !== '訪客' && myName !== '同學') {
-      return true;
-    }
-    return false;
+    // 只以同學代號判斷，不比對顯示名稱，避免取相同名稱就能更動別人的內容
+    return Boolean(item?.userId) && item.userId === this.getUserId();
   }
 
   // ===== 可愛生物與動物暱稱庫 (相容舊版快速推薦) =====
@@ -1769,7 +1763,7 @@ class App {
   // ===== 學生/管理員修改與刪除提問（含附件刪除、更換與新增） =====
   editQuestionPrompt(id) {
     const q = this.questions.find(item => item.id === id);
-    if (!q) return;
+    if (!q || !this.isItemOwner(q)) return;
 
     const origAtts = Array.isArray(q.attachments) ? q.attachments : [];
     const hasOrigAtt = origAtts.length > 0;
@@ -2158,6 +2152,7 @@ class App {
   }
 
   deleteMyQuestion(id) {
+    if (!this.isItemOwner((this.questions || []).find(item => item.id === id))) return;
     this.showConfirmModal(
       '🗑️',
       '確定要刪除此提問嗎？',
@@ -2185,7 +2180,7 @@ class App {
   // ===== 學生/管理員修改與刪除圖片 =====
   editImagePrompt(id) {
     const img = this.images.find(item => item.id === id);
-    if (!img) return;
+    if (!img || !this.isItemOwner(img)) return;
     this.openEditItemModal({
       title: '✏️ 修改圖片名稱/備註',
       initialValue: img.filename || '',
@@ -2212,13 +2207,13 @@ class App {
   }
 
   deleteMyImage(id) {
+    if (!this.isItemOwner((this.images || []).find(item => item.id === id))) return;
     this.showConfirmModal(
       '🖼️',
       '確定要刪除此圖片嗎？',
       '刪除後該圖片及留言回饋將永久移除，無法復原。',
       () => {
-        db.ref('image_blobs').child(id).remove().catch(() => {});
-        db.ref('images').child(id).remove()
+        db.ref().update({ [`images/${id}`]: null, [`image_blobs/${id}`]: null })
           .then(() => {
             if (this.activeImageId === id) {
               const modal = document.getElementById('imageModal');
@@ -2236,7 +2231,7 @@ class App {
   // ===== 學生/管理員修改與刪除影片 =====
   editVideoPrompt(id) {
     const vid = this.videos.find(item => item.id === id);
-    if (!vid) return;
+    if (!vid || !this.isItemOwner(vid)) return;
     this.openEditItemModal({
       title: '✏️ 修改影片標題/備註',
       initialValue: vid.filename || '',
@@ -2263,13 +2258,13 @@ class App {
   }
 
   deleteMyVideo(id) {
+    if (!this.isItemOwner((this.videos || []).find(item => item.id === id))) return;
     this.showConfirmModal(
       '🎥',
       '確定要刪除此影片嗎？',
       '刪除後該影片及留言回饋將永久移除，無法復原。',
       () => {
-        db.ref('video_blobs').child(id).remove().catch(() => {});
-        db.ref('videos').child(id).remove()
+        db.ref().update({ [`videos/${id}`]: null, [`video_blobs/${id}`]: null })
           .then(() => {
             if (this.activeVideoId === id) {
               this.closeVideoModal();
@@ -3922,6 +3917,7 @@ class App {
 
   // ===== 第三優先：清理孤立附件檔案 (釋放資料庫空間與流量) =====
   async cleanOrphanedAttachments() {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🧹',
       '清理孤立附件檔案',
@@ -4769,6 +4765,7 @@ class App {
   // ===== 群組資料夾與心情回饋方法 =====
   // ===== 提問與圖片群組分開管理 =====
   adminCreateQuestionFolder() {
+    if (!this.isAdmin) return;
     const input = document.getElementById('newQuestionFolderName');
     if (!input) return;
     const name = input.value.trim();
@@ -4788,6 +4785,7 @@ class App {
   }
 
   adminDeleteQuestionFolder(folderId) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '📁',
       '確定要刪除此提問群組嗎？',
@@ -4806,6 +4804,7 @@ class App {
   }
 
   adminEditQuestionFolder(folderId) {
+    if (!this.isAdmin) return;
     const f = (this.questionFolders || []).find(item => item.id === folderId);
     if (!f) return;
     this.openEditItemModal({
@@ -4826,6 +4825,7 @@ class App {
   }
 
   adminCreateImageFolder() {
+    if (!this.isAdmin) return;
     const input = document.getElementById('newImageFolderName');
     if (!input) return;
     const name = input.value.trim();
@@ -4845,6 +4845,7 @@ class App {
   }
 
   adminDeleteImageFolder(folderId) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🖼️',
       '確定要刪除此圖片群組嗎？',
@@ -4863,6 +4864,7 @@ class App {
   }
 
   adminEditImageFolder(folderId) {
+    if (!this.isAdmin) return;
     const f = (this.imageFolders || []).find(item => item.id === folderId);
     if (!f) return;
     this.openEditItemModal({
@@ -4883,6 +4885,7 @@ class App {
   }
 
   assignQuestionFolder(questionId, folderId) {
+    if (!this.isAdmin) return;
     if (!folderId) {
       db.ref(`questions/${questionId}/folderId`).remove();
     } else {
@@ -4891,6 +4894,7 @@ class App {
   }
 
   assignImageFolder(imageId, folderId) {
+    if (!this.isAdmin) return;
     if (!folderId) {
       db.ref(`images/${imageId}/folderId`).remove();
     } else {
@@ -4899,6 +4903,7 @@ class App {
   }
 
   assignVideoFolder(videoId, folderId) {
+    if (!this.isAdmin) return;
     if (!folderId) {
       db.ref(`videos/${videoId}/folderId`).remove();
     } else {
@@ -4906,23 +4911,31 @@ class App {
     }
   }
 
-  reactToQuestion(id, type) {
-    db.ref(`questions/${id}/reactions/${type}`).transaction(count => {
-      return (count || 0) + 1;
-    });
+  // 每位同學對同一個項目，每種表情各一次，再按一次取消。
+  // reactions 是舊版累計的次數，保留不動；新的回應以每人一筆存在 reactedBy
+  reactionCount(item, type) {
+    const legacy = Number(item?.reactions?.[type]) || 0;
+    return legacy + Object.values(item?.reactedBy || {}).filter(mine => mine?.[type]).length;
   }
 
-  reactToImage(id, type) {
-    db.ref(`images/${id}/reactions/${type}`).transaction(count => {
-      return (count || 0) + 1;
-    });
+  hasReacted(item, type) {
+    return item?.reactedBy?.[this.getUserId()]?.[type] === true;
   }
 
-  reactToVideo(id, type) {
-    db.ref(`videos/${id}/reactions/${type}`).transaction(count => {
-      return (count || 0) + 1;
-    });
+  reactionAttrs(item, type) {
+    return this.hasReacted(item, type) ? 'class="reaction-btn is-reacted" aria-pressed="true"' : 'class="reaction-btn" aria-pressed="false"';
   }
+
+  toggleReaction(path, id, type) {
+    const item = (this[path] || []).find(entry => entry.id === id);
+    if (!item) return;
+    return db.ref(`${path}/${id}/reactedBy/${this.getUserId()}/${type}`).set(this.hasReacted(item, type) ? null : true)
+      .catch(() => this.showNotification('提示', '回應沒有送出，請檢查網路後再試一次。'));
+  }
+
+  reactToQuestion(id, type) { return this.toggleReaction('questions', id, type); }
+  reactToImage(id, type) { return this.toggleReaction('images', id, type); }
+  reactToVideo(id, type) { return this.toggleReaction('videos', id, type); }
 
   toggleFolderCollapse(folderId) {
     if (!folderId) return;
@@ -4963,6 +4976,7 @@ class App {
   }
 
   applyBatchQuestionArchive() {
+    if (!this.isAdmin) return;
     const select = document.getElementById('batchQuestionFolderSelect');
     if (!select) return;
     const folderId = select.value;
@@ -4990,6 +5004,7 @@ class App {
   }
 
   applyBatchImageArchive() {
+    if (!this.isAdmin) return;
     const select = document.getElementById('batchImageFolderSelect');
     if (!select) return;
     const folderId = select.value;
@@ -5041,6 +5056,7 @@ class App {
   }
 
   deleteSelectedQuestions() {
+    if (!this.isAdmin) return;
     const qBoxes = document.querySelectorAll('.admin-select-question:checked');
     if (qBoxes.length === 0) {
       this.showNotification('提示', '請先勾選要刪除的提問！');
@@ -5079,6 +5095,7 @@ class App {
   }
 
   deleteSelectedImages() {
+    if (!this.isAdmin) return;
     const imgBoxes = document.querySelectorAll('.admin-select-image:checked');
     if (imgBoxes.length === 0) {
       this.showNotification('提示', '請先勾選要刪除的圖片！');
@@ -5109,6 +5126,7 @@ class App {
   }
 
   deleteSelectedFolderQuestions(folderId) {
+    if (!this.isAdmin) return;
     const qBoxes = document.querySelectorAll(`.folder-questions-${folderId} .admin-select-question:checked`);
     if (qBoxes.length === 0) {
       this.showNotification('提示', '請先勾選此群組中要刪除的提問！');
@@ -5147,6 +5165,7 @@ class App {
   }
 
   deleteSelectedFolderImages(folderId) {
+    if (!this.isAdmin) return;
     const imgBoxes = document.querySelectorAll(`.folder-images-${folderId} .admin-select-image:checked`);
     if (imgBoxes.length === 0) {
       this.showNotification('提示', '請先勾選此群組中要刪除的圖片！');
@@ -5177,6 +5196,7 @@ class App {
   }
 
   adminCreateVideoFolder() {
+    if (!this.isAdmin) return;
     const input = document.getElementById('newVideoFolderName');
     if (!input) return;
     const name = input.value.trim();
@@ -5196,6 +5216,7 @@ class App {
   }
 
   adminDeleteVideoFolder(folderId) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🎥',
       '確定要刪除此影片群組嗎？',
@@ -5214,6 +5235,7 @@ class App {
   }
 
   adminEditVideoFolder(folderId) {
+    if (!this.isAdmin) return;
     const f = (this.videoFolders || []).find(item => item.id === folderId);
     if (!f) return;
     this.openEditItemModal({
@@ -5273,6 +5295,7 @@ class App {
   }
 
   applyBatchVideoArchive() {
+    if (!this.isAdmin) return;
     const select = document.getElementById('batchVideoFolderSelect');
     if (!select) return;
     const folderId = select.value;
@@ -5312,6 +5335,7 @@ class App {
   }
 
   deleteSelectedVideos() {
+    if (!this.isAdmin) return;
     const vidBoxes = document.querySelectorAll('.admin-select-video:checked');
     if (vidBoxes.length === 0) {
       this.showNotification('提示', '請先勾選要刪除的影片！');
@@ -5342,6 +5366,7 @@ class App {
   }
 
   deleteSelectedFolderVideos(folderId) {
+    if (!this.isAdmin) return;
     const vidBoxes = document.querySelectorAll(`.folder-videos-${folderId} .admin-select-video:checked`);
     if (vidBoxes.length === 0) {
       this.showNotification('提示', '請先勾選此群組中要刪除的影片！');
@@ -5904,21 +5929,21 @@ class App {
     const container = document.getElementById('questionModalReactions');
     if (container) {
       container.innerHTML = `
-        <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'like')" title="讚">
+        <button ${this.reactionAttrs(q, 'like')} onclick="reactToQuestion('${q.id}', 'like')\" title="讚">
           <span class="reaction-emoji">👍</span>
-          <span class="reaction-count">${q.reactions?.like || 0}</span>
+          <span class="reaction-count">${this.reactionCount(q, 'like')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'love')" title="愛心">
+        <button ${this.reactionAttrs(q, 'love')} onclick="reactToQuestion('${q.id}', 'love')\" title="愛心">
           <span class="reaction-emoji">❤️</span>
-          <span class="reaction-count">${q.reactions?.love || 0}</span>
+          <span class="reaction-count">${this.reactionCount(q, 'love')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'laugh')" title="大笑">
+        <button ${this.reactionAttrs(q, 'laugh')} onclick="reactToQuestion('${q.id}', 'laugh')\" title="大笑">
           <span class="reaction-emoji">😆</span>
-          <span class="reaction-count">${q.reactions?.laugh || 0}</span>
+          <span class="reaction-count">${this.reactionCount(q, 'laugh')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'wow')" title="驚訝">
+        <button ${this.reactionAttrs(q, 'wow')} onclick="reactToQuestion('${q.id}', 'wow')\" title="驚訝">
           <span class="reaction-emoji">😮</span>
-          <span class="reaction-count">${q.reactions?.wow || 0}</span>
+          <span class="reaction-count">${this.reactionCount(q, 'wow')}</span>
         </button>
       `;
     }
@@ -6046,21 +6071,21 @@ class App {
     const container = document.getElementById('imageModalReactions');
     if (container) {
       container.innerHTML = `
-        <button class="reaction-btn" onclick="reactToImage('${img.id}', 'like')" style="min-width: 32px; padding: 2px 6px;" title="讚">
+        <button ${this.reactionAttrs(img, 'like')} onclick="reactToImage('${img.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
           <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-          <span class="reaction-count" style="font-size: 9px;">${img.reactions?.like || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'like')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToImage('${img.id}', 'love')" style="min-width: 32px; padding: 2px 6px;" title="愛心">
+        <button ${this.reactionAttrs(img, 'love')} onclick="reactToImage('${img.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
           <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-          <span class="reaction-count" style="font-size: 9px;">${img.reactions?.love || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'love')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToImage('${img.id}', 'laugh')" style="min-width: 32px; padding: 2px 6px;" title="大笑">
+        <button ${this.reactionAttrs(img, 'laugh')} onclick="reactToImage('${img.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
           <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-          <span class="reaction-count" style="font-size: 9px;">${img.reactions?.laugh || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'laugh')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToImage('${img.id}', 'wow')" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
+        <button ${this.reactionAttrs(img, 'wow')} onclick="reactToImage('${img.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
           <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-          <span class="reaction-count" style="font-size: 9px;">${img.reactions?.wow || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'wow')}</span>
         </button>
       `;
     }
@@ -6182,21 +6207,21 @@ class App {
     const container = document.getElementById('videoModalReactions');
     if (container) {
       container.innerHTML = `
-        <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'like')" style="min-width: 32px; padding: 2px 6px;" title="讚">
+        <button ${this.reactionAttrs(vid, 'like')} onclick="reactToVideo('${vid.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
           <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-          <span class="reaction-count" style="font-size: 9px;">${vid.reactions?.like || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'like')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'love')" style="min-width: 32px; padding: 2px 6px;" title="愛心">
+        <button ${this.reactionAttrs(vid, 'love')} onclick="reactToVideo('${vid.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
           <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-          <span class="reaction-count" style="font-size: 9px;">${vid.reactions?.love || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'love')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'laugh')" style="min-width: 32px; padding: 2px 6px;" title="大笑">
+        <button ${this.reactionAttrs(vid, 'laugh')} onclick="reactToVideo('${vid.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
           <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-          <span class="reaction-count" style="font-size: 9px;">${vid.reactions?.laugh || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'laugh')}</span>
         </button>
-        <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'wow')" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
+        <button ${this.reactionAttrs(vid, 'wow')} onclick="reactToVideo('${vid.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
           <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-          <span class="reaction-count" style="font-size: 9px;">${vid.reactions?.wow || 0}</span>
+          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'wow')}</span>
         </button>
       `;
     }
@@ -7495,6 +7520,7 @@ class App {
   }
 
   async recalculateAllFirebaseStorage(showToast = true) {
+    if (!this.isAdmin) return;
     if (!this.quotaStatsRef) return;
     if (showToast) {
       this.showNotification('📊 掃描中', '正在全庫深度掃描白板歷程、簡報教材與附件之實際空間...');
@@ -8202,6 +8228,7 @@ class App {
 
   // ===== 歷史圖片大檔轉縮圖優化 (深層掃描全庫：抽離大檔並建立極小縮圖) =====
   async migrateLegacyImagesToThumbnails() {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🖼️',
       '歷史圖片轉縮圖優化',
@@ -8289,6 +8316,7 @@ class App {
 
   // ===== 歷史影片大檔轉縮圖優化 (深層掃描全庫：抽離 MP4 大檔並建立極小縮圖) =====
   async migrateLegacyVideosToBlobs() {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '🎬',
       '歷史影片轉縮圖優化',
@@ -8694,6 +8722,7 @@ class App {
     const classCode = window.currentClassCode || '';
     const payload = {
       id: attId,
+      userId: this.getUserId(), // 供資料庫規則判斷是否為本人的附件
       name: stagedAtt.name,
       size: stagedAtt.size,
       base64Size: stagedAtt.base64Size || this.estimateJsonBytes(stagedAtt.dataUrl),
@@ -8723,10 +8752,8 @@ class App {
     if (!Array.isArray(attachments) || attachments.length === 0) return;
     attachments.forEach(att => {
       if (!att || !att.id) return;
+      // 只刪除目前教室的附件；跨班複製的項目仍引用原班級的檔案，不能連同刪除
       db.ref('attachments').child(att.id).remove().catch(() => {});
-      if (att.classCode && typeof rawRef === 'function') {
-        rawRef(`classes/${att.classCode}/attachments/${att.id}`).remove().catch(() => {});
-      }
       if (this._attachmentCache) {
         delete this._attachmentCache[att.id];
       }
@@ -8951,21 +8978,21 @@ class App {
           <div class="text">${this.linkify(q.text)}</div>
           ${attachmentsHtml}
           <div class="reactions-bar" onclick="event.stopPropagation()">
-            <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'like')" title="讚">
+            <button ${this.reactionAttrs(q, 'like')} onclick="reactToQuestion('${q.id}', 'like')\" title="讚">
               <span class="reaction-emoji">👍</span>
-              <span class="reaction-count">${q.reactions?.like || 0}</span>
+              <span class="reaction-count">${this.reactionCount(q, 'like')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'love')" title="愛心">
+            <button ${this.reactionAttrs(q, 'love')} onclick="reactToQuestion('${q.id}', 'love')\" title="愛心">
               <span class="reaction-emoji">❤️</span>
-              <span class="reaction-count">${q.reactions?.love || 0}</span>
+              <span class="reaction-count">${this.reactionCount(q, 'love')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'laugh')" title="大笑">
+            <button ${this.reactionAttrs(q, 'laugh')} onclick="reactToQuestion('${q.id}', 'laugh')\" title="大笑">
               <span class="reaction-emoji">😆</span>
-              <span class="reaction-count">${q.reactions?.laugh || 0}</span>
+              <span class="reaction-count">${this.reactionCount(q, 'laugh')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToQuestion('${q.id}', 'wow')" title="驚訝">
+            <button ${this.reactionAttrs(q, 'wow')} onclick="reactToQuestion('${q.id}', 'wow')\" title="驚訝">
               <span class="reaction-emoji">😮</span>
-              <span class="reaction-count">${q.reactions?.wow || 0}</span>
+              <span class="reaction-count">${this.reactionCount(q, 'wow')}</span>
             </button>
           </div>
         </li>
@@ -9970,6 +9997,7 @@ class App {
   }
 
   async submitTeacherShare() {
+    if (!this.isAdmin) return;
     const type = this.selectedShareFormType;
     const folderId = document.getElementById('shareFolderSelect')?.value || '';
     const category = document.getElementById('shareInputCategory')?.value || this.getSavedTeacherShareCategory();
@@ -10831,6 +10859,7 @@ class App {
 
   // 切換特定分享項目的「於登入時顯示」開關
   toggleShareShowOnLogin(id) {
+    if (!this.isAdmin) return;
     const item = (this.shares || []).find(s => s.id === id);
     if (!item) return;
     const isCurrentActive = Boolean(item.showOnLogin === true || item.showOnLogin === 'true' || item.showOnLogin === 1 || item.showOnLogin === '1');
@@ -11038,6 +11067,7 @@ class App {
   }
 
   adminCreateShareFolder() {
+    if (!this.isAdmin) return;
     const input = document.getElementById('newShareFolderName');
     const name = input.value.trim();
     if (!name) {
@@ -11059,6 +11089,7 @@ class App {
   }
 
   adminDeleteShareFolder(folderId) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '📢',
       '確定要刪除此資料夾嗎？',
@@ -11087,6 +11118,7 @@ class App {
   }
 
   adminEditShareFolder(folderId) {
+    if (!this.isAdmin) return;
     const f = (this.shareFolders || []).find(item => item.id === folderId);
     if (!f) return;
     this.openEditItemModal({
@@ -11221,6 +11253,7 @@ class App {
   }
 
   applyBatchShareArchive() {
+    if (!this.isAdmin) return;
     const checkboxes = document.querySelectorAll('.share-select-checkbox:checked');
     if (checkboxes.length === 0) {
       this.showNotification('提示', '請先勾選要歸類的項目');
@@ -11254,6 +11287,7 @@ class App {
   }
 
   deleteShareItem(id) {
+    if (!this.isAdmin) return;
     this.showConfirmModal(
       '📢',
       '確定要刪除此分享項目嗎？',
@@ -11282,6 +11316,7 @@ class App {
   }
 
   deleteSelectedShares() {
+    if (!this.isAdmin) return;
     const checkboxes = document.querySelectorAll('.share-select-checkbox:checked');
     if (checkboxes.length === 0) {
       this.showNotification('提示', '請先勾選要刪除的項目！');
@@ -11362,21 +11397,21 @@ class App {
             </div>
           ` : ''}
           <div class="reactions-bar" style="margin-top: 0; justify-content: center; gap: 4px;">
-            <button class="reaction-btn" onclick="reactToImage('${img.id}', 'like')" style="min-width: 32px; padding: 2px 6px;" title="讚">
+            <button ${this.reactionAttrs(img, 'like')} onclick="reactToImage('${img.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
               <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-              <span class="reaction-count" style="font-size: 9px;">${img.reactions?.like || 0}</span>
+              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'like')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToImage('${img.id}', 'love')" style="min-width: 32px; padding: 2px 6px;" title="愛心">
+            <button ${this.reactionAttrs(img, 'love')} onclick="reactToImage('${img.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
               <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-              <span class="reaction-count" style="font-size: 9px;">${img.reactions?.love || 0}</span>
+              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'love')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToImage('${img.id}', 'laugh')" style="min-width: 32px; padding: 2px 6px;" title="大笑">
+            <button ${this.reactionAttrs(img, 'laugh')} onclick="reactToImage('${img.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
               <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-              <span class="reaction-count" style="font-size: 9px;">${img.reactions?.laugh || 0}</span>
+              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'laugh')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToImage('${img.id}', 'wow')" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
+            <button ${this.reactionAttrs(img, 'wow')} onclick="reactToImage('${img.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
               <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-              <span class="reaction-count" style="font-size: 9px;">${img.reactions?.wow || 0}</span>
+              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'wow')}</span>
             </button>
           </div>
         </div>
@@ -11482,21 +11517,21 @@ class App {
             </div>
           ` : ''}
           <div class="reactions-bar" style="margin-top: 0; justify-content: center; gap: 4px; width: 100%; flex-wrap: wrap;">
-            <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'like')" style="min-width: 28px; padding: 2px 4px;" title="讚">
+            <button ${this.reactionAttrs(vid, 'like')} onclick="reactToVideo('${vid.id}', 'like')\" style="min-width: 28px; padding: 2px 4px;" title="讚">
               <span class="reaction-emoji" style="font-size: 10px;">👍</span>
-              <span class="reaction-count" style="font-size: 8px;">${vid.reactions?.like || 0}</span>
+              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'like')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'love')" style="min-width: 28px; padding: 2px 4px;" title="愛心">
+            <button ${this.reactionAttrs(vid, 'love')} onclick="reactToVideo('${vid.id}', 'love')\" style="min-width: 28px; padding: 2px 4px;" title="愛心">
               <span class="reaction-emoji" style="font-size: 10px;">❤️</span>
-              <span class="reaction-count" style="font-size: 8px;">${vid.reactions?.love || 0}</span>
+              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'love')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'laugh')" style="min-width: 28px; padding: 2px 4px;" title="大笑">
+            <button ${this.reactionAttrs(vid, 'laugh')} onclick="reactToVideo('${vid.id}', 'laugh')\" style="min-width: 28px; padding: 2px 4px;" title="大笑">
               <span class="reaction-emoji" style="font-size: 10px;">😆</span>
-              <span class="reaction-count" style="font-size: 8px;">${vid.reactions?.laugh || 0}</span>
+              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'laugh')}</span>
             </button>
-            <button class="reaction-btn" onclick="reactToVideo('${vid.id}', 'wow')" style="min-width: 28px; padding: 2px 4px;" title="驚訝">
+            <button ${this.reactionAttrs(vid, 'wow')} onclick="reactToVideo('${vid.id}', 'wow')\" style="min-width: 28px; padding: 2px 4px;" title="驚訝">
               <span class="reaction-emoji" style="font-size: 10px;">😮</span>
-              <span class="reaction-count" style="font-size: 8px;">${vid.reactions?.wow || 0}</span>
+              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'wow')}</span>
             </button>
           </div>
         </div>
@@ -11603,10 +11638,10 @@ class App {
         <!-- 回饋統計列：完整寬度 -->
         <div style="display: flex; gap: 12px; align-items: center; background: rgba(0,0,0,0.02); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12px; width: 100%; box-sizing: border-box;">
           <span style="font-weight: bold; color: var(--text-secondary);">回饋統計:</span>
-          <span>👍 ${q.reactions?.like || 0}</span>
-          <span>❤️ ${q.reactions?.love || 0}</span>
-          <span>😆 ${q.reactions?.laugh || 0}</span>
-          <span>😮 ${q.reactions?.wow || 0}</span>
+          <span>👍 ${this.reactionCount(q, 'like')}</span>
+          <span>❤️ ${this.reactionCount(q, 'love')}</span>
+          <span>😆 ${this.reactionCount(q, 'laugh')}</span>
+          <span>😮 ${this.reactionCount(q, 'wow')}</span>
         </div>
       </li>
     `;
@@ -11727,10 +11762,10 @@ class App {
         </label>
         
         <div style="font-size: 10px; color: var(--text-secondary); display: flex; gap: 6px; justify-content: center; width: 100%;">
-          <span>👍 ${img.reactions?.like || 0}</span>
-          <span>❤️ ${img.reactions?.love || 0}</span>
-          <span>😆 ${img.reactions?.laugh || 0}</span>
-          <span>😮 ${img.reactions?.wow || 0}</span>
+          <span>👍 ${this.reactionCount(img, 'like')}</span>
+          <span>❤️ ${this.reactionCount(img, 'love')}</span>
+          <span>😆 ${this.reactionCount(img, 'laugh')}</span>
+          <span>😮 ${this.reactionCount(img, 'wow')}</span>
         </div>
       </div>
     `;
@@ -13193,6 +13228,7 @@ class App {
   }
 
   async adminExportRecord() {
+    if (!this.isAdmin) return;
     this.showNotification('提示', '正在準備匯出課堂、白板與簡報資料，請稍候...');
     
     try {
@@ -13336,6 +13372,7 @@ class App {
   }
 
   adminImportRecord(event) {
+    if (!this.isAdmin) return;
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     
@@ -19739,7 +19776,7 @@ class App {
         const isStudent = uid !== teacherUid && (uids.has(uid) || (!uid && (record?.user || record?.userName) !== teacherName && names.has(record?.user || record?.userName)));
         if (isStudent) { updates[`${path}/${id}`] = null; continue; }
         // 保留教師教材，清除教材下的學生互動資料。
-        for (const field of ['comments', 'likes', 'votes', 'reactions', 'likesCount']) if (record?.[field]) updates[`${path}/${id}/${field}`] = null;
+        for (const field of ['comments', 'likes', 'votes', 'reactions', 'reactedBy', 'likesCount']) if (record?.[field]) updates[`${path}/${id}/${field}`] = null;
       }
     });
     updates['quiz/studentNotes'] = null;
@@ -19887,7 +19924,7 @@ class App {
         this.registeredStudents = {}; this.classRealNames = {}; this.reactionHistoryCounts = {}; this.quizAnswers = {};
         this.adminSelectedStudentUids = new Set();
         for (const path of ['questions', 'images', 'videos']) {
-          this[path] = (this[path] || []).filter(item => updates[`${path}/${item.id}`] !== null).map(item => ({ ...item, comments: null, likes: null, votes: null, reactions: null, likesCount: 0 }));
+          this[path] = (this[path] || []).filter(item => updates[`${path}/${item.id}`] !== null).map(item => ({ ...item, comments: null, likes: null, votes: null, reactions: null, reactedBy: null, likesCount: 0 }));
         }
         if (window.videoQuiz) window.videoQuiz.answers = {};
         if (window.wordCloud) window.wordCloud.submissions = {};
@@ -22506,6 +22543,7 @@ class App {
 
 
   async adminSaveStudentEdit() {
+    if (!this.isAdmin) return;
     const uid = this.editingStudentUid;
     if (!uid) return;
 
@@ -23017,6 +23055,7 @@ class App {
   }
 
   async adminExecuteMergeStudents() {
+    if (!this.isAdmin) return;
     const targetSelect = document.getElementById('adminMergeTargetSelect');
     const targetUid = targetSelect ? targetSelect.value : '';
     const target = (this.mergeStudentsCache || []).find(s => s.uid === targetUid);
@@ -32199,6 +32238,7 @@ function adminCancelEditQuestion(id) {
 window.app && (window.app.adminCancelEditQuestion = adminCancelEditQuestion);
 
 async function adminSaveQuestion(id) {
+  if (!window.app?.isAdmin) return;
   const ta = document.getElementById('q-textarea-' + id);
   if (!ta || !window.app) return;
   const state = window.app._adminQEditAttState ? window.app._adminQEditAttState[id] : null;
@@ -32284,6 +32324,7 @@ function ganjingEmbedUrl(id, options = {}) {
 const GANJING_THUMBNAIL = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><rect width='100%' height='100%' fill='%23f6efe0'/><circle cx='70' cy='58' r='26' fill='%23c8a24a'/><path d='M62,45 L84,58 L62,71 Z' fill='%23ffffff'/><text x='70' y='112' font-size='16' text-anchor='middle' fill='%237a5c1e' font-family='sans-serif' font-weight='bold'>乾淨世界</text></svg>`;
 
 function adminSaveVideo(id) {
+  if (!window.app?.isAdmin) return;
   const urlInput  = document.getElementById('v-url-'  + id);
   const nameInput = document.getElementById('v-name-' + id);
   if (!urlInput || !nameInput) return;
@@ -32309,6 +32350,7 @@ window.app && (window.app.adminSaveVideo = adminSaveVideo);
 
 // 管理員資料刪除操作
 function deleteQuestion(id) {
+  if (!window.app?.isAdmin) return;
   window.app.showConfirmModal(
     '🗑️',
     '確定要刪除此問題嗎？',
@@ -32330,13 +32372,13 @@ function deleteQuestion(id) {
 
 // 管理員刪除圖片操作
 function deleteImage(id) {
+  if (!window.app?.isAdmin) return;
   window.app.showConfirmModal(
     '🖼️',
     '確定要刪除此圖片嗎？',
     '此動作將永久刪除該圖片，且無法復原。',
     () => {
-      db.ref('image_blobs').child(id).remove().catch(() => {});
-      db.ref('images').child(id).remove()
+      db.ref().update({ [`images/${id}`]: null, [`image_blobs/${id}`]: null })
         .then(() => window.app.showNotification('成功', '已刪除圖片！'))
         .catch(err => window.app.showNotification('錯誤', '刪除失敗: ' + err.message));
     }
@@ -32345,13 +32387,13 @@ function deleteImage(id) {
 
 // 管理員刪除影片操作
 function deleteVideo(id) {
+  if (!window.app?.isAdmin) return;
   window.app.showConfirmModal(
     '🎥',
     '確定要刪除此影片嗎？',
     '此動作將永久刪除該影片，且無法復原。',
     () => {
-      db.ref('video_blobs').child(id).remove().catch(() => {});
-      db.ref('videos').child(id).remove()
+      db.ref().update({ [`videos/${id}`]: null, [`video_blobs/${id}`]: null })
         .then(() => window.app.showNotification('成功', '已刪除影片！'))
         .catch(err => window.app.showNotification('錯誤', '刪除失敗: ' + err.message));
     }
@@ -32422,6 +32464,7 @@ function assignVideoFolder(videoId, folderId) {
 
 // 全域資料夾位置調整呼叫介面
 function moveFolder(type, folderId, direction) {
+  if (!window.app?.isAdmin) return;
   if (!window.app) return;
   let folders = [];
   let dbPath = '';
@@ -32507,6 +32550,7 @@ function adminCancelEditShare(id) {
 window.app && (window.app.adminCancelEditShare = adminCancelEditShare);
 
 async function adminSaveShare(id) {
+  if (!window.app?.isAdmin) return;
   const saveBtn = document.getElementById('share-save-btn-' + id);
   try {
     if (!window.app) {

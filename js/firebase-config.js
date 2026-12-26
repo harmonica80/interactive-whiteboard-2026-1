@@ -458,6 +458,7 @@ window.ClassRoomManager = {
         if (copyMode === 'overwrite') {
           const cleanedQuestions = srcQuestions.map(q => ({
             ...q,
+            reactedBy: null,
             reactions: { like: 0, love: 0, laugh: 0, wow: 0 },
             commentCount: 0
           }));
@@ -490,6 +491,7 @@ window.ClassRoomManager = {
               ...sq,
               id: newQId,
               folderId: mappedFolderId,
+              reactedBy: null,
               reactions: { like: 0, love: 0, laugh: 0, wow: 0 },
               commentCount: 0
             });
@@ -508,6 +510,7 @@ window.ClassRoomManager = {
         if (copyMode === 'overwrite') {
           const cleanedImages = srcImages.map(img => ({
             ...img,
+            reactedBy: null,
             reactions: { like: 0, love: 0, laugh: 0, wow: 0 }
           }));
           writePromises.push(rawRef(tgtPath(tCode, 'quiz/imageFolders')).set(toMap(srcFolders)));
@@ -539,6 +542,7 @@ window.ClassRoomManager = {
               ...img,
               id: newId,
               folderId: mappedFolderId,
+              reactedBy: null,
               reactions: { like: 0, love: 0, laugh: 0, wow: 0 }
             });
           });
@@ -556,6 +560,7 @@ window.ClassRoomManager = {
         if (copyMode === 'overwrite') {
           const cleanedVideos = srcVideos.map(vid => ({
             ...vid,
+            reactedBy: null,
             reactions: { like: 0, love: 0, laugh: 0, wow: 0 }
           }));
           writePromises.push(rawRef(tgtPath(tCode, 'quiz/videoFolders')).set(toMap(srcFolders)));
@@ -587,6 +592,7 @@ window.ClassRoomManager = {
               ...vid,
               id: newId,
               folderId: mappedFolderId,
+              reactedBy: null,
               reactions: { like: 0, love: 0, laugh: 0, wow: 0 }
             });
           });
@@ -1070,6 +1076,7 @@ window.ClassRoomManager = {
           id: newId,
           folderId: mappedFolderId || null,
           timestamp: Date.now(),
+          reactedBy: null,
           reactions: { like: 0, love: 0, laugh: 0, wow: 0 },
           comments: null
         };
@@ -1080,6 +1087,7 @@ window.ClassRoomManager = {
           id: newId,
           folderId: mappedFolderId || null,
           timestamp: Date.now(),
+          reactedBy: null,
           reactions: { like: 0, love: 0, laugh: 0, wow: 0 },
           comments: null
         };
@@ -1090,6 +1098,7 @@ window.ClassRoomManager = {
           id: newId,
           folderId: mappedFolderId || null,
           timestamp: Date.now(),
+          reactedBy: null,
           reactions: { like: 0, love: 0, laugh: 0, wow: 0 },
           comments: null
         };

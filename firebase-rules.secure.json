@@ -35,8 +35,6 @@
         ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
         ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
         "device_links": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
           "$device": {
             ".read": "auth != null && auth.uid === $device",
             ".write": "auth != null && auth.uid === $device",
@@ -44,8 +42,6 @@
           }
         },
         "student_roster": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
           "$number": {
             ".read": "auth != null",
             "label": {
@@ -54,16 +50,112 @@
           }
         },
         "student_real_names": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
           "$uid": {
             ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && !(root.child('registered_classes').child($code).child('requireRealName').val() === true && !(root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && (!data.exists() || data.val() === newData.val() || root.child('classes').child($code).child('quiz').child('profileSettings').child('allowRealNameEdit').val() === true)",
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
           }
         },
+        "questions": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+            "text": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+            },
+            "attachments": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && true"
+            },
+            "updatedAt": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+            },
+            "reactedBy": {
+              "$uid": {
+                "$type": {
+                  ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('classes').child($code).child('questions').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+                }
+              }
+            }
+          }
+        },
+        "images": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+            "filename": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+            },
+            "updatedAt": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+            },
+            "reactedBy": {
+              "$uid": {
+                "$type": {
+                  ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('classes').child($code).child('images').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+                }
+              }
+            }
+          }
+        },
+        "videos": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+            "filename": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+            },
+            "updatedAt": {
+              ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+            },
+            "reactedBy": {
+              "$uid": {
+                "$type": {
+                  ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('classes').child($code).child('videos').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+                }
+              }
+            }
+          }
+        },
+        "image_blobs": {
+          "$id": {
+            ".read": "auth != null",
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && !data.exists() && !root.child('classes').child($code).child('images').child($id).exists()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && root.child('classes').child($code).child('images').child($id).child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+          }
+        },
+        "video_blobs": {
+          "$id": {
+            ".read": "auth != null",
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && !data.exists() && !root.child('classes').child($code).child('videos').child($id).exists()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && root.child('classes').child($code).child('videos').child($id).child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+          }
+        },
+        "attachments": {
+          "$id": {
+            ".read": "auth != null",
+            ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+          }
+        },
+        "comments": {
+          ".read": "auth != null",
+          "$kind": {
+            "$item": {
+              ".indexOn": [
+                "timestamp"
+              ],
+              "$id": {
+                ".write": "(auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && (root.child('classes').child($code).child('quiz').child('students').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.child('timestamp').val() === now) || (auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+                "text": {
+                  ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+                },
+                "updatedAt": {
+                  ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+                }
+              }
+            }
+          }
+        },
+        "teacherShares": {
+          ".read": "auth != null"
+        },
         "attendance": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
           "activeCheckIn": {
             "status": {
               ".read": "auth != null",
@@ -79,23 +171,16 @@
             }
           }
         },
-        "points": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
-        },
+        "points": {},
         "activeGroups": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
+          ".read": "auth != null"
         },
         "groupSets": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
+          ".read": "auth != null"
         },
         "quiz": {
-          ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
           "students": {
             ".read": "auth != null",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
             "$uid": {
               "name": {
                 ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && (root.child('classes').child($code).child('quiz').child('students').child($uid).exists() || (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('classes').child($code).child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('classes').child($code).child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && newData.val().length > 0 && newData.val().length <= 60 && (root.child('classes').child($code).child('quiz').child('profileSettings').child('allowNicknameEdit').val() !== false || !data.exists() || data.val() === newData.val() || (root.child('classes').child($code).child('quiz').child('students').child($uid).child('rosterPending').val() === true && root.child('classes').child($code).child('quiz').child('students').child($uid).child('nicknamePreset').val() !== true))"
@@ -120,13 +205,8 @@
               }
             }
           },
-          "studentNotes": {
-            ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
-          },
+          "studentNotes": {},
           "studentNameIndex": {
-            ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
             "$nameKey": {
               ".read": "auth != null",
               "$uid": {
@@ -136,16 +216,25 @@
             }
           },
           "profileSettings": {
-            ".read": "auth != null",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
+            ".read": "auth != null"
           },
           "rosterResetAt": {
-            ".read": "auth != null",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())"
+            ".read": "auth != null"
+          },
+          "questionFolders": {
+            ".read": "auth != null"
+          },
+          "imageFolders": {
+            ".read": "auth != null"
+          },
+          "videoFolders": {
+            ".read": "auth != null"
+          },
+          "teacherShareFolders": {
+            ".read": "auth != null"
           },
           "presence": {
             ".read": "auth != null",
-            ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000 && (!root.child('registered_classes').child($code).child('ownerTeacherId').exists() || root.child('registered_classes').child($code).child('ownerTeacherId').val() === '' || root.child('registered_classes').child($code).child('ownerTeacherId').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() || !root.child('teacher_secrets').child(root.child('registered_classes').child($code).child('ownerTeacherId').val()).exists())",
             "$session": {
               ".write": "auth != null && $session.beginsWith(auth.uid)"
             }
@@ -187,6 +276,117 @@
         ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && !false && newData.isString() && (!data.exists() || data.val() === newData.val() || root.child('quiz').child('profileSettings').child('allowRealNameEdit').val() === true)",
         ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
       }
+    },
+    "questions": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+        "text": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+        },
+        "attachments": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && true"
+        },
+        "updatedAt": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+        },
+        "reactedBy": {
+          "$uid": {
+            "$type": {
+              ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('questions').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+        "filename": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+        },
+        "updatedAt": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+        },
+        "reactedBy": {
+          "$uid": {
+            "$type": {
+              ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('images').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+            }
+          }
+        }
+      }
+    },
+    "videos": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.child('folderId').exists() && !newData.child('reactions').exists() && !newData.child('reactedBy').exists()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+        "filename": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+        },
+        "updatedAt": {
+          ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+        },
+        "reactedBy": {
+          "$uid": {
+            "$type": {
+              ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && root.child('videos').child($id).exists() && $type.matches(/^(like|love|laugh|wow)$/) && (newData.val() === true || !newData.exists())"
+            }
+          }
+        }
+      }
+    },
+    "image_blobs": {
+      ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".read": "auth != null",
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && !data.exists() && !root.child('images').child($id).exists()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && root.child('images').child($id).child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+      }
+    },
+    "video_blobs": {
+      ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".read": "auth != null",
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && newData.isString() && !data.exists() && !root.child('videos').child($id).exists()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && root.child('videos').child($id).child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+      }
+    },
+    "attachments": {
+      ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$id": {
+        ".read": "auth != null",
+        ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val()) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())"
+      }
+    },
+    "comments": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+      "$kind": {
+        "$item": {
+          ".indexOn": [
+            "timestamp"
+          ],
+          "$id": {
+            ".write": "(auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && (root.child('quiz').child('students').child(root.child('device_links').child(auth.uid).child('uid').val()).exists() || (root.child('quiz').child('profileSettings').child('allowOutsideRoster').val() === true || (!root.child('quiz').child('profileSettings').child('allowOutsideRoster').exists() && root.child('quiz').child('profileSettings').child('rosterEnabled').val() !== true))) && !data.exists() && newData.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.child('timestamp').val() === now) || (auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && !newData.exists())",
+            "text": {
+              ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.isString()"
+            },
+            "updatedAt": {
+              ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && data.parent().child('userId').val() === root.child('device_links').child(auth.uid).child('uid').val() && newData.val() === now"
+            }
+          }
+        }
+      }
+    },
+    "teacherShares": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
     },
     "attendance": {
       ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
@@ -263,6 +463,22 @@
         ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
       },
       "rosterResetAt": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
+      },
+      "questionFolders": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
+      },
+      "imageFolders": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
+      },
+      "videoFolders": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
+      },
+      "teacherShareFolders": {
         ".read": "auth != null",
         ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
       },
