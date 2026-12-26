@@ -208,3 +208,20 @@
 .board-setup .board-mode-select { margin: 0; }
 .board-mode-row .board-mode-summary { margin: 0; }
 @media (max-width: 700px) { .board-mode-row { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+/* 建立白板前的資料保護提醒 */
+.board-data-notice {
+  margin: 14px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-left: 5px solid var(--danger-color);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.board-data-notice ul {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}

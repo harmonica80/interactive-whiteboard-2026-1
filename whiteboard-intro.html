@@ -323,7 +323,7 @@
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
             <div class="text-2xl font-extrabold text-[var(--primary)]">3 分鐘</div>
             <div class="text-xs sm:text-sm font-semibold mt-0.5">兩種連線方式可選</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">「簡易模式」設定最快，適合新手體驗；「安全模式」多一道登入保護，適合長期使用</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">「簡易模式」設定最快，適合新手體驗；「安全模式」多兩個步驟，可擋下只知道資料庫網址的人，適合長期使用</div>
           </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
             <div class="text-xl sm:text-2xl font-extrabold text-[var(--primary)]">支援一次性課堂</div>
@@ -426,7 +426,7 @@
         <div>
           <div class="font-bold" id="modeBannerTitle">簡易模式：只需貼上 Realtime Database 網址，最快 3 分鐘開通</div>
           <div class="text-xs text-[var(--muted-foreground)] mt-1" id="modeBannerDesc">
-            適合快速研習體驗或校內臨時教學。採用公開規則時，知道資料庫網址的人可能讀寫資料；若用於長期班級經營，建議改選「安全模式」。
+            適合研習體驗或校內臨時教學。知道資料庫網址的人，都可能讀取、修改或刪除資料，請勿存放敏感資料；若要長期經營班級，建議改選「安全模式」。
           </div>
         </div>
         <div class="shrink-0 flex items-center gap-3">
@@ -1266,7 +1266,7 @@
     const setupConfig = {
       simple: {
         title: '簡易模式：只需貼上 Realtime Database 網址，最快 3 分鐘開通',
-        desc: '適合快速研習體驗或校內臨時教學。採用公開規則時，知道資料庫網址的人可能讀寫資料；若用於長期班級經營，建議改選「安全模式」。',
+        desc: '適合研習體驗或校內臨時教學。知道資料庫網址的人，都可能讀取、修改或刪除資料，請勿存放敏感資料；若要長期經營班級，建議改選「安全模式」。',
         badge: '簡易模式',
         ruleHelp: '與正式版「簡易模式」完全一致（公開規則）。請貼到 Firebase「Realtime Database → 規則 (Rules)」編輯區並按「發布」。',
         rules: JSON.stringify({
@@ -1311,8 +1311,8 @@
         ]
       },
       secure: {
-        title: '安全模式：加入匿名登入與 Web App 設定，加強資料存取控管',
-        desc: '在建立好 Realtime Database 的同一個專案中啟用 Authentication 匿名登入，再貼上 firebaseConfig 設定物件，適合要長期使用、比較重視資料安全的教師。',
+        title: '安全模式：多兩個步驟，可擋下只知道資料庫網址的人',
+        desc: '在建立好 Realtime Database 的同一個專案中啟用 Authentication 匿名登入，再貼上 firebaseConfig 設定物件，適合要長期經營班級的老師。拿到白板連結的人仍能讀寫，資料庫不區分老師與同學，請勿存放敏感資料。',
         badge: '安全模式',
         ruleHelp: '匿名登入規則（需先在 Authentication 啟用「匿名」登入方式）。請貼到「Realtime Database → 規則 (Rules)」並按「發布」。',
         rules: JSON.stringify({
@@ -1479,7 +1479,7 @@
       { cat: 'class', q: '不同裝置上的內容為什麼不同？', a: '請確認兩台裝置開啟的是同一個白板連結與班級代碼（同一個 Firebase 專案資料庫），並檢查裝置是否已連上網路。' },
       { cat: 'class', q: '多個班級上同一門課，題庫、音樂或教材要重做嗎？', a: '不用！所有的題庫清單、音樂清單、影片、文字雲與教材檔案等，都可以在不同班級之間一鍵複製，系統會自動過濾個別學生的作答記錄，跨班授課更省時。' },
       { cat: 'class', q: '只是研習或會議想用一下，一定要建立班級嗎？', a: '不用！除了完整的班級管理外，系統也有「一次性課堂」，不需要建立班級或匯入名冊就能直接使用，非常適合研習、講座與會議互動。' },
-      { cat: 'data', q: '簡易模式與安全模式差在哪裡？該選哪一個？', a: '研習體驗或想最快上手，建議選「簡易模式」（只貼資料庫網址）。若要長期經營班級、或希望更嚴謹的資料存取控管，建議選「安全模式」（多一步啟用 Anonymous 匿名登入並貼上 firebaseConfig）。' }
+      { cat: 'data', q: '簡易模式與安全模式差在哪裡？該選哪一個？', a: '研習體驗或想最快上手，建議選「簡易模式」（只貼資料庫網址）。若要長期經營班級，建議選「安全模式」（多兩個步驟：啟用匿名登入、貼上 firebaseConfig），可擋下只知道資料庫網址的人。兩種模式的資料庫都不區分老師與同學，請勿存放身分證字號、電話、地址、成績等敏感資料，並定期匯出備份。' }
     ];
 
     let faqCat = 'all';

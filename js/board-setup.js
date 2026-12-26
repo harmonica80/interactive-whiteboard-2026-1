@@ -10,9 +10,17 @@
           <option value="secure">安全模式（專案匿名登入）</option>
         </select></label>
         <div class="board-mode-summary">
-        <p><strong>簡易模式</strong>　只需資料庫網址。採用公開規則時，知道網址的人可能讀寫資料。</p>
-        <p><strong>安全模式</strong>　加入 Firebase Web App 設定並啟用匿名登入；任何取得設定的人都可能登入並讀寫，規則不區分老師與學生。</p>
+        <p><strong>簡易模式</strong>　只需資料庫網址，約 3 分鐘完成，適合研習、體驗與一般課堂互動。知道資料庫網址的人，都可能讀取、修改或刪除資料。</p>
+        <p><strong>安全模式</strong>　多兩個步驟：啟用匿名登入、貼上 Firebase 網頁應用程式設定。可擋下只知道資料庫網址的人；但拿到白板連結的人仍能讀寫，資料庫不區分老師與同學。</p>
         </div>
+      </div>
+      <div class="board-data-notice" role="note">
+        <strong>⚠️ 兩種模式都請留意</strong>
+        <ul>
+          <li>請勿存放身分證字號、電話、地址、成績等敏感資料，並建議用座號、暱稱或匿名代號取代真實姓名。</li>
+          <li>白板連結只提供給自己的學生，不要公開張貼。</li>
+          <li>重要的班級資料請定期匯出備份。</li>
+        </ul>
       </div>
       <section class="board-step-block">
       <h4 class="board-step-heading"><span class="board-step-num">1</span>貼上 Realtime Database 網址</h4>
