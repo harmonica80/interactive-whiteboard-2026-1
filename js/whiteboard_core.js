@@ -200,6 +200,7 @@
     btnAlignBottom: document.getElementById('btnAlignBottom'),
     btnDistributeH: document.getElementById('btnDistributeH'),
     btnDistributeV: document.getElementById('btnDistributeV'),
+    btnActionCopy: document.getElementById('btnActionCopy'),
     btnActionDelete: document.getElementById('btnActionDelete'),
     // Export Modal (Item 6, 如圖 5)
     exportModal: document.getElementById('exportModal'),
@@ -2805,9 +2806,73 @@
       els.btnResetCrop.style.display = hasCrop ? 'inline-flex' : 'none';
     }
 
+    // 選單不超出畫面左右與上緣
+    const bar = els.selectionActionBar;
+    const half = bar.offsetWidth / 2 + 8;
+    const viewportWidth = els.canvasViewport.clientWidth;
+    bar.style.left = Math.round(Math.max(half, Math.min(viewportWidth - half, vpPos.x))) + 'px';
+    bar.style.top = Math.round(Math.max(bar.offsetHeight + 20, vpPos.y - 14)) + 'px';
+
     if (typeof updateTransformOverlay === 'function') {
       updateTransformOverlay();
     }
+  }
+
+  // 複製選取的物件，複本放在右下方並改為選取複本，可連續複製
+  function duplicateSelectedObjects() {
+    if (!isStudentAllowedToEdit()) {
+      flashToast(state.isIndividuallyLocked ? '🚫 您目前已被老師限制編輯白板' : '🔒 老師目前設定白板為唯讀狀態');
+      return;
+    }
+    const selected = state.selectedObjIds.map(id => state.objects[id]).filter(obj => obj && canModifyObject(obj));
+    if (!selected.length) return;
+    // 範本區塊連同標題、下層分支一起複製
+    const sources = new Map(selected.map(obj => [obj.id, obj]));
+    const templateObjects = templateObjectList();
+    selected.filter(obj => obj.part).forEach(function follow(obj) {
+      templateObjects.filter(child => child.owner === obj.part && !sources.has(child.id)).forEach(child => {
+        sources.set(child.id, child);
+        if (child.part) follow(child);
+      });
+    });
+    const copiedParts = new Set([...sources.values()].map(obj => obj.part).filter(Boolean));
+    templateObjects.filter(obj => copiedParts.has(obj.to)).forEach(obj => sources.set(obj.id, obj));
+
+    const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const offset = Math.round(30 / Math.min(1, state.view.zoom || 1));
+    const idMap = new Map();
+    const copies = [...sources.values()].sort((a, b) => (a.tpl && b.tpl ? (a.id < b.id ? -1 : 1) : 0)).map((source, index) => {
+      const { _loadedImg, ...plain } = source;
+      const copy = JSON.parse(JSON.stringify(plain));
+      const order = String(index).padStart(3, '0');
+      // 範本依編號決定前後順序，連接線以 0 開頭排在所有區塊下方
+      copy.id = source.tpl ? `tpl_${source.type === 'line' ? '0' : ''}${stamp}_${order}` : `obj_${Date.now()}_${stamp.slice(-3)}${order}`;
+      idMap.set(source.id, copy.id);
+      ['part', 'owner', 'from', 'to'].forEach(key => { if (copiedParts.has(copy[key])) copy[key] += `_${stamp}`; });
+      if (!source.tpl) {
+        copy.author = myName;
+        copy.authorId = myClientId;
+      }
+      ['x', 'y', 'cx', 'cy'].forEach(key => { if (typeof copy[key] === 'number') copy[key] += offset; });
+      // 連到未複製物件的那一端（例如中心主題）留在原處，複製出的分支仍接在同一個主題
+      if (typeof copy.x1 === 'number') {
+        if (!copy.from || copiedParts.has(source.from)) { copy.x1 += offset; copy.y1 += offset; }
+        copy.x2 += offset;
+        copy.y2 += offset;
+      }
+      if (copy.d) copy.d = translateSvgPath(copy.d, offset, offset);
+      return copy;
+    });
+    copies.forEach(copy => {
+      state.objects[copy.id] = copy;
+      renderObject(copy);
+      pushObjectUpdate(copy);
+    });
+    pushHistoryAction({ type: 'create', objects: JSON.parse(JSON.stringify(copies)) });
+    state.selectedObjIds = selected.map(obj => idMap.get(obj.id));
+    updateSelectionVisuals();
+    updateSelectionActionBar();
+    flashToast(selected.length > 1 ? `✅ 已複製 ${selected.length} 個物件` : '✅ 已複製物件');
   }
 
   // 調整物件圖層順序 (Item 5)
@@ -3383,6 +3448,13 @@
       return;
     }
 
+    // 複製選取的物件
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && state.selectedObjIds.length) {
+      e.preventDefault();
+      if (!e.repeat) duplicateSelectedObjects();
+      return;
+    }
+
     // 工具快捷鍵（與按鈕提示一致）
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
       const tool = { v: 'select', p: 'pen', m: 'highlighter', r: 'rect', o: 'circle', l: 'line', a: 'arrow', t: 'text', s: 'sticky', h: 'hand', e: 'eraser' }[e.key.toLowerCase()];
@@ -3921,6 +3993,7 @@
   if (els.btnDistributeH) els.btnDistributeH.onclick = () => distributeSelectedObjects('h');
   if (els.btnDistributeV) els.btnDistributeV.onclick = () => distributeSelectedObjects('v');
 
+  els.btnActionCopy.onclick = duplicateSelectedObjects;
   if (els.btnActionDelete) {
     els.btnActionDelete.onclick = () => {
       if (!state.selectedObjIds || state.selectedObjIds.length === 0) return;
