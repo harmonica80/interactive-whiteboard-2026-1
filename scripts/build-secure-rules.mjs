@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲、同步簡報；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -76,6 +76,10 @@ const roomRules = ({ room, teacher, strictName }) => {
   const wordLimit = `${wordCloud}.child('limitPerStudent')`
   const slot = "newData.child('slot').val()"
   const slotAllowed = `((${wordLimit}.val() === 0 && ${slot}.matches(/^[1-9][0-9]{0,3}$/)) || (!${wordLimit}.exists() && ${slot} === '1') || (${wordLimit}.isNumber() && (${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `(${wordLimit}.val() >= ${n} && ${slot} === '${n}')`).join(' || ')} || (${wordLimit}.val() > 10 && ${slot}.matches(/^[1-9][0-9]$/)))))`
+  // 同步簡報：同學在同步期間，或老師設定為非同步仍開放的頁面，才能寫入自己的作答
+  const live = `${room}.child('presentation').child('live')`
+  const canAnswerSlide = `${room}.child('presentation').child('settings').child('studentCanUsePresentation').val() !== false && (${live}.child('isPresenting').val() === true || ${live}.child('asyncSlides').child($slide).val() === true)`
+  const drawing = "newData.child('drawDataUrl')"
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -217,6 +221,24 @@ const roomRules = ({ room, teacher, strictName }) => {
       },
       $node: { '.read': signedIn, '.write': signedIn }
     },
+    // 同步簡報：換頁、標註、雷射指標與投影片限老師；作答只有老師與本人能讀取
+    presentation: {
+      '.read': teacher,
+      '.write': teacher,
+      ...Object.fromEntries(['settings', 'live', 'slideOrder', 'slides', 'laser', 'annotations'].map(name => [name, { '.read': signedIn }])),
+      submissions: {
+        $slide: {
+          $uid: {
+            '.read': isSelf,
+            '.write': `${isSelf} && ${canPost} && ${canAnswerSlide} && newData.child('timestamp').val() === now && newData.child('userName').isString() && newData.child('userName').val().length <= 40 && newData.child('answers').exists() && (!${drawing}.exists() || (${drawing}.isString() && ${drawing}.val().length < 5000000 && ${drawing}.val().beginsWith('data:image/')))`
+          }
+        }
+      }
+    },
+    // 簡報暫存（含正解）與雲端教材限老師
+    presentation_draft: teacherPrivate,
+    presentation_materials: teacherPrivate,
+    presentation_material_data: teacherPrivate,
     $node: { '.read': signedIn, '.write': signedIn }
   }
 }

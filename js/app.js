@@ -2505,7 +2505,7 @@ class App {
     }
 
     if (targetId === 'panel-presentation' && window.presentationManager?.draft) {
-      window.presentationManager.draft.ensureLoaded();
+      window.presentationManager.onTabEnter();
     }
 
     if (targetId === 'panel-whiteboard') {
@@ -19447,6 +19447,7 @@ class App {
     this.watchFocusAnswerKey();
     if (this.isAdmin) this.quiz?.watchTeacherData?.(true);
     if (this.isAdmin) window.wordCloud?.watchTeacherData?.(true);
+    if (this.isAdmin) window.presentationManager?.setAdminState(true);
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -19952,7 +19953,7 @@ class App {
         }
         if (window.videoQuiz) window.videoQuiz.answers = {};
         if (window.wordCloud) window.wordCloud.submissions = {};
-        if (window.presentationCore) window.presentationCore.submissions = {};
+        if (window.presentationManager) window.presentationManager.submissions = {};
       }
       await this.refreshAdminStudentsList({ silent: true });
       this.openStudentRosterImportSettings( `已${replacing ? '覆蓋名冊並清除原有學生資料與參與歷程' : '加入現有名單並保留既有點數與歷程'}，匯入 ${rows.length} 位學生。同學登入時需輸入對應座號或學號（包含前導 0）。`);
@@ -20267,8 +20268,8 @@ class App {
     }
 
     // 7. 同步簡報回應 (Presentation Submissions)
-    if (window.presentationCore && window.presentationCore.submissions && typeof window.presentationCore.submissions === 'object') {
-      Object.entries(window.presentationCore.submissions).forEach(([slideId, pageMap]) => {
+    if (window.presentationManager && window.presentationManager.submissions && typeof window.presentationManager.submissions === 'object') {
+      Object.entries(window.presentationManager.submissions).forEach(([slideId, pageMap]) => {
         if (pageMap && typeof pageMap === 'object') {
           Object.entries(pageMap).forEach(([pUid, sub]) => {
             if (sub && isMatch(pUid, sub.userName || sub.name)) {
@@ -20278,7 +20279,7 @@ class App {
                 typeName: '同步簡報互動',
                 icon: '📊',
                 timestamp: sub.timestamp || 0,
-                title: `簡報互動回應：${Array.isArray(sub.answers) ? sub.answers.join(', ') : (sub.answers || '已送出回應')}`,
+                title: `簡報互動回應：${(typeof sub.answers === 'object' ? Object.values(sub.answers || {}).join('、') : sub.answers) || '已送出回應'}`,
                 details: `頁面：${slideId}`
               });
             }
@@ -23295,8 +23296,8 @@ class App {
       }
 
       // 2G. 同步簡報回應 (Presentation Submissions)
-      if (window.presentationCore && window.presentationCore.submissions && typeof window.presentationCore.submissions === 'object') {
-        Object.entries(window.presentationCore.submissions).forEach(([slideId, pageMap]) => {
+      if (window.presentationManager && window.presentationManager.submissions && typeof window.presentationManager.submissions === 'object') {
+        Object.entries(window.presentationManager.submissions).forEach(([slideId, pageMap]) => {
           if (pageMap && typeof pageMap === 'object') {
             Object.entries(pageMap).forEach(([pUid, sub]) => {
               if (sub && isSourceMatch(pUid, sub.userName || sub.name)) {
@@ -32264,6 +32265,7 @@ async function submitTeacherSetup() {
 
 function logoutAdmin(isAutoIdleLogout = false) {
   if (window.app.activeCheckInState?.active) window.app.stopDynamicCheckIn(); // 登出前先截止進行中的簽到
+  window.presentationManager?.prepareTeacherLogout(); // 登出前先結束同步簡報並存妥暫存
   window.app.activeCheckInState = null;
   window.app.isAdmin = false;
   window.teacherAuthManager?.dbAuth?.logout();
@@ -32276,6 +32278,7 @@ function logoutAdmin(isAutoIdleLogout = false) {
   if (window.videoQuiz) window.videoQuiz.setAdminState(false);
   if (window.quiz && typeof window.quiz.setAdminState === 'function') window.quiz.setAdminState(false);
   window.wordCloud?.watchTeacherData?.(false);
+  window.presentationManager?.setAdminState(false);
   window.app.closeAdminPasswordModal();
   window.app.switchToTab('panel-questions'); // 登出後切換回到「提問區分頁」
   window.app.handleFocusGameSync(window.app.focusGame); // 即時更新專注力大廳 UI

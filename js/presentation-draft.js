@@ -32,7 +32,7 @@
       this.loading = (async () => {
         try {
           const snap = await this.ref.once('value');
-          if (!this.matchesScope()) return;
+          if (!this.matchesScope() || !this.manager.isTeacher() || this.manager.isRemoteBroadcastingActive) return;
           const data = snap.val();
           if (data && data.version !== 1) throw new Error('暫存格式不支援');
           const storedEntries = Object.entries(data?.slides || {}).filter(([, slide]) => slide?.id);
@@ -65,6 +65,13 @@
         } finally { this.loading = null; }
       })();
       return this.loading;
+    }
+    // 放下目前載入的內容，下次進入時重新讀取暫存
+    reset() {
+      clearTimeout(this.timer);
+      this.ready = false; this.pending = false; this.failures = 0; this.resetRequested = false;
+      this.last = { slides: [], annotations: {}, currentSlideIndex: 0 };
+      this.slideStorageKeys = {};
     }
     markReset() { this.resetRequested = true; }
     schedule() {

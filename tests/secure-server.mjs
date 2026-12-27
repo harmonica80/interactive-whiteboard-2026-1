@@ -37,6 +37,7 @@ export class Server {
       setTimeout: () => 0, clearTimeout() {}, firebase: { database: { ServerValue: { TIMESTAMP } } },
       rawRef: (path = '') => ({
         child: key => window.rawRef(`${path}/${key}`.replace(/^\/+/, '')),
+        onDisconnect: () => ({ set: async () => {}, remove: async () => {}, cancel: async () => {} }),
         push: () => { const key = 'new' + (++this.pushes); return { key, ...window.rawRef(`${path}/${key}`) } },
         // 監聽：資料變動時通知；沒有讀取權限時呼叫 onError
         on: (event, callback, onError) => {

@@ -98,46 +98,82 @@
       }
     }
 
-    // 標記本機為簡報主持端 (老師端生命週期持久化)
+    // 標記本機為簡報主持端；限老師，所有編輯與廣播功能都先經過這裡確認
     markAsHost() {
+      if (!this.isTeacher()) {
+        this.notify('權限不足', '簡報的編輯與同步限老師操作，請先登入管理後台。');
+        return false;
+      }
       this.localIsHost = true;
       if (this.draft) this.draft.ensureLoaded();
       try {
         window.boardStorage.session.setItem('wb_presentation_host', 'true');
       } catch (e) {}
       this.isRemoteBroadcastingActive = false;
+      return true;
     }
 
-    // 檢查當前使用者是否具備教師身份 (嚴格依據登入狀態、主持狀態與 URL 參數判定)
+    // 老師身分只以管理後台的登入狀態為準；主程式尚未建立時才參考本分頁保留的登入記錄
     isTeacher() {
-      if (this.localIsHost) return true;
-      if (window.app && window.app.isAdmin) return true;
+      if (window.app) return Boolean(window.app.isAdmin);
       try {
-        const raw = window.boardStorage.session.getItem('wb_admin_session_v1');
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data && data.isAdmin) return true;
-        }
-      } catch (e) {}
-      try {
-        if (window.boardStorage.session.getItem('wb_presentation_host') === 'true') return true;
-      } catch (e) {}
-      if (window.teacherAuthManager) {
-        if (typeof window.teacherAuthManager.isAuthenticated === 'function' && window.teacherAuthManager.isAuthenticated()) return true;
-        if (window.teacherAuthManager.currentVerifiedTeacher) return true;
-      }
-      if (window.firebaseManager && typeof window.firebaseManager.getUserRole === 'function' && window.firebaseManager.getUserRole() === 'teacher') return true;
-      try {
-        if (window.boardStorage.local.getItem('user_role') === 'teacher') return true;
-      } catch (e) {}
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('role') === 'teacher' || urlParams.get('isAdmin') === '1') return true;
-      return false;
+        return Boolean(JSON.parse(window.boardStorage.session.getItem('wb_admin_session_v1') || 'null')?.isAdmin);
+      } catch (e) { return false; }
     }
 
-    // 檢查當前使用者是否有權限操作與控制簡報管理/編輯工具 (僅老師與主持人具備)
     canControlPresentation() {
-      return Boolean(this.isTeacher() || this.localIsHost);
+      return this.isTeacher();
+    }
+
+    // 本機是否為正在廣播的老師
+    canBroadcast() {
+      return Boolean(typeof db !== 'undefined' && this.isPresenting && !this.isRemoteBroadcastingActive && this.isTeacher());
+    }
+
+    // 登出前（仍具老師權限時）：結束自己的廣播並寫入尚未儲存的暫存
+    prepareTeacherLogout() {
+      if (!this.isTeacher()) return;
+      this.setTool('none');
+      if (this.canBroadcast()) this.stopSyncPresentation();
+      const own = !this.isRemoteBroadcastingActive;
+      Promise.resolve(this.draft?.flush()).then(() => {
+        // 暫存已存妥才清除畫面，避免共用電腦留下老師的簡報與正解
+        if (!own || this.isTeacher() || this.isRemoteBroadcastingActive || !this.draft?.ready || this.draft.pending || this.draft.saving) return;
+        this.clearLocalSlides();
+        this.updatePermissionsUI();
+        this.render();
+      });
+    }
+
+    // 登入或登出後更新畫面與監聽
+    setAdminState(isAdmin) {
+      if (!this.els.panel || this._lastAdminState === Boolean(isAdmin)) return;
+      this._lastAdminState = Boolean(isAdmin);
+      if (!isAdmin) {
+        this.localIsHost = false;
+        try { window.boardStorage.session.removeItem('wb_presentation_host'); } catch (e) {}
+        this.materialsBank = {};
+        this.detachSubmissionsListener();
+        this.submissions = {};
+      }
+      if (this._lastLive) this.handleLiveState(this._lastLive);
+      this.updatePermissionsUI();
+      this.render();
+      if (isAdmin && window.app?.activeTabId === 'panel-presentation') this.onTabEnter();
+    }
+
+    // 進入簡報分頁
+    onTabEnter() {
+      this.draft?.ensureLoaded();
+      this.watchAsyncSubmissions();
+    }
+
+    clearLocalSlides() {
+      this.slides = [];
+      this.annotations = {};
+      this.currentSlideIndex = 0;
+      this.slidesFromRemote = false;
+      this.draft?.reset();
     }
 
     // 取得當前使用者資訊
@@ -549,7 +585,7 @@
     // 權限 UI 更新 (需求 1：僅老師可進行 vs 同學可操作)
     updatePermissionsUI() {
       const { els } = this;
-      const teacher = Boolean((this.isTeacher() || this.localIsHost) && (!this.isRemoteBroadcastingActive || this.localIsHost));
+      const teacher = Boolean(this.isTeacher() && (!this.isRemoteBroadcastingActive || this.localIsHost));
 
       // 老師專用開關按鈕 / 學生端唯讀狀態提示 (遵循 AGENTS.md 師生權限隔離與透明化)
       if (els.btnToggleStudentPresentation) {
@@ -971,73 +1007,84 @@
       });
 
       // 1. 監聽簡報同步狀態與當前頁 (極致輕量：僅傳遞 ~100 bytes 狀態，不含大圖)
-      presRef.child('live').on('value', (snap) => {
-        const data = snap.val();
-        if (!data) return;
+      presRef.child('live').on('value', (snap) => this.handleLiveState(snap.val()));
+    }
 
-        const myUser = this.getUserInfo();
-        // 檢查廣播資料是否在 25 分鐘之內活躍更新 (避免過期舊廣播遺留卡住)
-        const isFresh = Boolean(data.updatedAt && (Date.now() - data.updatedAt < 1500000));
-        const isBroadcastingNow = Boolean(data.isPresenting && isFresh);
-        const isAnotherHost = data.hostUid && data.hostUid !== myUser.uid;
+    handleLiveState(data) {
+      if (!data) return;
+      this._lastLive = data;
+      this.asyncOpen = Boolean(data.asyncSlides);
 
-        if (!isBroadcastingNow) {
-          // 目前無有效廣播中：立即卸載即時監聽器，防止閒置背景全量下載
-          this.isRemoteBroadcastingActive = false;
-          if (this.isPresenting && (isAnotherHost || !data.isPresenting)) {
+      const myUser = this.getUserInfo();
+      // 檢查廣播資料是否在 25 分鐘之內活躍更新 (避免過期舊廣播遺留卡住)
+      const isFresh = Boolean(data.updatedAt && (Date.now() - data.updatedAt < 1500000));
+      const isBroadcastingNow = Boolean(data.isPresenting && isFresh);
+      const isAnotherHost = data.hostUid && data.hostUid !== myUser.uid;
+
+      if (!isBroadcastingNow) {
+        // 目前無有效廣播中：立即卸載即時監聽器，防止閒置背景全量下載
+        this.isRemoteBroadcastingActive = false;
+        if (this.isPresenting && (isAnotherHost || !data.isPresenting)) {
+          this.isPresenting = false;
+        }
+        this.detachLivePresentationListeners();
+        if (!this.asyncOpen || !this.isTeacher()) this.detachSubmissionsListener();
+        // 剛才跟隨的是另一台裝置的簡報（不含正解）：改回自己的暫存，避免覆蓋
+        if (this.slidesFromRemote && this.isTeacher()) {
+          this.clearLocalSlides();
+          this.render();
+          if (window.app?.activeTabId === 'panel-presentation') this.draft?.ensureLoaded();
+        }
+        this.watchAsyncSubmissions();
+
+        // 老師端在無活躍廣播時，自動偵測並清理舊的雲端大檔殘留 (釋放資料庫儲存空間)
+        if (this.isTeacher() && !this.isPresenting && !this._initialStaleCleaned) {
+          this._initialStaleCleaned = true;
+          setTimeout(() => {
+            if (!this.isPresenting && !this.isRemoteBroadcastingActive) {
+              this.cleanUpOrphanedPresentationData(false);
+            }
+          }, 1200);
+        }
+      } else {
+        // 當前有活躍廣播
+        const isMyBroadcast = Boolean((data.hostUid && data.hostUid === myUser.uid) || this.localIsHost);
+        if (this.isTeacher()) {
+          if (isMyBroadcast || !data.hostUid || data.hostUid === myUser.uid) {
+            this.isPresenting = true;
+            this.isRemoteBroadcastingActive = false;
+            this.markAsHost();
+            // 主持人掛載 submissions 監聽以收取學生作答
+            this.attachSubmissionsListener();
+          } else {
+            // 另一位老師正在廣播
+            this.isRemoteBroadcastingActive = true;
             this.isPresenting = false;
-          }
-          this.detachLivePresentationListeners();
-          this.detachSubmissionsListener();
-
-          // 老師端在無活躍廣播時，自動偵測並清理舊的雲端大檔殘留 (釋放資料庫儲存空間)
-          if (this.isTeacher() && !this.isPresenting && !this._initialStaleCleaned) {
-            this._initialStaleCleaned = true;
-            setTimeout(() => {
-              if (!this.isPresenting && !this.isRemoteBroadcastingActive) {
-                this.cleanUpOrphanedPresentationData(false);
-              }
-            }, 1200);
+            this.remoteCurrentSlideId = data.currentSlideId || null;
+            this.attachLivePresentationListeners();
           }
         } else {
-          // 當前有活躍廣播
-          const isMyBroadcast = Boolean((data.hostUid && data.hostUid === myUser.uid) || this.localIsHost);
-          if (this.isTeacher() || this.localIsHost || isMyBroadcast) {
-            if (isMyBroadcast || !data.hostUid || data.hostUid === myUser.uid) {
-              this.isPresenting = true;
-              this.isRemoteBroadcastingActive = false;
-              this.markAsHost();
-              // 主持人掛載 submissions 監聽以收取學生作答
-              this.attachSubmissionsListener();
-            } else {
-              // 另一位老師正在廣播
-              this.isRemoteBroadcastingActive = true;
-              this.isPresenting = false;
-              this.remoteCurrentSlideId = data.currentSlideId || null;
-              this.attachLivePresentationListeners();
-            }
-          } else {
-            // 學生端：跟隨老師同步廣播，按需掛載監聽器 (學生端絕不掛載 submissions，節省巨大頻寬)
-            this.isRemoteBroadcastingActive = true;
-            this.isPresenting = true;
-            this.attachLivePresentationListeners();
+          // 學生端：跟隨老師同步廣播，按需掛載監聽器 (學生端絕不掛載 submissions，節省巨大頻寬)
+          if (!this.isRemoteBroadcastingActive) this.submissions = {}; // 新一次同步，重新計算自己是否已提交
+          this.isRemoteBroadcastingActive = true;
+          this.isPresenting = true;
+          this.attachLivePresentationListeners();
 
-            if (window.app && typeof window.app.switchToTab === 'function') {
-              if (window.app.activeTabId !== 'panel-presentation') {
-                window.app.switchToTab('panel-presentation');
-              }
-            }
-            this.remoteCurrentSlideId = data.currentSlideId || null;
-            const remoteIndex = this.resolveRemoteSlideIndex(data);
-            if (remoteIndex !== this.currentSlideIndex) {
-              this.currentSlideIndex = remoteIndex;
-              this.onSlideChanged();
+          if (window.app && typeof window.app.switchToTab === 'function') {
+            if (window.app.activeTabId !== 'panel-presentation') {
+              window.app.switchToTab('panel-presentation');
             }
           }
+          this.remoteCurrentSlideId = data.currentSlideId || null;
+          const remoteIndex = this.resolveRemoteSlideIndex(data);
+          if (remoteIndex !== this.currentSlideIndex) {
+            this.currentSlideIndex = remoteIndex;
+            this.onSlideChanged();
+          }
         }
-        this.updateSyncButtonUI();
-        this.updatePermissionsUI();
-      });
+      }
+      this.updateSyncButtonUI();
+      this.updatePermissionsUI();
     }
 
     // 動態掛載學生端即時監聽器 (僅在廣播中掛載，結束時卸載)
@@ -1050,6 +1097,7 @@
         const cloudSlides = snap.val();
         if (cloudSlides && Array.isArray(cloudSlides) && this.isRemoteBroadcastingActive) {
           this.remoteSlideSource = cloudSlides;
+          this.slidesFromRemote = true;
           this.applyRemoteSlideOrder();
         }
       };
@@ -1087,9 +1135,14 @@
       if (this._onAnnotationsChange) presRef.child('annotations').off('value', this._onAnnotationsChange);
     }
 
+    // 結束同步後仍開放作答的頁面：老師停留在簡報分頁時繼續接收
+    watchAsyncSubmissions() {
+      if (this.asyncOpen && this.isTeacher() && window.app?.activeTabId === 'panel-presentation') this.attachSubmissionsListener();
+    }
+
     // 老師端專用：掛載學生作答回傳監聽器
     attachSubmissionsListener() {
-      if (this._isSubmissionsListenerAttached || typeof db === 'undefined') return;
+      if (!this.isTeacher() || this._isSubmissionsListenerAttached || typeof db === 'undefined') return;
       this._isSubmissionsListenerAttached = true;
       const presRef = db.ref('presentation');
 
@@ -1111,11 +1164,15 @@
 
     // 清理雲端簡報暫存空間 (一鍵清除 40MB+ 大檔與歷史作答，釋放 Firebase 頻寬與儲存空間)
     cleanUpOrphanedPresentationData(showConfirm = true) {
-      if (typeof db === 'undefined') return;
+      if (typeof db === 'undefined' || !this.isTeacher()) return;
 
       const doClean = () => {
+        // 結束同步後仍開放作答的頁面：自動清理時保留作答，手動清理才一併刪除
+        const keepAnswers = !showConfirm && this.asyncOpen;
+        const asyncSlides = keepAnswers ? this._lastLive?.asyncSlides : null;
         db.ref('presentation/slides').remove().catch(() => {});
-        db.ref('presentation/submissions').remove().catch(() => {});
+        db.ref('presentation/slideOrder').remove().catch(() => {});
+        if (!keepAnswers) db.ref('presentation/submissions').remove().catch(() => {});
         db.ref('presentation/annotations').remove().catch(() => {});
         db.ref('presentation/laser').remove().catch(() => {});
         if (!this.isPresenting) {
@@ -1124,6 +1181,7 @@
             currentSlideIndex: 0,
             hostUid: '',
             hostName: '',
+            asyncSlides: asyncSlides || null,
             updatedAt: Date.now()
           }).catch(() => {});
         }
@@ -1150,7 +1208,7 @@
 
     // 廣播滑鼠指標位置與樣式 (節流 65ms 與微動略過，大幅減少高頻小封包)
     broadcastLaser(rx, ry, active) {
-      if (!this.isPresenting || typeof db === 'undefined') return;
+      if (!this.canBroadcast()) return;
       const now = Date.now();
       if (active) {
         if (now - this.lastLaserBroadcast < 65) return;
@@ -1178,64 +1236,64 @@
 
     // 廣播繪圖標註
     broadcastAnnotations(slideId) {
-      if (!this.isPresenting || typeof db === 'undefined') return;
+      if (!this.canBroadcast()) return;
       db.ref(`presentation/annotations/${slideId}`).set(this.annotations[slideId] || []).catch(() => {});
+    }
+
+    // 廣播狀態；asyncSlides 為結束同步後仍開放作答的頁面
+    liveState() {
+      const user = this.getUserInfo();
+      const open = this.slides.filter(slide => slide.allowAsyncAnswer && /^[^.#$/[\]]+$/.test(slide.id || ''));
+      return {
+        isPresenting: this.isPresenting,
+        currentSlideIndex: this.currentSlideIndex,
+        currentSlideId: this.getCurrentSlide()?.id || null,
+        hostUid: this.isPresenting ? user.uid : '',
+        hostName: this.isPresenting ? user.name : '',
+        asyncSlides: open.length ? Object.fromEntries(open.map(slide => [slide.id, true])) : null,
+        updatedAt: Date.now()
+      };
+    }
+
+    // 傳給全班的投影片不含題目正解
+    broadcastSlides() {
+      const slides = this.slides.map(slide => Array.isArray(slide.questions)
+        ? { ...slide, questions: slide.questions.map(({ correctAnswer, ...question }) => question) }
+        : slide);
+      try {
+        db.ref('presentation').update({ slides, slideOrder: slides.map(slide => slide.id) }).catch(err => console.warn('Slide sync warning:', err));
+      } catch (e) {
+        console.warn('Cannot write full slides to Firebase:', e);
+      }
     }
 
     // 廣播當前簡報狀態給全班 (極速優化：翻頁時僅同步頁碼，僅增刪頁時才傳輸完整投影片)
     broadcastLiveState(syncSlides = false) {
-      if (typeof db === 'undefined') return;
-      const user = this.getUserInfo();
-      db.ref('presentation/live').set({
-        isPresenting: this.isPresenting,
-        currentSlideIndex: this.currentSlideIndex,
-        currentSlideId: this.getCurrentSlide()?.id || null,
-        hostUid: user.uid,
-        hostName: user.name,
-        updatedAt: Date.now()
-      }).catch(err => console.warn('broadcastLiveState error:', err));
-
-      if (syncSlides && this.isPresenting && this.slides.length > 0) {
-        try {
-          db.ref('presentation').update({ slides: this.slides, slideOrder: this.slides.map(slide => slide.id) }).catch(err => console.warn('Slide sync warning:', err));
-        } catch (e) {
-          console.warn('Cannot write full slides to Firebase:', e);
-        }
-      }
+      if (!this.canBroadcast()) return;
+      db.ref('presentation/live').set(this.liveState()).catch(err => console.warn('broadcastLiveState error:', err));
+      if (syncSlides && this.slides.length > 0) this.broadcastSlides();
     }
 
     // 開啟同步廣播
     startSyncPresentation() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       if (this.slides.length === 0) {
         this.notify('提示', '請先新增至少一頁簡報才能開始同步！');
         return;
       }
 
-      const user = this.getUserInfo();
       this.isPresenting = true;
-      this.isRemoteBroadcastingActive = false;
       this.attachSubmissionsListener();
 
       if (typeof db !== 'undefined') {
         const liveRef = db.ref('presentation/live');
-        liveRef.set({
-          isPresenting: true,
-          currentSlideIndex: this.currentSlideIndex,
-          currentSlideId: this.getCurrentSlide()?.id || null,
-          hostUid: user.uid,
-          hostName: user.name,
-          updatedAt: Date.now()
-        }).catch(err => console.warn('startSyncPresentation error:', err));
-
+        liveRef.set(this.liveState()).catch(err => {
+          console.warn('startSyncPresentation error:', err);
+          this.notify('同步失敗', '無法開始同步簡報，請檢查網路，或重新登入管理後台後再試一次。');
+        });
         // 離線自動解除廣播：關閉分頁或斷線時將 isPresenting 標記為 false
         liveRef.child('isPresenting').onDisconnect().set(false);
-
-        if (this.slides.length > 0) {
-          try {
-            db.ref('presentation').update({ slides: this.slides, slideOrder: this.slides.map(slide => slide.id) }).catch(() => {});
-          } catch (e) {}
-        }
+        this.broadcastSlides();
       }
 
       this.updateSyncButtonUI();
@@ -1245,30 +1303,26 @@
 
     // 結束同步廣播 (圖 1：確實停止廣播並清理狀態)
     stopSyncPresentation() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       this.isPresenting = false;
-      this.isRemoteBroadcastingActive = false;
 
       if (typeof db !== 'undefined') {
-        db.ref('presentation/live').set({
-          isPresenting: false,
-          currentSlideIndex: this.currentSlideIndex,
-          currentSlideId: this.getCurrentSlide()?.id || null,
-          hostUid: '',
-          hostName: '',
-          updatedAt: Date.now()
-        }).catch(err => console.warn('stopSyncPresentation error:', err));
+        const live = this.liveState();
+        this.asyncOpen = Boolean(live.asyncSlides);
+        this._lastLive = live;
+        db.ref('presentation/live').set(live).catch(err => console.warn('stopSyncPresentation error:', err));
 
-        // 結束同步時徹底清空雲端資料庫中的投影片與學生作答，釋放資料庫頻寬與儲存空間
+        // 結束同步時清空雲端的投影片與作答，釋放空間；仍開放作答的頁面保留作答
         this.cleanUpOrphanedPresentationData(false);
       }
 
       this.detachLivePresentationListeners();
-      this.detachSubmissionsListener();
+      if (!this.asyncOpen) this.detachSubmissionsListener();
+      this.watchAsyncSubmissions();
       this.updateSyncButtonUI();
       this.updatePermissionsUI();
       this.render();
-      this.notify('🏁 同步簡報已結束', '已關閉學生跟隨同步，並釋放雲端暫存頻寬。');
+      this.notify('🏁 同步簡報已結束', this.asyncOpen ? '已關閉學生跟隨同步；設定為「非同步亦開放作答」的頁面仍可繼續作答。' : '已關閉學生跟隨同步，並釋放雲端暫存頻寬。');
     }
 
     // 切換開始/結束同步簡報 (圖 1)
@@ -1381,13 +1435,14 @@
 
     // 清除當前頁面的標記 (全螢幕友好確認彈窗)
     clearAnnotations() {
+      if (!this.isTeacher()) return;
       const slide = this.getCurrentSlide();
       if (!slide) return;
       this.showConfirm('🧹', '清除本頁標記', '確定要清除此頁的所有手繪標記嗎？', () => {
         delete this.annotations[slide.id];
         if (this.draft) this.draft.schedule();
         this.redrawAnnotations();
-        if (this.isPresenting && typeof db !== 'undefined') {
+        if (this.canBroadcast()) {
           db.ref(`presentation/annotations/${slide.id}`).remove().catch(() => {});
         }
         this.notify('已清除', '已清除本頁所有手繪標記！');
@@ -1520,7 +1575,7 @@
     createNewPresentation() {
       if (!this.canControlPresentation()) return;
       const doCreate = () => {
-        this.markAsHost();
+        if (!this.markAsHost()) return;
         if (this.isPresenting) {
           this.stopSyncPresentation();
         }
@@ -1540,6 +1595,8 @@
           db.ref('presentation/annotations').remove().catch(() => {});
           db.ref('presentation/submissions').remove().catch(() => {});
           db.ref('presentation/laser').remove().catch(() => {});
+          db.ref('presentation/slideOrder').remove().catch(() => {});
+          db.ref('presentation/live/asyncSlides').remove().catch(() => {});
         }
 
         this.updatePermissionsUI();
@@ -1556,7 +1613,7 @@
 
     // 新增純色頁
     addColorSlide(color = '#1e293b') {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const newSlide = {
         id: 'slide_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
         type: 'color',
@@ -1581,7 +1638,7 @@
 
     // 處理圖片頁上傳 (可多選)
     handleImageSlideUpload(e) {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const files = Array.from(e.target.files || []);
       if (files.length === 0) return;
 
@@ -1667,7 +1724,7 @@
 
     // 刪除指定頁面 (全螢幕友好)
     deleteSlide(index) {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       this.showConfirm('🗑️', '刪除簡報頁面', '確定要刪除第 ' + (index + 1) + ' 頁嗎？', () => {
         const deletedSlide = this.slides[index];
         if (deletedSlide) {
@@ -1798,7 +1855,7 @@
       if (this.els.thumbnailsList) this.els.thumbnailsList.scrollTop = scroll;
       if (this.els.modalGridOverview?.classList.contains('active')) this.renderGridOverviewCards();
       this.draft?.schedule();
-      if (this.isPresenting && typeof db !== 'undefined') {
+      if (this.canBroadcast()) {
         this.reorderingSlides = true;
         try {
           await db.ref('presentation').update({ slideOrder: next.map(slide => slide.id), 'live/currentSlideIndex': this.currentSlideIndex, 'live/currentSlideId': currentId || null, 'live/updatedAt': Date.now() });
@@ -1997,7 +2054,9 @@
       const name = document.createElement(checkbox && !sub.drawDataUrl ? 'label' : 'span');
       name.className = 'presentation-student-name';
       if (checkbox && !sub.drawDataUrl) name.append(checkbox);
-      name.append(`${sub.avatar || '👤'} ${sub.userName || '同學'}`);
+      // 頭像為圖片編號時不顯示數字
+      const avatar = sub.avatar == null || /^\d+$/.test(sub.avatar) ? '👤' : sub.avatar;
+      name.append(`${avatar} ${sub.userName || '同學'}`);
       const time = document.createElement('span');
       time.className = 'presentation-submission-time';
       if (sub.timestamp) time.textContent = new Date(sub.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2034,17 +2093,12 @@
       const questions = Array.isArray(slide.questions) ? slide.questions : [];
       const mode = slide.displayMode || 'step';
       const hasQuestions = questions.length > 0;
-      const isTeacherUser = this.isTeacher() || this.localIsHost || (this.isPresenting && !this.isRemoteBroadcastingActive);
+      const isTeacherUser = this.isTeacher();
 
       // 檢查非同步廣播與互動權限 (需求 1：僅老師可進行 vs 同學可操作)
       // 1. 老師端隨時可預覽作答
       // 2. 學生端：必須在「學生可以參與簡報中的互動」(this.studentCanUsePresentation === true) 的授權下，且 (處於同步廣播中 或 本頁允許非同步作答)
-      let isAllowedToAnswer = false;
-      if (isTeacherUser) {
-        isAllowedToAnswer = true;
-      } else if (this.studentCanUsePresentation) {
-        isAllowedToAnswer = this.isRemoteBroadcastingActive || Boolean(slide.allowAsyncAnswer);
-      }
+      const isAllowedToAnswer = this.canAnswer(slide);
 
       if(!Number.isInteger(this.currentStudentQuestionIndex)||this.currentStudentQuestionIndex<0||this.currentStudentQuestionIndex>=questions.length)this.currentStudentQuestionIndex=0;
       const userId=this.getUserInfo().uid;
@@ -2309,6 +2363,7 @@
           const textarea = document.createElement('textarea');
           textarea.className = 'presentation-text-answer-input';
           textarea.placeholder = '請在此輸入您的想法或回答...';
+          textarea.maxLength = 5000;
           textarea.value = this.myAnswers[q.id] || '';
           textarea.oncompositionstart=()=>{this._studentImeTarget=textarea;};
           textarea.oncompositionend=()=>{this.myAnswers[q.id]=textarea.value;if(this._studentImeTarget===textarea)this._studentImeTarget=null;};
@@ -2566,30 +2621,7 @@
       const shouldIncludeBg = Boolean(drawQ.includeSlideBg);
 
       const doSubmit = (dataUrl) => {
-        const user = this.getUserInfo();
-        const payload = {
-          userName: user.name,
-          avatar: user.avatar,
-          answers: { [drawQ.id]: '手繪標記作答' },
-          drawDataUrl: dataUrl,
-          timestamp: Date.now()
-        };
-
-        if (typeof db !== 'undefined') {
-          db.ref(`presentation/submissions/${slide.id}/${user.uid}`).set(payload)
-            .then(() => {
-              this.notify('✅ 送出成功', '您的手繪標記作答已成功傳送給老師！');
-              this.render();
-            })
-            .catch(err => {
-              this.notify('❌ 失敗', '送出失敗：' + err.message);
-            });
-        } else {
-          if (!this.submissions[slide.id]) this.submissions[slide.id] = {};
-          this.submissions[slide.id][user.uid] = payload;
-          this.notify('✅ 送出成功', '已在本機記錄您的手繪作答！');
-          this.render();
-        }
+        this.sendSubmission(slide, { answers: { [drawQ.id]: '手繪標記作答' }, drawDataUrl: dataUrl }, '您的手繪標記作答已成功傳送給老師！');
       };
 
       if (shouldIncludeBg) {
@@ -2682,36 +2714,43 @@
 
     // 送出作答至 Firebase
     submitStudentAnswer(answers) {
-      const slide = this.getCurrentSlide();
+      this.sendSubmission(this.getCurrentSlide(), { answers: typeof answers === 'object' ? { ...answers } : answers }, '您的作答已即時傳送給老師！');
+    }
+
+    // 老師可隨時預覽作答；同學須由老師開放，且在同步廣播中或本頁允許非同步作答
+    canAnswer(slide) {
+      if (this.isTeacher()) return true;
+      return Boolean(slide && this.studentCanUsePresentation && (this.isRemoteBroadcastingActive || slide.allowAsyncAnswer));
+    }
+
+    // 送出作答：每位同學只寫入自己的位置，重新送出會取代前一次
+    async sendSubmission(slide, content, message) {
       if (!slide) return;
+      if (!this.canAnswer(slide)) {
+        this.notify('無法送出', '老師目前沒有開放作答。');
+        return;
+      }
       const user = this.getUserInfo();
-
-      const payload = {
-        userName: user.name,
-        avatar: user.avatar,
-        answers: answers,
-        timestamp: Date.now()
-      };
-
-      if (typeof db !== 'undefined') {
-        db.ref(`presentation/submissions/${slide.id}/${user.uid}`).set(payload)
-          .then(() => {
-            this.notify('✅ 送出成功', '您的作答已即時傳送給老師！');
-            this.render();
-          })
-          .catch(err => {
-            this.notify('❌ 失敗', '送出失敗：' + err.message);
-          });
-      } else {
-        if (!this.submissions[slide.id]) this.submissions[slide.id] = {};
-        this.submissions[slide.id][user.uid] = payload;
-        this.notify('✅ 送出成功', '已記錄您的作答！');
+      const payload = { userName: String(user.name || '同學').slice(0, 40), avatar: user.avatar, ...content };
+      try {
+        if (typeof db !== 'undefined') {
+          await db.ref(`presentation/submissions/${slide.id}/${user.uid}`).set({ ...payload, timestamp: firebase.database.ServerValue.TIMESTAMP });
+        }
+        // 同學不下載全班作答，自己的作答記在本機以顯示「已提交」
+        if (!this._isSubmissionsListenerAttached) {
+          (this.submissions[slide.id] ||= {})[user.uid] = { ...payload, timestamp: Date.now() };
+        }
+        this.notify('✅ 送出成功', message);
         this.render();
+      } catch (err) {
+        console.warn('簡報作答送出失敗:', err);
+        this.notify('❌ 送出失敗', '老師可能已結束簡報或關閉作答，請稍後再試。');
       }
     }
 
     // 重設本頁提交記錄 (全螢幕友好)
     resetSubmissions() {
+      if (!this.isTeacher()) return;
       const slide = this.getCurrentSlide();
       if (!slide) return;
 
@@ -2880,6 +2919,7 @@
 
     // 觸發 PDF 上傳 (使用 pdf.js 逐頁解析)
     triggerPdfUpload() {
+      if (!this.markAsHost()) return;
       if (!window.pdfjsLib) {
         this.notify('錯誤', 'PDF.js 解析庫載入中，請稍候重試。');
         return;
@@ -2987,6 +3027,7 @@
 
     // 確認將勾選的 PDF 頁數轉換並加入簡報
     async confirmImportPdfPages() {
+      if (!this.isTeacher()) return;
       if (!this.currentPdfDoc || this.selectedPdfPages.size === 0) {
         this.notify('提示', '請至少勾選一頁 PDF！');
         return;
@@ -3102,6 +3143,7 @@
 
     // 從 JSON 或 ZIP 匯入
     triggerJsonImport() {
+      if (!this.markAsHost()) return;
       this.trackFullscreenBeforeFile();
       const input = document.createElement('input');
       input.type = 'file';
@@ -3138,7 +3180,7 @@
 
     // ===== 雲端教材庫核心方法 (存檔、載入、跨班複製、刪除) =====
     openCloudBankModal() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const modal = this.els.modalCloudBank || document.getElementById('modalPresentationCloudBank');
       if (!modal) return;
       this.openModal(modal);
@@ -3152,7 +3194,7 @@
     }
 
     async loadCloudBankData(showNotification = false) {
-      if (typeof db === 'undefined') return;
+      if (typeof db === 'undefined' || !this.isTeacher()) return;
       const container = document.getElementById('presentationBankListContainer');
       if (container && (!this.materialsBank || Object.keys(this.materialsBank).length === 0)) {
         container.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px;">⏳ 正在連線讀取雲端教材清單...</div>';
@@ -3336,6 +3378,7 @@
 
     // 儲存目前簡報至雲端教材庫 (targetMaterialId 為 null 時建立新教材；傳入 ID 時更新現有教材)
     async saveCurrentPresentationToCloud(title, targetMaterialId = null) {
+      if (!this.markAsHost()) return;
       if (!this.slides || this.slides.length === 0) {
         this.notify('提示', '目前無任何簡報內容可儲存！');
         return;
@@ -3514,8 +3557,8 @@
         return;
       }
 
+      if (!this.markAsHost()) return;
       this.notify('載入中', `正在載入簡報「${material.title}」...`);
-      this.markAsHost();
 
       try {
         // 1. 僅在載入時下載壓縮教材並檢查內容
@@ -3593,6 +3636,7 @@
 
     // 刪除教材
     deletePresentationMaterial(materialId) {
+      if (!this.isTeacher()) return;
       const material = this.materialsBank && this.materialsBank[materialId];
       if (!material) return;
 
@@ -3634,7 +3678,7 @@
 
     // ===== 彈窗邏輯：本頁設定 (圖 5 + 多題擴充，修復 Item 2) =====
     openSlideSettingsModal() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const slide = this.getCurrentSlide();
       if (!slide) {
         this.notify('提示', '請先新增簡報頁面後再進行設定。');
@@ -3784,7 +3828,7 @@
     }
 
     addCustomFloatingEmoji() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const input = document.getElementById('inputCustomFloatingEmoji');
       if (!input) return;
       const val = (input.value || '').trim();
@@ -3868,7 +3912,7 @@
     }
 
     toggleFloatingEmoji(emo) {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       if (!Array.isArray(this.tempFloatingEmojis)) {
         this.tempFloatingEmojis = ['👍', '💡', '❓', '❤️', '👏', '😂'];
       }
@@ -3949,7 +3993,7 @@
     }
 
     addExternalLinkItem() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       if (!Array.isArray(this.tempExternalLinks)) {
         this.tempExternalLinks = [];
       }
@@ -3965,7 +4009,7 @@
     }
 
     deleteExternalLinkItem(idx) {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       if (Array.isArray(this.tempExternalLinks) && this.tempExternalLinks[idx] !== undefined) {
         this.tempExternalLinks.splice(idx, 1);
         this.renderExternalLinksConfigList();
@@ -4102,7 +4146,7 @@
     }
 
     addQuestionItem() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       if (!this.tempQuestions) this.tempQuestions = [];
       this.tempQuestions.push({
         id: 'q_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
@@ -4174,7 +4218,7 @@
 
     // 儲存本頁設定 (需求 1 & 2: 外部連結最多 3 個、自訂名稱、開啟方式)
     saveSlideSettings() {
-      this.markAsHost();
+      if (!this.markAsHost()) return;
       const slide = this.getCurrentSlide();
       if (!slide) return;
 
