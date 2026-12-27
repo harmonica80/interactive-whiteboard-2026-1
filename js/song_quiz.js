@@ -301,11 +301,13 @@
       const timeout=setTimeout(()=>{this.songAudioPlayer?.destroy?.();this.songAudioPlayer=null;this.songAudioReady=false;this.songAudioPlayerReady=null;reject(new Error('播放器尚未就緒，請重試'));},15000);
       this.songAudioPlayer=new global.YT.Player(mount,{width:200,height:200,playerVars:{autoplay:0,controls:1,playsinline:1,origin:location.origin},events:{
         onReady:()=>{clearTimeout(timeout);this.songAudioReady=true;resolve(this.songAudioPlayer);},
-        onAutoplayBlocked:()=>{if(this.songAudioRequest){this.showSongAudioPlayer();this.setSongAudioStatus('瀏覽器阻擋自動播放，請按原生播放器的播放鍵，或點選續播。',true);}},
+        onAutoplayBlocked:()=>{if(this.songAudioRequest)this.setSongAudioStatus('瀏覽器阻擋自動播放，請按「續播目前歌曲」。',true);},
         onError:event=>{if(this.songAudioRequest)this.setSongAudioStatus(`歌曲無法播放（代碼 ${event.data}），請重試或更換歌曲。`,true);},
         onStateChange:event=>{
           const request=this.songAudioRequest;if(!request)return;
-          if(event.data===1){clearTimeout(this.songAudioWatchdog);this.setSongAudioStatus('🎵 音樂播放中');
+          if(event.data===1){clearTimeout(this.songAudioWatchdog);
+            // 開始播放後收起播放器，避免影片畫面透露歌名
+            getHiddenPlayerContainer().classList.remove('is-song-player-visible');this.setSongAudioStatus('🎵 音樂播放中');
             if(!request.started){request.started=true;request.lastTime=performance.now();
               if(this.isAdmin && this.focusGame?.playMode==='buzzer' && this.focusGame.buzzerRound?.status==='playing')db.ref('quiz/focusGame/buzzerRound').update({playStartedAt:Date.now()}).catch(()=>{});
             }
@@ -333,8 +335,10 @@
     this.setSongAudioStatus('正在載入音樂，請稍候…');
     const begin=player=>{if(generation!==this.songAudioGeneration||this.songAudioRequest!==request)return;
       player.unMute();player.setVolume(100);
-      if(this.songAudioVideoId===videoId){if(player.getPlayerState()!==5 || this.songAudioPreparedStart!==start)player.seekTo(start,true);player.playVideo();}else{player.loadVideoById({videoId,startSeconds:start});this.songAudioVideoId=videoId;}
-      this.songAudioWatchdog=setTimeout(()=>{if(this.songAudioRequest===request&&!request.started){this.showSongAudioPlayer();this.setSongAudioStatus('已開啟 YouTube 播放器：如有廣告，請使用原生略過按鈕；如顯示暫停，請按播放。',true);}},8000);
+      if(this.songAudioVideoId===videoId){const state=player.getPlayerState();
+        // 從暫停處繼續時不重新定位，沿用已緩衝的內容
+        if(!(state===2 && Math.abs((player.getCurrentTime?.()||0)-start)<1.5) && (state!==5 || this.songAudioPreparedStart!==start))player.seekTo(start,true);player.playVideo();}else{player.loadVideoById({videoId,startSeconds:start});this.songAudioVideoId=videoId;}
+      this.watchSongAudioStart(request,player);
       this.songAudioTick=setInterval(()=>{if(this.songAudioRequest!==request)return;const now=performance.now();if(player.getPlayerState()===1){if(request.lastTime)request.remaining-=Math.max(0,now-request.lastTime)/1000;request.lastTime=now;}else request.lastTime=now;
         if(this.songQuizState){this.songQuizState.isPlayingAudio=player.getPlayerState()===1;this.songQuizState.audioRemainingSeconds=Math.max(0,Math.ceil(request.remaining));}
         if(request.remaining<=0){this.stopSongQuizAudio();this.setSongAudioStatus('本段音樂已結束');}
@@ -344,10 +348,35 @@
     if(this.songAudioReady && this.songAudioPlayer)begin(this.songAudioPlayer);
     else this.ensureSongAudioPlayer().then(begin).catch(error=>{if(this.songAudioRequest===request)this.setSongAudioStatus(error.message,true);});
   };
+  // 遲遲沒有開始播放時：先重送一次播放指令，仍未開始才顯示播放器讓老師處理廣告
+  App.prototype.watchSongAudioStart=function watchSongAudioStart(request,player){
+    const waiting=()=>this.songAudioRequest===request&&!request.started;
+    clearTimeout(this.songAudioWatchdog);
+    this.songAudioWatchdog=setTimeout(()=>{
+      if(!waiting())return;
+      if(![1,3].includes(player.getPlayerState()))player.playVideo();
+      this.songAudioWatchdog=setTimeout(()=>{
+        if(!waiting())return;
+        // 尚未開始的影片會顯示標題，不自動開啟播放器，改請老師按續播
+        if(player.getPlayerState()===5){this.setSongAudioStatus('音樂尚未開始，請按「續播目前歌曲」。',true);return;}
+        this.showSongAudioPlayer();this.setSongAudioStatus('音樂尚未開始：右下角播放器如有廣告，請按略過；如顯示暫停，請按播放。開始後會自動收起。',true);
+      },2000);
+    },1500);
+  };
+  // 目前歌曲的實際播放位置；尚未開始播放時沿用原本的起點，不把緩衝時間算進去
+  App.prototype.getSongAudioPosition=function getSongAudioPosition(round,question){
+    const base=Number(round.audioSeekTime!=null?round.audioSeekTime:(question?.startTime||0)),request=this.songAudioRequest;
+    if(request){
+      const current=request.started?Number(this.songAudioPlayer?.getCurrentTime?.()):base;
+      return Number.isFinite(current)?Math.round(current*10)/10:base;
+    }
+    return Math.round(base+(round.playStartedAt?Math.max(0,Date.now()-round.playStartedAt):0)/1000);
+  };
   App.prototype.retrySongAudio=function retrySongAudio(){
     if(this.focusGame?.playMode==='buzzer'&&!this.isAdmin&&this.focusGame.audioMode!=='all')return;
     if(this.songAudioRequest && this.songAudioReady && this.songAudioPlayer){
-      this.showSongAudioPlayer();this.setSongAudioStatus('已送出續播指令；如有廣告或播放限制，請直接操作 YouTube 播放器。',true);this.songAudioPlayer.unMute();this.songAudioPlayer.setVolume(100);this.songAudioPlayer.playVideo();return;
+      const request=this.songAudioRequest;this.setSongAudioStatus('已送出續播指令，請稍候…');this.songAudioPlayer.unMute();this.songAudioPlayer.setVolume(100);this.songAudioPlayer.playVideo();
+      if(!request.started)this.watchSongAudioStart(request,this.songAudioPlayer);return;
     }
     if(this.focusGame?.playMode==='buzzer'){
       if(this.isAdmin){const round=this.focusGame.buzzerRound||{};this.teacherBuzzerAction(round.status==='playing'?'restart':round.status==='answered_wrong'?'resume':'play');}
@@ -957,11 +986,11 @@
               <span id="peekSongReal" class="peek-answer-real" style="display:none; font-size:14px; font-weight:900; color:var(--accent-color);">${escapeForSong(question.title)} / ${escapeForSong(question.artist || '')}</span>
               <span style="font-size:14px; font-weight:900; color:var(--accent-color);">)</span>
             </div>
-            <span style="font-size:14px; color:var(--text-muted);">狀態：${roundStatus}${hasPausedProgress ? ` (進度 ${round.audioSeekTime}s)` : ''}</span>
+            <span style="font-size:14px; color:var(--text-muted);">狀態：${roundStatus}${hasPausedProgress ? ` (進度 ${Math.round(round.audioSeekTime)}s)` : ''}</span>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div class="buzzer-control-actions" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             ${roundStatus === 'waiting' ? `
-              <button type="button" class="presentation-tool-btn active" onclick="window.app.teacherBuzzerAction('play')" style="flex:1; padding:10px 14px; font-size:14px; font-weight:bold; cursor:pointer;">
+              <button type="button" class="presentation-tool-btn active buzzer-control-main" onclick="window.app.teacherBuzzerAction('play')" style="padding:10px 14px; font-size:14px; font-weight:bold; cursor:pointer;">
                 ${hasPausedProgress ? '▶️ 繼續播放音樂 (從暫停進度)' : '▶️ 開始播放音樂 (開放搶答)'}
               </button>
               ${hasPausedProgress ? `
@@ -972,13 +1001,13 @@
             ` : ''}
 
             ${roundStatus === 'playing' ? `
-              <button type="button" class="presentation-tool-btn" onclick="window.app.teacherBuzzerAction('pause')" style="flex:1; padding:10px 14px; background:var(--accent-hover); color:white; border-color:var(--accent-hover); font-size:14px; font-weight:bold; cursor:pointer;">
+              <button type="button" class="presentation-tool-btn buzzer-control-main" onclick="window.app.teacherBuzzerAction('pause')" style="padding:10px 14px; background:var(--accent-hover); color:white; border-color:var(--accent-hover); font-size:14px; font-weight:bold; cursor:pointer;">
                 ⏸️ 暫停播放
               </button>
             ` : ''}
 
             ${roundStatus === 'answered_wrong' ? `
-              <button type="button" class="presentation-tool-btn active" onclick="window.app.teacherBuzzerAction('resume')" style="flex:2; padding:12px 14px; font-size:14px; font-weight:900; cursor:pointer;">
+              <button type="button" class="presentation-tool-btn active buzzer-control-main" onclick="window.app.teacherBuzzerAction('resume')" style="padding:12px 14px; font-size:14px; font-weight:900; cursor:pointer;">
                 ▶️ 繼續播放音樂 (開放其餘同學繼續搶答)
               </button>
               <button type="button" class="presentation-tool-btn" onclick="window.app.teacherBuzzerAction('restart')" style="padding:10px 12px; font-size:14px; font-weight:bold; cursor:pointer;">
@@ -987,7 +1016,7 @@
               <button type="button" class="presentation-tool-btn" onclick="window.app.teacherBuzzerAction('reveal')" style="padding:10px 12px; font-size:14px; font-weight:bold; cursor:pointer;">
                 💡 揭曉答案
               </button>
-              <button type="button" class="presentation-tool-btn danger" onclick="window.app.teacherBuzzerAction('next')" style="flex:1; padding:12px 14px; font-size:14px; font-weight:900; cursor:pointer;">
+              <button type="button" class="presentation-tool-btn danger" onclick="window.app.teacherBuzzerAction('next')" style="padding:12px 14px; font-size:14px; font-weight:900; cursor:pointer;">
                 ⏭️ 跳至下一題
               </button>
             ` : ''}
@@ -1094,6 +1123,7 @@
       this.lastBuzzerAudioKey = null;
       this.stopSongQuizAudio();
       if(roundStatus==='waiting')this.prepareSongAudio(question);
+      else this.setSongAudioStatus('音樂已暫停');
     }
     if(this.songAudioStatus)this.setSongAudioStatus(this.songAudioStatus.message,this.songAudioStatus.retry);
   };
@@ -1213,11 +1243,10 @@
     if (round.pendingBuzz && this._buzzPausedKey !== key) {
       this._buzzPausedKey = key;
       const now = Date.now();
-      const playedMs = round.playStartedAt ? Math.max(0, now - round.playStartedAt) : 0;
       db.ref('quiz/focusGame/buzzerRound').update({
         status: 'buzzed',
         audioAction: 'pause',
-        audioSeekTime: Math.round(Number(round.audioSeekTime || 0) + playedMs / 1000),
+        audioSeekTime: this.getSongAudioPosition(round, (game.questions || [])[Number(game.currentQuestionIndex || 0)]),
         playStartedAt: null,
         timestamp: now
       }).catch((error) => { this._buzzPausedKey = null; console.warn('更新搶答狀態失敗:', error); });
@@ -1283,9 +1312,7 @@
     } else if (action === 'pause') {
       // 手動暫停：精確計算並儲存當前音訊進度
       const now = Date.now();
-      const baseSeek = Number(round.audioSeekTime != null ? round.audioSeekTime : (question?.startTime || 0));
-      const playedMs = round.playStartedAt ? Math.max(0, now - round.playStartedAt) : 0;
-      const currentPos = Math.round(baseSeek + playedMs / 1000);
+      const currentPos = this.getSongAudioPosition(round, question);
 
       db.ref('quiz/focusGame/buzzerRound').update({
         status: 'waiting',

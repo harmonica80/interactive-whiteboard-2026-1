@@ -14602,6 +14602,8 @@ class App {
       document.getElementById('focusFinishArea').style.display = 'none';
       this.updateFocusCountdownCopy(game);
       this.startLocalCountdown(game);
+      // 倒數期間先載入第一首歌，縮短開始播放的等待
+      if (game.gameType === 'songQuiz') this.prepareSongAudio?.(game.questions?.[0]);
     }
     else if (game.status === 'playing') {
       document.getElementById('focusCountdownArea').style.display = 'none';
