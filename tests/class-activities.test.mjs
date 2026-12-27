@@ -74,7 +74,7 @@ test('猜歌搶答（新版規則）：同學不能替自己加分、改回合�
   a.app.pressBuzzerButton(); await tick(); await deny(b, 'quiz/focusGame/buzzerRound/buzzedUser', { uid: other, name: 'x', buzzedAt: 1 }); await deny(b, 'quiz/focusGame/buzzerRound/answer', 1)
 })
 
-const DILEMMA = { status: 'playing', gameType: 'dilemma', sessionId: 'd1', answerKeyId: 'd1', questionIndex: 0, revealed: false, opensAt: 0, questions: [{ text: 'Q1' }, { text: 'Q2' }] }
+const DILEMMA = { status: 'playing', gameType: 'dilemma', sessionId: 'd1', answerKeyId: 'd1', questionIndex: 0, revealed: false, questions: [{ text: 'Q1' }, { text: 'Q2' }] }
 for (const [label, rules] of BOTH) test(`左右為難（${label}）：人數由老師的裝置統計，公布後才送出答案`, async () => {
   const { server, teacher, uid, other, a, b } = await room(rules)
   await teacher.db.ref('quiz').update({ focusAnswerKey: { id: 'd1', questions: [{ text: 'Q1', answer: true }, { text: 'Q2', answer: false }] }, focusGame: DILEMMA })

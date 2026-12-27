@@ -183,7 +183,7 @@ const roomRules = ({ room, teacher, strictName }) => {
             votes: {
               $uid: {
                 '.read': isSelf,
-                '.write': `${isSelf} && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && ${focus}.child('sessionId').val() === $session && ('' + ${focus}.child('questionIndex').val()) === $question && ${focus}.child('revealed').val() !== true && ${focus}.child('status').val() === 'playing'`
+                '.write': `${isSelf} && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && ${focus}.child('sessionId').val() === $session && ('' + ${focus}.child('questionIndex').val()) === $question && ${focus}.child('revealed').val() !== true && ${playing}`
               }
             }
           }

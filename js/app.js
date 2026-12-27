@@ -7294,8 +7294,8 @@ class App {
     );
   }
 
-  // 停止全班的專注力測驗；成績保留在排行榜
-  async stopFocusGameNow() {
+  // 停止全班的專注力測驗；成績保留在排行榜。extra 可一併寫入停止時要保留的資料
+  async stopFocusGameNow(extra = {}) {
     if (!this.isAdmin) return;
     const applyIdle = () => {
       if (this.focusGame) this.focusGame.status = 'idle';
@@ -7308,7 +7308,7 @@ class App {
     }
     applyIdle();
     try {
-      await db.ref('quiz/focusGame/status').set('idle');
+      await db.ref('quiz/focusGame').update({ ...extra, status: 'idle' });
     } catch (error) {
       this.showNotification('停止失敗', '請確認教師授權及網路連線後重試。');
       throw error;
@@ -14398,6 +14398,14 @@ class App {
       return;
     }
 
+    if (game.gameType === 'dilemma') {
+      const questionCount = Array.isArray(game.questions) ? game.questions.length : 1;
+      if (titleEl) titleEl.textContent = '⚖️ 左右為難（對或錯）！';
+      if (descriptionEl) descriptionEl.textContent = `共有 ${questionCount} 題，請判斷敘述是「對」還是「錯」；作答後可看人數，每題有一次改選機會。`;
+      if (hintEl) hintEl.textContent = '挑戰即將開始，請準備好做出選擇...';
+      return;
+    }
+
     if (game.gameType === 'memoryMatch') {
       const pairCount = game.pairCount || 6;
       if (titleEl) titleEl.textContent = '🃏 互動式記憶翻牌配對 (破冰遊戲)！';
@@ -16097,7 +16105,7 @@ class App {
               <span style="font-size: 12px; color: #167a31; background: rgba(52, 199, 89, 0.14); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
                 ✅ 答對 ${correctCount} ${unit}
               </span>
-              ${wrongCount > 0 ? `
+              ${res.buzzer ? '' : wrongCount > 0 ? `
                 <span style="font-size: 12px; color: #d70015; background: rgba(255, 59, 48, 0.12); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
                   ❌ 答錯 ${wrongCount} ${unit}
                 </span>
@@ -16107,7 +16115,7 @@ class App {
                 </span>
               `}
             </div>
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
+            <div style="display: ${res.buzzer ? 'none' : 'flex'}; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
               <span style="font-family: monospace; font-weight: bold; color: var(--danger-color);">⏱️ ${timeStr} 秒</span>
               ${helpNote ? `<span style="font-size: 11px; color: var(--text-muted);">${helpNote}</span>` : ''}
             </div>
@@ -22041,6 +22049,8 @@ class App {
 
   async rewardFocusGameBatch(targetType = 'top3') {
     if(!this.isAdmin)return;
+    // 全班搶答的分數另外記錄，不在一般成績內
+    if (this.focusGame?.gameType === 'songQuiz' && this.focusGame.playMode === 'buzzer') return this.rewardSongBuzzerBatch(targetType === 'top3' ? 'top3' : 'all');
     const results = (this.focusGame && this.focusGame.results) || {};
     const entries = Object.entries(results).map(([uid, r]) => ({
       uid,
@@ -22083,8 +22093,8 @@ class App {
     if (this._rewardingFocusGame) return;
     this._rewardingFocusGame = true;
     try {
-      // 數字方格、記憶翻牌、位置序列與一字千金三項：給點時同時停止測驗，老師不必再按一次停止
-      if ((isCharGame || ['numberGrid', 'memoryMatch', 'memoryPosition'].includes(gameType)) && this.focusGame.status !== 'idle') {
+      // 數字方格、記憶翻牌、位置序列、一字千金三項與聽歌搶答：給點時同時停止測驗，老師不必再按一次停止
+      if ((isCharGame || ['numberGrid', 'memoryMatch', 'memoryPosition', 'songQuiz'].includes(gameType)) && this.focusGame.status !== 'idle') {
         try { await this.stopFocusGameNow(); } catch (error) { return; }
       }
       await this.rewardBatchTargets(selected, reason);

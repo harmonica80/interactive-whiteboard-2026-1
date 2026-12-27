@@ -1428,10 +1428,18 @@
   App.prototype.rewardSongBuzzerBatch = async function rewardSongBuzzerBatch(target='top3') {
     if(!this.isAdmin||this.rewardingSongBuzzer||this.focusGame?.gameType!=='songQuiz'||this.focusGame.playMode!=='buzzer')return;
     const entries=Object.entries(this.focusGame.buzzerScores||{}).map(([uid,r])=>({uid,name:r.name||'同學',score:Number(r.score)||0})).sort((a,b)=>b.score-a.score);
+    if(!entries.length){this.showNotification('提示','目前聽歌搶答尚無同學得分！');return;}
     const selected=target==='top3' && entries.length>3?entries.filter(e=>e.score>=entries[2].score):entries;
     this.rewardingSongBuzzer=true;
     const buttons=[...document.querySelectorAll('[data-song-buzzer-reward]')];buttons.forEach(b=>b.disabled=true);
-    try{await this.rewardBatchTargets(selected,target==='top3'?'聽歌搶答前三名獎勵':'聽歌搶答全部答對同學獎勵');}finally{this.rewardingSongBuzzer=false;buttons.forEach(b=>b.disabled=false);}
+    try{
+      // 給點時同時停止測驗，並把搶答分數保留到排行榜
+      if(this.focusGame.status!=='idle'){
+        const results={};
+        for(const [uid,r] of Object.entries(this.focusGame.buzzerScores||{}))results[uid]={userId:uid,userName:r.name||'同學',name:r.name||'同學',score:Number(r.correctCount)||0,gameType:'songQuiz',buzzer:true,completedAt:Number(r.updatedAt)||Date.now()};
+        try{await this.stopFocusGameNow({results});}catch(error){return;}
+      }
+      await this.rewardBatchTargets(selected,target==='top3'?'聽歌搶答前三名獎勵':'聽歌搶答全部答對同學獎勵');}finally{this.rewardingSongBuzzer=false;buttons.forEach(b=>b.disabled=false);}
   };
 
   // 渲染全班搶答最終排行榜與頒獎

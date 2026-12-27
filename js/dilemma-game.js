@@ -1,12 +1,12 @@
 (() => {
   let state=null, refs=[], counts={yes:0,no:0}, mine=null, busy=false;
   let finishing=false;
-  let ticker=null, celebrated=null, hintOpen=false;
+  let celebrated=null, hintOpen=false;
   // 老師端：讀取全班作答並整理人數，切換分頁時仍持續統計
   let teacherRefs=[], teacherVotes={}, teacherSession=null, teacherLoaded={}, countTimer=null, sentCounts={};
   const root=()=>window.app?.db;
   function detach(preserveTeacher=false){
-    clearInterval(ticker);ticker=null;hintOpen=false;document.querySelectorAll(".dilemma-confetti").forEach(el=>el.remove());
+    hintOpen=false;document.querySelectorAll(".dilemma-confetti").forEach(el=>el.remove());
     for(const [ref,fn] of refs)ref.off('value',fn);refs=[];state=null;counts={yes:0,no:0};mine=null;busy=false;
     if(!preserveTeacher){celebrated=null;document.getElementById('focusGameOverlay')?.classList.remove('dilemma-active');}
   }
@@ -63,12 +63,10 @@
     const isTeacher=!!app.isAdmin, canSee=isTeacher || !!mine?.choice, revealed=game.revealed===true, shown=isTeacher?tally(game.questionIndex):{...counts};
     // 剛作答時人數尚未更新，先計入自己
     if(!isTeacher && mine?.choice)shown[mine.choice]=Math.max(1,shown[mine.choice]);
-    const wait=Math.max(0,Math.ceil(((Number(game.opensAt)||0)-(Date.now()+(Number(app.serverTimeOffset)||0)))/1000));
-    if(wait>0){grid.innerHTML=`<div class="dilemma-countdown" role="status" aria-label="準備倒數"><div><p>準備開始</p><strong>${wait}</strong></div></div>`;return;}
     const selected=mine?.choice, remaining=selected && !mine?.changes;
     const note=isTeacher?'請等同學選擇後公布答案或切換下一題。':revealed?'老師已公布答案。':!selected?'請選擇「對」或「錯」；作答後會顯示人數。':remaining?'您還有一次改選機會。':'已使用改選機會。';
-    const button=(side,label,symbol)=>`<button type="button" class="dilemma-choice ${side} ${selected===side?'selected':''}" ${isTeacher||game.finishing||wait>0||revealed||busy||(selected && !remaining)?'disabled':''} onclick="window.dilemmaGame.vote('${side}')"><span aria-hidden="true">${symbol}</span><strong>${label}</strong><small>${canSee?`${shown[side] || 0}`:'—'}</small></button>`;
-    grid.innerHTML=`<div class="dilemma-board"><div class="dilemma-meta">⚖️ ${escape(q.subject)} · ${escape(q.level)} · 第 ${Number(game.questionIndex)+1} / ${game.questions.length} 題</div>${isTeacher?`<p class="dilemma-note" role="status">${escape(note)}</p>`:''}<div class="dilemma-layout">${button('yes','對','○')}<div class="dilemma-question">${escape(q.text)}</div>${button('no','錯','×')}</div>${!isTeacher?`<p class="dilemma-answer-note" role="status">${escape(note)}</p>`:''}${!isTeacher&&game.allowHint&&q.hint&&!revealed&&wait===0?`<div class="dilemma-hint"><button class="presentation-tool-btn" onclick="window.dilemmaGame.hint()">💡 提示</button>${hintOpen?`<p>${escape(q.hint)}</p>`:''}</div>`:''}${revealed?`<p class="dilemma-reveal">答案：${q.answer?'對':'錯'}<br><a class="dilemma-reference" href="https://www.google.com/search?q=${encodeURIComponent(q.text)}" target="_blank" rel="noopener noreferrer">🔎 用題目搜尋 Google 參考資料</a></p>`:''}${isTeacher?`<div class="dilemma-controls">${revealed?'':`<button type="button" class="presentation-tool-btn" onclick="window.dilemmaGame.reveal()" ${revealed||wait>0?'disabled':''}>公布答案</button>`}${revealed?`<button type="button" class="presentation-tool-btn active" onclick="window.dilemmaGame.next()" ${wait>0?'disabled':''}>${Number(game.questionIndex)+1>=game.questions.length?'結束活動':'下一題'}</button>`:''}</div>`:''}${isTeacher?leaderboard(app,game):''}</div>`;celebrate();
+    const button=(side,label,symbol)=>`<button type="button" class="dilemma-choice ${side} ${selected===side?'selected':''}" ${isTeacher||game.finishing||revealed||busy||(selected && !remaining)?'disabled':''} onclick="window.dilemmaGame.vote('${side}')"><span aria-hidden="true">${symbol}</span><strong>${label}</strong><small>${canSee?`${shown[side] || 0}`:'—'}</small></button>`;
+    grid.innerHTML=`<div class="dilemma-board"><div class="dilemma-meta">⚖️ ${escape(q.subject)} · ${escape(q.level)} · 第 ${Number(game.questionIndex)+1} / ${game.questions.length} 題</div>${isTeacher?`<p class="dilemma-note" role="status">${escape(note)}</p>`:''}<div class="dilemma-layout">${button('yes','對','○')}<div class="dilemma-question">${escape(q.text)}</div>${button('no','錯','×')}</div>${!isTeacher?`<p class="dilemma-answer-note" role="status">${escape(note)}</p>`:''}${!isTeacher&&game.allowHint&&q.hint&&!revealed?`<div class="dilemma-hint"><button class="presentation-tool-btn" onclick="window.dilemmaGame.hint()">💡 提示</button>${hintOpen?`<p>${escape(q.hint)}</p>`:''}</div>`:''}${revealed?`<p class="dilemma-reveal">答案：${q.answer?'對':'錯'}<br><a class="dilemma-reference" href="https://www.google.com/search?q=${encodeURIComponent(q.text)}" target="_blank" rel="noopener noreferrer">🔎 用題目搜尋 Google 參考資料</a></p>`:''}${isTeacher?`<div class="dilemma-controls">${revealed?'':`<button type="button" class="presentation-tool-btn" onclick="window.dilemmaGame.reveal()" >公布答案</button>`}${revealed?`<button type="button" class="presentation-tool-btn active" onclick="window.dilemmaGame.next()">${Number(game.questionIndex)+1>=game.questions.length?'結束活動':'下一題'}</button>`:''}</div>`:''}${isTeacher?leaderboard(app,game):''}</div>`;celebrate();
   }
   window.dilemmaGame={
     detach,
@@ -86,7 +84,7 @@
       if(count>qs.length){app.showNotification('題目數量不足',`目前難度及領域只有 ${qs.length} 題，請減少題數或增加出題範圍。`);return;}
       for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]];}
       const sessionId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-      try {app.resetFocusGameLocalState();await Promise.all([root().ref('quiz/buzzGame').set(null),root().ref('quiz/current').update({active:false})]);app.previewStudentActivity('gameFocus');const selected=qs.slice(0,count);await root().ref('quiz').update({focusAnswerKey:{id:sessionId,questions:selected},focusGame:{status:'playing',gameType:'dilemma',sessionId,answerKeyId:sessionId,questionIndex:0,revealed:false,level,subjects,questions:selected.map(({answer,...item})=>item),startTime:Date.now(),allowHint:!!document.getElementById('focusGameAllowHint')?.checked,opensAt:Date.now()+(Number(app.serverTimeOffset)||0)+Math.max(0,Number(document.getElementById('focusGameCountdown')?.value)||0)*1000}});}
+      try {app.resetFocusGameLocalState();await Promise.all([root().ref('quiz/buzzGame').set(null),root().ref('quiz/current').update({active:false})]);app.previewStudentActivity('gameFocus');const selected=qs.slice(0,count),countdownSeconds=Math.max(0,Number(document.getElementById('focusGameCountdown')?.value)||0);await root().ref('quiz').update({focusAnswerKey:{id:sessionId,questions:selected},focusGame:{status:countdownSeconds>0?'countdown':'playing',countdownSeconds,countdownStartTime:Date.now(),gameType:'dilemma',sessionId,answerKeyId:sessionId,questionIndex:0,revealed:false,level,subjects,questions:selected.map(({answer,...item})=>item),startTime:Date.now(),allowHint:!!document.getElementById('focusGameAllowHint')?.checked}});}
       catch(e){app.showNotification('發起失敗',e.message||'請檢查連線後重試。');}
     },
     render(app,game){
@@ -101,10 +99,10 @@
         if(!app.isAdmin){const uid=app.getUserId();listen(base.child('votes').child(uid),snap=>{mine=snap.val()||null;view()});}
       } else {state.app=app;state.game=game;}
       document.getElementById('focusGameOverlay')?.classList.add('dilemma-active');
-      if(app.isAdmin)ensureTeacherVotes(app,game);view();if(!ticker && Date.now()+(Number(app.serverTimeOffset)||0)<Number(game.opensAt)+1000)ticker=setInterval(()=>{if(state && Date.now()+(Number(app.serverTimeOffset)||0)<Number(state.game.opensAt)+1000)view();else{clearInterval(ticker);ticker=null;}},250);
+      if(app.isAdmin)ensureTeacherVotes(app,game);view();
     },
     async vote(choice){
-      if(!state || state.app.isAdmin || state.game.revealed || state.game.finishing || Date.now()+(Number(state.app.serverTimeOffset)||0)<Number(state.game.opensAt) || busy || !['yes','no'].includes(choice))return;
+      if(!state || state.app.isAdmin || state.game.revealed || state.game.finishing || busy || !['yes','no'].includes(choice))return;
       const {app,game}=state, uid=app.getUserId(),basePath=path(game),voteRef=root().ref(`${basePath}/votes/${uid}`);busy=true;view();
       try {
         await voteRef.transaction(current=>{
@@ -114,7 +112,7 @@
       } catch(e){console.warn('左右為難同步失敗:',e);app.showNotification('作答失敗','請檢查網路連線後再試一次。');}
       finally {busy=false;view();}
     },
-    async reveal(){if(!state?.app.isAdmin || Date.now()+(Number(state.app.serverTimeOffset)||0)<Number(state.game.opensAt))return;try{await root().ref('quiz/focusGame').update({revealed:true,...answerOf(state.game)})}catch(e){state.app.showNotification('操作失敗','請檢查網路連線。')}},
+    async reveal(){if(!state?.app.isAdmin)return;try{await root().ref('quiz/focusGame').update({revealed:true,...answerOf(state.game)})}catch(e){state.app.showNotification('操作失敗','請檢查網路連線。')}},
     async finish(app=state?.app){
       if(!app?.isAdmin||finishing)return;const game=state?.game||app.focusGame;if(!game||game.gameType!=='dilemma'||game.status==='idle')return;
       finishing=true;const gameRef=app.db.ref('quiz/focusGame');
@@ -131,6 +129,6 @@
       }catch(e){await gameRef.update({finishing:false}).catch(()=>{});app.showNotification('結算失敗','成績尚未完成保存，請檢查連線後再次結束活動。');}
       finally{finishing=false;}
     },
-    async next(){if(!state?.app.isAdmin || Date.now()+(Number(state.app.serverTimeOffset)||0)<Number(state.game.opensAt))return;const {app,game}=state;try{if(Number(game.questionIndex)+1>=game.questions.length){await window.dilemmaGame.finish(app);return;}await root().ref('quiz/focusGame').update({questionIndex:Number(game.questionIndex)+1,revealed:false});}catch(e){app.showNotification('操作失敗','請檢查網路連線。')}}
+    async next(){if(!state?.app.isAdmin)return;const {app,game}=state;try{if(Number(game.questionIndex)+1>=game.questions.length){await window.dilemmaGame.finish(app);return;}await root().ref('quiz/focusGame').update({questionIndex:Number(game.questionIndex)+1,revealed:false});}catch(e){app.showNotification('操作失敗','請檢查網路連線。')}}
   };
 })();
