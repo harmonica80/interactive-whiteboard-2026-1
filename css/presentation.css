@@ -795,7 +795,7 @@
 
 /* ===== 右側邊欄 (即時回應) ===== */
 .presentation-right-sidebar {
-  width: 260px;
+  width: 300px;
   background: var(--bg-card);
   border-left: 1px solid var(--border-color);
   display: flex;
@@ -1167,7 +1167,23 @@
 .presentation-result-summary { font-size: 14px; color: var(--text-secondary); }
 .presentation-result-mine, .presentation-submission-score { font-size: 14px; font-weight: 700; color: var(--text-primary); }
 .presentation-publish-hint { margin-top: 6px; font-size: 14px; color: var(--text-secondary); }
-#presentationSubmissionsStats .presentation-publish-btn { width: 100%; margin-top: 8px; justify-content: center; }
+
+/* 即時回應：公佈、給點設定與選取 */
+.presentation-publish-row { display: flex; gap: 8px; }
+.presentation-publish-row:empty { display: none; }
+.presentation-publish-row .presentation-publish-hint { margin: 0; }
+.presentation-publish-row .presentation-tool-btn { flex: 1; min-width: 0; justify-content: center; padding-inline: 6px; white-space: nowrap; }
+.presentation-points-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
+.presentation-points-bar[hidden], .presentation-select-all[hidden], .presentation-award-btn[hidden] { display: none; }
+.presentation-points-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.presentation-points-modes .activity-scoring-mode-btn { padding: 4px 2px !important; justify-content: center; white-space: nowrap; }
+.presentation-points-amount { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.presentation-submissions-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--text-primary); }
+.presentation-select-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
+.presentation-award-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.presentation-award-row .student-group-mini-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.presentation-award-row .presentation-tool-btn { flex-shrink: 0; padding: 4px 10px; font-size: 14px; }
+.presentation-award-btn { width: 100%; justify-content: center; }
 
 /* 分步卡片進度條 (Step Mode) */
 .presentation-step-progress {
@@ -1800,7 +1816,8 @@
   }
   .presentation-right-sidebar {
     width: 100%;
-    height: 200px;
+    height: auto;
+    max-height: 460px;
     border-left: none;
     border-top: 1px solid var(--border-color);
   }

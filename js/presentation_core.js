@@ -49,6 +49,8 @@
       if (!PresentationManager.POINTER_STYLES?.[this.pointerStyle]) this.pointerStyle = 'hand';
 
       // 互動與作答 (圖 4 & 圖 5)
+      this.awarded = {}; // 本次給點標示 { [slideId]: { [uid]: { personal, group, groupName, ungrouped } } }
+      this.correctRewarded = {}; // 已獎勵的答對者 { [slideId]: Set(uid) }
       this.results = {}; // 已公佈的統計與正解 { [slideId]: { questions, publishedAt } }
       this.submissions = {}; // { [slideId]: { [studentUid]: { userName, avatar, answers, timestamp } } }
       this.myAnswers = {}; // 學生端當前作答草稿 { [qId]: answer }
@@ -167,6 +169,10 @@
     onTabEnter() {
       this.draft?.ensureLoaded();
       this.watchAsyncSubmissions();
+      if (this.isTeacher() && window.app?.initActivityScoringConfig) {
+        window.app.initActivityScoringConfig();
+        window.groupManager?.ensureActiveGroupsLoaded?.().then(() => this.renderSubmissionsSidebar());
+      }
     }
 
     clearLocalSlides() {
@@ -174,6 +180,8 @@
       this.annotations = {};
       this.currentSlideIndex = 0;
       this.results = {};
+      this.awarded = {};
+      this.correctRewarded = {};
       this.slidesFromRemote = false;
       this.draft?.reset();
     }
@@ -247,6 +255,11 @@
         submissionsStats: document.getElementById('presentationSubmissionsStats'),
         btnDownloadResponses: document.getElementById('btnDownloadResponses'),
         txtSelectedCountBadge: document.getElementById('txtSelectedCountBadge'),
+        publishRow: document.getElementById('presentationPublishRow'),
+        pointsBar: document.getElementById('presentationPointsBar'),
+        selectAllLabel: document.getElementById('presentationSelectAllLabel'),
+        chkSelectAll: document.getElementById('chkSelectAllSubmissions'),
+        btnAwardSelected: document.getElementById('btnAwardSelected'),
         btnCompareSubmissions: document.getElementById('btnCompareSubmissions'),
 
         // 學生端作答容器與手繪作答工具列 (圖 1 & 圖 3)
@@ -479,6 +492,8 @@
       }
 
       // 比較選取同學作答 (圖 4)
+      if (els.chkSelectAll) els.chkSelectAll.onchange = () => this.selectAllSubmissions(els.chkSelectAll.checked);
+      if (els.btnAwardSelected) els.btnAwardSelected.onclick = () => this.awardSelected();
       if (els.btnCompareSubmissions) {
         els.btnCompareSubmissions.onclick = () => this.openComparisonModal();
       }
@@ -1299,6 +1314,8 @@
 
       this.isPresenting = true;
       this.results = {};
+      this.awarded = {};
+      this.correctRewarded = {};
       this.attachSubmissionsListener();
 
       if (typeof db !== 'undefined') {
@@ -1999,14 +2016,15 @@
 
     // 渲染右側即時提交欄 (圖 4: 支援手繪作答縮圖卡片、勾選與並排比較)
     renderSubmissionsSidebar() {
-      const { submissionsList, submissionsStats, txtSelectedCountBadge } = this.els;
+      const { submissionsList, submissionsStats } = this.els;
       if (!submissionsList) return;
+      this.els.publishRow?.replaceChildren();
+      this.updateSelectionUI();
 
       const slide = this.getCurrentSlide();
       if (!slide) {
         submissionsList.innerHTML = '<div class="presentation-submissions-empty">尚未選取任何簡報頁面。</div>';
         if (submissionsStats) submissionsStats.textContent = '';
-        if (txtSelectedCountBadge) txtSelectedCountBadge.textContent = '已選 0';
         return;
       }
 
@@ -2029,25 +2047,25 @@
           Object.values(this.submissions || {}).forEach(page => totalAll += Object.keys(page).length);
           submissionsStats.textContent = `全體回應：${totalAll}`;
         }
-        if (txtSelectedCountBadge) txtSelectedCountBadge.textContent = '已選 0';
         return;
       }
 
       if (submissionsStats) {
         submissionsStats.textContent = `${subEntries.length} 則回應`;
         if (this.canPublishResults(slide)) {
-          if (this.canBroadcast()) submissionsStats.appendChild(this.createPublishButton(slide));
-          else if (!this.results[slide.id] && !this.isRemoteBroadcastingActive) {
+          if (this.canBroadcast()) {
+            this.els.publishRow?.appendChild(this.createPublishButton(slide));
+            const reward = this.createRewardButton(slide);
+            if (reward) this.els.publishRow?.appendChild(reward);
+          } else if (!this.results[slide.id] && !this.isRemoteBroadcastingActive) {
             const hint = document.createElement('div');
             hint.className = 'presentation-publish-hint';
             hint.textContent = '開始同步簡報後，可在這裡公佈答案與統計。';
-            submissionsStats.appendChild(hint);
+            this.els.publishRow?.appendChild(hint);
           }
         }
       }
-      if (txtSelectedCountBadge) {
-        txtSelectedCountBadge.textContent = `已選 ${this.selectedSubmissionIds.size}`;
-      }
+      this.updateSelectionUI();
 
       if (subEntries.length === 0) {
         submissionsList.innerHTML = '<div class="presentation-submissions-empty">目前尚未有同學提交回應...</div>';
@@ -2069,7 +2087,7 @@
           if (checkbox.checked) this.selectedSubmissionIds.add(uid);
           else this.selectedSubmissionIds.delete(uid);
           card.classList.toggle('selected', checkbox.checked);
-          if (txtSelectedCountBadge) txtSelectedCountBadge.textContent = `已選 ${this.selectedSubmissionIds.size}`;
+          this.updateSelectionUI();
         });
         this.fillSubmissionCard(card, sub, checkbox);
         // 公佈後才標示答對與否，避免投影時提前透露答案
@@ -2080,8 +2098,168 @@
           mark.textContent = score;
           card.appendChild(mark);
         }
+        if (this.canAward(uid)) this.appendAwardRow(card, slide, uid, sub);
         submissionsList.appendChild(card);
       });
+    }
+
+    // ===== 給點 =====
+    // 老師自己的預覽作答不給點
+    canAward(uid) {
+      return this.isTeacher() && uid !== this.getUserInfo().uid;
+    }
+
+    getScoringConfig() {
+      const config = window.app?.activityScoringConfig || {};
+      return { mode: config.mode || 'individual', points: config.pointsPerReward || 1 };
+    }
+
+    onScoringConfigChanged() {
+      if (this.isTeacher() && window.app?.activeTabId === 'panel-presentation') this.renderSubmissionsSidebar();
+    }
+
+    // 已選人數、全部選取與批次給點按鈕
+    updateSelectionUI() {
+      const { txtSelectedCountBadge, pointsBar, selectAllLabel, chkSelectAll, btnAwardSelected } = this.els;
+      const uids = Object.keys(this.submissions?.[this.getCurrentSlide()?.id] || {});
+      const selected = uids.filter(uid => this.selectedSubmissionIds.has(uid));
+      const hasEntries = uids.length > 0, all = hasEntries && selected.length === uids.length;
+      if (txtSelectedCountBadge) txtSelectedCountBadge.textContent = `已選 ${selected.length}`;
+      if (pointsBar) pointsBar.hidden = !hasEntries || !this.isTeacher();
+      if (selectAllLabel) {
+        selectAllLabel.hidden = !hasEntries;
+        selectAllLabel.querySelector('span').textContent = all ? '取消選取' : '全部選取';
+      }
+      if (chkSelectAll) {
+        chkSelectAll.checked = all;
+        chkSelectAll.indeterminate = selected.length > 0 && !all;
+      }
+      if (btnAwardSelected) {
+        const count = selected.filter(uid => this.canAward(uid)).length;
+        btnAwardSelected.hidden = !count;
+        btnAwardSelected.disabled = Boolean(this._awarding);
+        btnAwardSelected.textContent = this._awarding ? '給點中…' : `⭐ 為已選 ${count} 人給 ${this.getScoringConfig().points} 點`;
+      }
+    }
+
+    selectAllSubmissions(checked) {
+      this.selectedSubmissionIds.clear();
+      if (checked) Object.keys(this.submissions?.[this.getCurrentSlide()?.id] || {}).forEach(uid => this.selectedSubmissionIds.add(uid));
+      this.renderSubmissionsSidebar();
+    }
+
+    // 每則回應的組別、給點按鈕與已給點標示
+    appendAwardRow(card, slide, uid, sub) {
+      const row = document.createElement('div');
+      row.className = 'presentation-award-row';
+      const group = window.app?.getStudentGroupInfo?.(uid, sub.userName);
+      const badge = document.createElement('span');
+      badge.className = 'student-group-mini-badge';
+      badge.textContent = group ? `👥 ${group.groupName}` : '未分組';
+      if (group) { badge.style.borderColor = group.groupColor; badge.title = `所屬分組：${group.groupName}`; }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'presentation-tool-btn';
+      button.disabled = Boolean(this._awarding);
+      button.textContent = `⭐ 給 ${this.getScoringConfig().points} 點`;
+      button.onclick = () => this.awardStudents(slide, [uid]);
+      row.append(badge, button);
+      card.appendChild(row);
+      const given = this.awarded[slide.id]?.[uid];
+      if (!given) return;
+      const parts = [given.personal && `個人 ${given.personal} 點`, given.group && `${given.groupName} ${given.group} 點`].filter(Boolean);
+      const note = document.createElement('div');
+      note.className = 'presentation-submission-score';
+      note.textContent = parts.length ? `✅ 已給${parts.join('、')}` : '⚠️ 尚未分組，沒有給點';
+      card.appendChild(note);
+    }
+
+    // 給點給指定的同學；同組多人時，小組只加一次。傳回實際得到點數的同學
+    async awardStudents(slide, uids, reason = '同步簡報互動獎勵') {
+      const app = window.app, subs = this.submissions[slide?.id] || {};
+      const targets = uids.filter(uid => subs[uid] && this.canAward(uid)).map(uid => ({ uid, name: subs[uid].userName }));
+      if (this._awarding || !targets.length || !app?.rewardBatchTargets) return null;
+      this._awarding = true;
+      this.renderSubmissionsSidebar();
+      try {
+        const result = await app.rewardBatchTargets(targets, reason);
+        const page = this.awarded[slide.id] ||= {}, received = [];
+        for (const { uid, personalAwarded, groupInfo } of result?.details || []) {
+          const given = page[uid] ||= { personal: 0, group: 0, groupName: '' };
+          if (personalAwarded) given.personal += result.points;
+          const groupAwarded = Boolean(groupInfo && result.awardedGroups.has(groupInfo.groupId));
+          if (personalAwarded || groupAwarded) received.push(uid);
+          if (groupAwarded) { given.group += result.points; given.groupName = groupInfo.groupName; }
+        }
+        return received;
+      } catch (err) {
+        console.warn('簡報給點失敗:', err);
+        this.notify('給點失敗', '請檢查網路，並到點數記錄確認是否已有部分同學加點。');
+        return null;
+      } finally {
+        this._awarding = false;
+        this.renderSubmissionsSidebar();
+      }
+    }
+
+    async awardSelected() {
+      const slide = this.getCurrentSlide();
+      if (!slide || !await this.awardStudents(slide, [...this.selectedSubmissionIds])) return;
+      this.selectedSubmissionIds.clear(); // 避免重複按下時再次給點
+      this.renderSubmissionsSidebar();
+    }
+
+    // 有設定正解的題目全部答對，且尚未獎勵的同學
+    getUnrewardedCorrect(slide) {
+      const graded = (slide.questions || []).filter(q => this.getCorrectAnswer(q));
+      if (!graded.length) return [];
+      return Object.entries(this.submissions[slide.id] || {}).filter(([uid, sub]) => this.canAward(uid) && !this.correctRewarded[slide.id]?.has(uid)
+        && graded.every(q => this.isRightAnswer(q, sub))).map(([uid]) => uid);
+    }
+
+    isRightAnswer(q, sub) {
+      const answer = sub.answers?.[q.id];
+      return (answer === '○' ? '◯' : answer) === this.getCorrectAnswer(q);
+    }
+
+    createRewardButton(slide) {
+      if (!(slide.questions || []).some(q => this.getCorrectAnswer(q))) return null;
+      const published = Boolean(this.results[slide.id]), done = this.correctRewarded[slide.id]?.size || 0;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'presentation-tool-btn active';
+      button.textContent = published ? (done ? '🏆 獎勵其餘' : '🏆 獎勵答對者') : '🏆 公佈並獎勵';
+      button.title = '公佈答案，並給答對的同學點數';
+      button.disabled = Boolean(this._awarding);
+      if (published && !this.getUnrewardedCorrect(slide).length) {
+        button.disabled = true;
+        button.classList.remove('active');
+        button.textContent = done ? `🏆 已獎勵 ${done} 人` : '🏆 沒有人答對';
+      }
+      button.onclick = () => this.rewardCorrect();
+      return button;
+    }
+
+    // 獎勵答對者：尚未公佈時先停止作答並公佈答案，再給點
+    rewardCorrect() {
+      const slide = this.getCurrentSlide();
+      if (!this.canBroadcast() || !slide || this._awarding) return;
+      const run = async () => {
+        if (!this.canBroadcast()) return;
+        if (!this.results[slide.id] && !await this.showResultsToClass(slide)) return;
+        const uids = this.getUnrewardedCorrect(slide);
+        if (!uids.length) return;
+        const received = await this.awardStudents(slide, uids, '同步簡報答對獎勵');
+        if (!received) return;
+        // 尚未分組而沒有得到點數的同學，可改選「個人」後再按一次
+        const done = this.correctRewarded[slide.id] ||= new Set();
+        received.forEach(uid => done.add(uid));
+        this.renderSubmissionsSidebar();
+      };
+      if (this.results[slide.id]) { run(); return; }
+      const { mode, points } = this.getScoringConfig(), several = slide.questions.filter(q => this.getCorrectAnswer(q)).length > 1;
+      const target = { individual: '個人', group: '所屬小組', both: '個人與所屬小組' }[mode];
+      this.showConfirm('🏆', '公佈答案並獎勵答對者', `會停止本頁作答、向全班公佈答案，並給${several ? '全部答對' : '答對'}同學的${target}各 ${points} 點。`, run);
     }
 
     fillSubmissionCard(card, sub, checkbox = null) {
@@ -2865,7 +3043,7 @@
     scoreText(slide, sub) {
       const graded = (slide.questions || []).filter(q => this.getCorrectAnswer(q));
       if (!graded.length) return '';
-      const right = graded.filter(q => (sub.answers?.[q.id] === '○' ? '◯' : sub.answers?.[q.id]) === this.getCorrectAnswer(q)).length;
+      const right = graded.filter(q => this.isRightAnswer(q, sub)).length;
       return graded.length === 1 ? (right ? '✅ 答對' : '❌ 未答對') : `${right === graded.length ? '✅' : (right ? '☑️' : '❌')} 答對 ${right}／${graded.length} 題`;
     }
 
@@ -2888,13 +3066,16 @@
       const slide = this.getCurrentSlide();
       if (!this.canBroadcast() || !this.canPublishResults(slide)) return;
       const graded = slide.questions.some(q => this.getCorrectAnswer(q));
-      this.showConfirm('📢', graded ? '公佈答案' : '公佈統計', `公佈後會停止本頁作答，並把統計結果${graded ? '與正確答案' : ''}顯示在全班同學的畫面上。`, async () => {
-        if (!this.canBroadcast()) return;
-        if (!await this.writeResults(slide.id, { ...this.buildResults(slide), publishedAt: Date.now() })) return;
-        this.isTeacherCollapsed = false;
-        this.broadcastLiveState(false); // 同學若在其他頁面，會回到老師目前的頁面
-        this.render();
-      });
+      this.showConfirm('📢', graded ? '公佈答案' : '公佈統計', `公佈後會停止本頁作答，並把統計結果${graded ? '與正確答案' : ''}顯示在全班同學的畫面上。`, () => this.showResultsToClass(slide));
+    }
+
+    async showResultsToClass(slide) {
+      if (!this.canBroadcast()) return false;
+      if (!await this.writeResults(slide.id, { ...this.buildResults(slide), publishedAt: Date.now() })) return false;
+      this.isTeacherCollapsed = false;
+      this.broadcastLiveState(false); // 同學若在其他頁面，會回到老師目前的頁面
+      this.render();
+      return true;
     }
 
     // 重新開放作答：收回已公佈的結果
@@ -2971,7 +3152,8 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `presentation-tool-btn presentation-publish-btn${published ? '' : ' active'}`;
-      button.textContent = published ? '🔓 重新開放作答' : (slide.questions.some(q => this.getCorrectAnswer(q)) ? '📢 公佈答案' : '📢 公佈統計');
+      button.textContent = published ? '🔓 重新開放' : (slide.questions.some(q => this.getCorrectAnswer(q)) ? '📢 公佈答案' : '📢 公佈統計');
+      if (published) button.title = '收回結果，讓同學重新作答';
       button.onclick = () => (published ? this.reopenAnswers(slide.id) : this.publishResults());
       return button;
     }
@@ -2987,6 +3169,8 @@
           db.ref(`presentation/submissions/${slide.id}`).remove().catch(() => {});
         }
         delete this.submissions[slide.id];
+        delete this.awarded[slide.id];
+        delete this.correctRewarded[slide.id];
         if (this.results[slide.id]) this.reopenAnswers(slide.id);
         this.renderSubmissionsSidebar();
         this.notify('已重置', '本頁作答記錄已清空！');

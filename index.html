@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
   <link rel="stylesheet" href="css/style.css?v=534">
   <script src="js/board-dialog.js?v=c1"></script>
-  <link rel="stylesheet" href="css/presentation.css?v=c9">
+  <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -930,12 +930,34 @@
                 收合 ▶
               </button>
             </div>
-            <div id="presentationSubmissionsStats" style="margin-bottom: 6px;"></div>
+            <div class="presentation-publish-row" id="presentationPublishRow"></div>
+            <!-- 給點設定：與其他活動共用同一份計分設定 -->
+            <div class="presentation-points-bar" id="presentationPointsBar" hidden>
+              <div class="presentation-points-modes" role="group" aria-label="給點對象">
+                <button type="button" class="presentation-tool-btn activity-scoring-mode-btn active" data-scoring-mode="individual" onclick="window.app && window.app.setActivityScoringMode('individual')" title="給同學個人點數">👤 個人</button>
+                <button type="button" class="presentation-tool-btn activity-scoring-mode-btn" data-scoring-mode="group" onclick="window.app && window.app.setActivityScoringMode('group')" title="給同學所屬小組積分">👥 小組</button>
+                <button type="button" class="presentation-tool-btn activity-scoring-mode-btn" data-scoring-mode="both" onclick="window.app && window.app.setActivityScoringMode('both')" title="個人與所屬小組都給點">🌟 兩者</button>
+              </div>
+              <label class="presentation-points-amount">
+                <span>⭐ 每次給點</span>
+                <select class="question-input activity-scoring-pts-select" onchange="window.app && window.app.setActivityScoringPoints(this.value)">
+                  <option value="1">+1 點</option>
+                  <option value="2">+2 點</option>
+                  <option value="3">+3 點</option>
+                  <option value="5">+5 點</option>
+                </select>
+              </label>
+            </div>
+            <div class="presentation-submissions-summary">
+              <span id="presentationSubmissionsStats"></span>
+              <label class="presentation-select-all" id="presentationSelectAllLabel" hidden><input type="checkbox" class="presentation-submission-checkbox" id="chkSelectAllSubmissions"> <span>全部選取</span></label>
+            </div>
             <div class="presentation-submissions-body" id="presentationSubmissionsList">
               <div class="presentation-submissions-empty">本頁未設定互動。</div>
             </div>
             <!-- 底欄：已選計數、比較與下載按鈕 -->
             <div class="presentation-submissions-footer-actions">
+              <button type="button" class="presentation-tool-btn active presentation-award-btn" id="btnAwardSelected" hidden></button>
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
                 <span class="presentation-selected-count-badge" id="txtSelectedCountBadge" style="flex: 1; text-align: center; display: inline-flex; align-items: center; justify-content: center;">已選 0</span>
                 <button type="button" class="presentation-sub-footer-btn" id="btnCompareSubmissions" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-align: center;" title="對比選取同學的作答成果">🆚 比較</button>
@@ -6779,7 +6801,7 @@ Python</pre>
   <script type="application/x-board-script" data-src="js/video_quiz.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c7"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c3"></script>
-  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c17"></script>
+  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/group_manager.js?v=c3"></script>
   
   <!-- 問題彈出視窗 -->

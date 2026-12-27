@@ -21854,6 +21854,7 @@ class App {
     document.querySelectorAll('.activity-scoring-pts-select').forEach(sel => {
       sel.value = String(cfg.pointsPerReward);
     });
+    window.presentationManager?.onScoringConfigChanged?.();
     if (this._wcScoringModalOpen && typeof this.renderWordCloudStudentScoringList === 'function') {
       this.renderWordCloudStudentScoringList();
     }
@@ -22034,7 +22035,7 @@ class App {
     const mode = this.activityScoringConfig.mode || 'individual';
 
     let pCount = 0;
-    const awardedGroups = new Set();
+    const awardedGroups = new Set(), details = [];
     for (const t of targets) {
       const res = await this.awardActivityPoints(t.uid, t.name, pts, reason, {
         silent: true,
@@ -22042,6 +22043,7 @@ class App {
         AwardedGroupIds: awardedGroups
       });
       if (res.personalAwarded) pCount++;
+      details.push({ uid: t.uid, ...res });
     }
 
     if (this.lastAdminFeatureKey === 'classStudents') {
@@ -22059,6 +22061,7 @@ class App {
     } else {
       this.showNotification(`👤 個人批次${actionWord}完成`, `已為 ${pCount} 位同學個人各 ${ptsText} 點（事由：${reason}）！`);
     }
+    return { points: pts, mode, awardedGroups, details };
   }
 
   async rewardFocusGameBatch(targetType = 'top3') {
