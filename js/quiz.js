@@ -146,7 +146,10 @@ class Quiz {
     this._statsTimer = setTimeout(() => {
       this._statsTimer = null;
       if (!this.isTeacher || !this._answersLoaded || !this.currentQuiz?.startTime) return;
-      const stats = this.computeStats(), text = JSON.stringify(stats);
+      const stats = this.computeStats();
+      // 配對題的統計是「配對正確人數」，進行中傳給同學等於透露對錯，結束後才傳送
+      if (this.currentQuiz.active && this.currentQuiz.quizType === 'matching') stats.counts = [];
+      const text = JSON.stringify(stats);
       if (text === this._sentStats) return;
       this._sentStats = text;
       this.statsRef.set(stats).catch(error => { this._sentStats = ''; console.warn('傳送測驗統計失敗:', error); });
@@ -926,7 +929,7 @@ class Quiz {
         <div style="margin-top: 12px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <div style="font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span>🎯 目前計分模式：<strong style="color: var(--accent-color);">${modeName}（每次 +${pts} 點）</strong></span>
-            ${hasPreCorrect ? `<span class="quiz-correct-text" style="color: var(--success-color); font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span><span class="quiz-answer-mask-inline" style="color: var(--text-muted); font-weight: bold;">（已設定正解，答案隱藏中）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
+            ${hasPreCorrect ? `<span class="quiz-correct-text" style="color: var(--success-color); font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span><span class="quiz-answer-mask-inline" style="color: var(--text-muted); font-weight: bold;">（已設定正解，答案隱藏中）</span>` : quizType === 'matching' ? `<span style="color: var(--text-muted);">（長條圖為配對正確人數，測驗結束後同學才會看到）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="presentation-tool-btn success" onclick="window.app && window.app.rewardChoiceQuizBatch('option')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;">
@@ -1007,15 +1010,17 @@ class Quiz {
     const options = Array.isArray(quiz.options) ? quiz.options : [];
     const stats = this.isTeacher ? this.computeStats() : (this.stats && this.stats.startTime === quiz.startTime ? this.stats : { voters: 0, counts: [] });
     const count = index => Number(stats.counts?.[index]) || 0;
+    if (!this.isTeacher && quiz.quizType === 'matching' && (!isFinal || !quiz.pairs || (stats.voters > 0 && !stats.counts?.length))) {
+      resultsContainer.innerHTML = `<div style="padding: 14px; background: var(--bg-input); border-radius: 10px; color: var(--text-secondary); text-align: center; font-size: 14px;">📊 已有 ${Number(stats.voters) || 0} 人作答，${isFinal ? '正在整理結果…' : '老師結束測驗後公布正確配對與統計'}</div>`;
+      return;
+    }
     let items;
     if (quiz.quizType === 'matching') {
       const text = (item, index) => this.getOptionLabel(item, `項目 ${index + 1}`);
-      items = quiz.pairs
-        ? quiz.pairs.map((pair, index) => {
-          const left = text(pair.left, index), right = text(pair.right, index);
-          return isFinal ? { label: `✅ ${left} 🔗 ${right}`, count: count(index), isImg: false } : { label: `${left} 🔗 ${right}`, labelLeft: left, answerPart: right, count: count(index), isImg: false };
-        })
-        : options.map((left, index) => ({ label: `${text(left, index)}（配對正確）`, count: count(index), isImg: false }));
+      items = (quiz.pairs || []).map((pair, index) => {
+        const left = text(pair.left, index), right = text(pair.right, index);
+        return isFinal ? { label: `✅ ${left} 🔗 ${right}`, count: count(index), isImg: false } : { label: `${left} 🔗 ${right}`, labelLeft: left, answerPart: right, count: count(index), isImg: false };
+      });
     } else {
       items = options.map((option, index) => {
         const isImg = typeof option === 'object' && option !== null && !!option.image;
