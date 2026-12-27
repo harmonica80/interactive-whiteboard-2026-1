@@ -3712,6 +3712,7 @@
 
   let currentPdfDoc = null;
   let selectedPdfPages = new Set();
+  let pdfThumbnailRun = 0; // 目前這一次的縮圖產生工作
 
   let wasFullscreenBeforeFile = false;
   function trackFullscreenBeforeFile() {
@@ -3775,27 +3776,17 @@
 
     els.pdfModal.classList.add('open');
 
-    // 渲染各頁縮圖卡片
+    // 先排好所有頁面的卡片，再逐頁補上縮圖；載入期間也能勾選
+    const cards = [];
     for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-      const page = await currentPdfDoc.getPage(pageNum);
-      const viewport = page.getViewport({ scale: 0.28 });
-
       const card = document.createElement('div');
       card.className = 'pdf-page-card selected';
       card.dataset.page = pageNum;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext('2d');
-      await page.render({ canvasContext: ctx, viewport }).promise;
-
       card.innerHTML = `
         <div class="page-index-badge">${pageNum}</div>
         <div class="page-check-badge">✓</div>
+        <div class="page-thumb-status">載入中…</div>
       `;
-      card.appendChild(canvas);
-
       card.onclick = () => {
         if (selectedPdfPages.has(pageNum)) {
           selectedPdfPages.delete(pageNum);
@@ -3806,8 +3797,31 @@
         }
         updatePdfSelectedCountBadge();
       };
-
       els.pdfThumbnailGrid.appendChild(card);
+      cards.push(card);
+    }
+
+    const doc = currentPdfDoc, run = ++pdfThumbnailRun;
+    for (const card of cards) {
+      if (run !== pdfThumbnailRun) return; // 已關閉或改選其他檔案
+      const status = card.querySelector('.page-thumb-status');
+      try {
+        const page = await doc.getPage(Number(card.dataset.page));
+        const viewport = page.getViewport({ scale: 340 / page.getViewport({ scale: 1 }).width });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        // 部分裝置的瀏覽器直接顯示畫布時是空白的；和匯入相同，先轉成圖片再顯示
+        const img = document.createElement('img');
+        img.alt = `第 ${card.dataset.page} 頁縮圖`;
+        img.draggable = false;
+        img.src = canvas.toDataURL('image/jpeg', 0.8);
+        status.replaceWith(img);
+      } catch (err) {
+        console.warn('PDF 縮圖產生失敗:', err);
+        status.textContent = '無法預覽，仍可匯入';
+      }
     }
   }
 
@@ -3836,6 +3850,8 @@
   els.btnCancelPdf.onclick = closePdfModal;
 
   function closePdfModal() {
+    pdfThumbnailRun++;
+    els.pdfThumbnailGrid.innerHTML = '';
     els.pdfModal.classList.remove('open');
     els.pdfFileInput.value = '';
     tryRestoreFullscreen();
