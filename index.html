@@ -6768,7 +6768,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c20"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c105"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c106"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c2"></script>
@@ -8388,6 +8388,9 @@ Python</pre>
           <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
             <span>💭</span> 文字雲：<strong id="studentHistoryWcCount">0</strong>
           </div>
+          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
+            <span>📊</span> 同步簡報：<strong id="studentHistoryPresCount">0</strong>
+          </div>
           <div class="student-stat-pill" style="display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border-color);font-size:14px;"><span>💖</span> 即時回饋：<strong id="studentHistoryReactionCount">0</strong></div>
           <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
             <span>⭐️</span> 點數記錄：<strong id="studentHistoryPointCount">0</strong>
@@ -8403,6 +8406,7 @@ Python</pre>
         <button type="button" class="student-history-filter-btn" data-filter="media" onclick="window.app && window.app.filterStudentHistory('media')">🖼️ 圖片/影片</button>
         <button type="button" class="student-history-filter-btn" data-filter="quiz" onclick="window.app && window.app.filterStudentHistory('quiz')">📝 測驗作答</button>
         <button type="button" class="student-history-filter-btn" data-filter="wordcloud" onclick="window.app && window.app.filterStudentHistory('wordcloud')">💭 文字雲</button>
+        <button type="button" class="student-history-filter-btn" data-filter="presentation" onclick="window.app && window.app.filterStudentHistory('presentation')">📊 同步簡報</button>
         <button type="button" class="student-history-filter-btn" data-filter="reaction" onclick="window.app && window.app.filterStudentHistory('reaction')">💖 即時回饋</button>
         <button type="button" class="student-history-filter-btn" data-filter="point" onclick="window.app && window.app.filterStudentHistory('point')">⭐️ 點數記錄</button>
       </div>

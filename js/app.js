@@ -20268,6 +20268,11 @@ class App {
     }
 
     // 7. 同步簡報回應 (Presentation Submissions)
+    const pageLabel = slideId => {
+      const index = (window.presentationManager?.slides || []).findIndex(slide => slide.id === slideId);
+      const titles = index < 0 ? [] : (window.presentationManager.slides[index].questions || []).map(q => (q.type === 'draw' ? '手繪標記作答' : q.title)).filter(Boolean);
+      return index < 0 ? '已刪除的簡報頁面' : `簡報第 ${index + 1} 頁${titles.length ? `：${titles.join('、')}` : ''}`;
+    };
     if (window.presentationManager && window.presentationManager.submissions && typeof window.presentationManager.submissions === 'object') {
       Object.entries(window.presentationManager.submissions).forEach(([slideId, pageMap]) => {
         if (pageMap && typeof pageMap === 'object') {
@@ -20275,12 +20280,12 @@ class App {
             if (sub && isMatch(pUid, sub.userName || sub.name)) {
               activities.push({
                 id: `pres_${slideId}_${pUid}`,
-                type: 'quiz',
+                type: 'presentation',
                 typeName: '同步簡報互動',
                 icon: '📊',
                 timestamp: sub.timestamp || 0,
                 title: `簡報互動回應：${(typeof sub.answers === 'object' ? Object.values(sub.answers || {}).join('、') : sub.answers) || '已送出回應'}`,
-                details: `頁面：${slideId}`
+                details: pageLabel(slideId)
               });
             }
           });
@@ -20488,7 +20493,7 @@ class App {
       const isOnline = onlineUids.has(s.uid);
       const activities = this.getStudentActivityHistory(s.uid, s.name);
       
-      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0;
+      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0, presCount = 0;
       let latestActivityTime = s.lastLoginAt || 0;
 
       activities.forEach(act => {
@@ -20499,6 +20504,7 @@ class App {
           else if (act.icon === '🎥') vidCount++;
         } else if (act.type === 'quiz') quizCount++;
         else if (act.type === 'wordcloud') wcCount++;
+        else if (act.type === 'presentation') presCount++;
 
         if (act.timestamp && act.timestamp > latestActivityTime) {
           latestActivityTime = act.timestamp;
@@ -20512,7 +20518,7 @@ class App {
         isOnline,
         lastLoginAt: s.lastLoginAt || latestActivityTime || null,
         activityTotal: activities.reduce((total,a)=>total+(a.type==='reaction'?a.count:1),0),
-        stats: { qCount, cCount, imgCount, vidCount, quizCount, wcCount }
+        stats: { qCount, cCount, imgCount, vidCount, quizCount, wcCount, presCount }
       };
     });
 
@@ -20622,6 +20628,7 @@ class App {
                 <span class="admin-student-stat-tag" title="圖片分享數">🖼️ <strong>${s.stats.imgCount}</strong></span>
                 <span class="admin-student-stat-tag" title="影片分享數">🎥 <strong>${s.stats.vidCount}</strong></span>
                 <span class="admin-student-stat-tag" title="測驗作答數">📝 <strong>${s.stats.quizCount}</strong></span>
+                <span class="admin-student-stat-tag" title="同步簡報互動數">📊 <strong>${s.stats.presCount}</strong></span>
               </div>
             </div>
 
@@ -20688,6 +20695,7 @@ class App {
               <span class="admin-student-stat-tag" title="圖片分享數">🖼️ <strong>${s.stats.imgCount}</strong></span>
               <span class="admin-student-stat-tag" title="影片分享數">🎥 <strong>${s.stats.vidCount}</strong></span>
               <span class="admin-student-stat-tag" title="測驗作答數">📝 <strong>${s.stats.quizCount}</strong></span>
+              <span class="admin-student-stat-tag" title="同步簡報互動數">📊 <strong>${s.stats.presCount}</strong></span>
             </div>
 
             <!-- 操作按鈕組 -->
@@ -20883,7 +20891,7 @@ class App {
       if (loginEl) loginEl.textContent = timeObj.full;
 
       // 統計數據
-      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0, ptCount = 0;
+      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0, presCount = 0, ptCount = 0;
       activities.forEach(a => {
         if (a.type === 'question') qCount++;
         else if (a.type === 'comment') cCount++;
@@ -20892,6 +20900,7 @@ class App {
           else if (a.icon === '🎥') vidCount++;
         } else if (a.type === 'quiz') quizCount++;
         else if (a.type === 'wordcloud') wcCount++;
+        else if (a.type === 'presentation') presCount++;
         else if (a.type === 'point') ptCount++;
       });
 
@@ -20904,6 +20913,7 @@ class App {
       setElText('studentHistoryVidCount', vidCount);
       setElText('studentHistoryQuizCount', quizCount);
       setElText('studentHistoryWcCount', wcCount);
+      setElText('studentHistoryPresCount', presCount);
       setElText('studentHistoryPointCount', ptCount);
 
       // 預設切換至全部
@@ -20943,7 +20953,7 @@ class App {
     else if (category === 'comment') items = all.filter(a => a.type === 'comment');
     else if (category === 'media') items = all.filter(a => a.type === 'media');
     else if (category === 'quiz') items = all.filter(a => a.type === 'quiz');
-    else if (category === 'wordcloud') items = all.filter(a => a.type === 'wordcloud');
+    else if (['wordcloud', 'presentation', 'reaction'].includes(category)) items = all.filter(a => a.type === category);
     else if (category === 'point') items = all.filter(a => a.type === 'point');
 
     if (items.length === 0) {
@@ -20962,6 +20972,7 @@ class App {
       else if (a.type === 'media') badgeClass = (a.icon === '🖼️' ? 'badge-image' : 'badge-video');
       else if (a.type === 'quiz') badgeClass = 'badge-quiz';
       else if (a.type === 'wordcloud') badgeClass = 'badge-wordcloud';
+      else if (a.type === 'presentation') badgeClass = 'badge-quiz';
       else if (a.type === 'point') badgeClass = 'badge-point';
 
       const targetUid = a.studentUid || (this.currentHistoryStudent ? this.currentHistoryStudent.uid : '');
@@ -21094,12 +21105,12 @@ class App {
     });
 
     let csv = '\uFEFF'; // UTF-8 BOM
-    csv += '學生UID,班級代碼,學生姓名,學生備註,座號或學號,真實姓名,目前連線狀態,近期登入時間,歷程總數,提問數,留言互動數,圖片分享數,影片分享數,測驗作答數,文字雲發想數\n';
+    csv += '學生UID,班級代碼,學生姓名,學生備註,座號或學號,真實姓名,目前連線狀態,近期登入時間,歷程總數,提問數,留言互動數,圖片分享數,影片分享數,測驗作答數,文字雲發想數,同步簡報互動數\n';
 
     studentsMap.forEach(s => {
       const isOnline = onlineUids.has(s.uid) ? '線上' : '離線';
       const activities = this.getStudentActivityHistory(s.uid, s.name);
-      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0;
+      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0, presCount = 0;
       let latestTime = s.lastLoginAt || 0;
 
       activities.forEach(act => {
@@ -21110,6 +21121,7 @@ class App {
           else if (act.icon === '🎥') vidCount++;
         } else if (act.type === 'quiz') quizCount++;
         else if (act.type === 'wordcloud') wcCount++;
+        else if (act.type === 'presentation') presCount++;
         if (act.timestamp && act.timestamp > latestTime) latestTime = act.timestamp;
       });
 
@@ -21120,7 +21132,7 @@ class App {
 
       const safeNumber = `"${String(regEntry.studentNumber || '').replace(/"/g, '""')}"`;
       const safeRealName = `"${String(this.classRealNames?.[s.uid] || '').replace(/"/g, '""')}"`;
-      csv += `"${s.uid}","${classCode}",${safeName},${safeNote},${safeNumber},${safeRealName},"${isOnline}","${timeStr}",${activities.reduce((n,a)=>n+(a.type==='reaction'?a.count:1),0)},${qCount},${cCount},${imgCount},${vidCount},${quizCount},${wcCount}\n`;
+      csv += `"${s.uid}","${classCode}",${safeName},${safeNote},${safeNumber},${safeRealName},"${isOnline}","${timeStr}",${activities.reduce((n,a)=>n+(a.type==='reaction'?a.count:1),0)},${qCount},${cCount},${imgCount},${vidCount},${quizCount},${wcCount},${presCount}\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
