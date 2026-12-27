@@ -16,7 +16,7 @@ function play(device) {
   window.loadModule('song_quiz.js'); window.loadModule('dilemma-game.js')
   app.watchFocusAnswerKey()
   // 畫面另以瀏覽器測試，這裡只驗證資料流程
-  app.handleFocusGameSync = game => { game = app.prepareFocusGame(game); app.focusGame = game; app.judgeSongBuzzer(game); window.dilemmaGame.watch(app, game); if (game?.gameType === 'dilemma' && game.status === 'playing') window.dilemmaGame.render(app, game) }
+  app.handleFocusGameSync = game => { game = app.prepareFocusGame(game); app.scheduleBuzzerJudge(game); app.focusGame = game; window.dilemmaGame.watch(app, game); if (game?.gameType === 'dilemma' && game.status === 'playing') window.dilemmaGame.render(app, game) }
   db.ref('quiz/focusGame').on('value', snap => app.handleFocusGameSync(snap.val()))
   device.flush = async (min = 0) => { await tick(); for (const [key, t] of [...device.timers]) if (t.ms >= min) { device.timers.delete(key); t.fn() } await tick() }
   return device
@@ -46,6 +46,7 @@ for (const [label, rules] of BOTH) test(`猜歌搶答（${label}）：先搶先�
   b.app.submitBuzzerAnswer(1); await tick(); assert.equal(value(server, 'quiz/focusGame/buzzerRound/answer'), null, '沒搶到的人不能作答')
   a.app.submitBuzzerAnswer(0); await tick()
   assert.equal(value(server, 'quiz/focusGame/buzzerRound/status'), 'answered_wrong'); assert.equal(value(server, 'quiz/focusGame/buzzerScores'), null)
+  assert.equal(teacher.app.focusGame.buzzerRound.status, 'answered_wrong', '老師端畫面要停在判定後的狀態')
   assert.equal(b.app.focusGame.questions[0].title, undefined, '答錯時不公布答案')
   // 開放其他人搶答：答錯的人不能再搶
   teacher.app.teacherBuzzerAction('resume'); await tick()

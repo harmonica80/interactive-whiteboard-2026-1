@@ -14472,7 +14472,7 @@ class App {
   handleFocusGameSync(game) {
     game = this.prepareFocusGame(game);
     // 不論老師停在哪個分頁，都由老師的裝置判定搶答與統計人數
-    this.judgeSongBuzzer?.(game);
+    this.scheduleBuzzerJudge?.(game);
     window.dilemmaGame?.watch(this, game);
     if ((!game || game.gameType !== 'dilemma' || game.status !== 'playing') && window.dilemmaGame) window.dilemmaGame.detach();
     const prevStatus = this.focusPrevStatus;

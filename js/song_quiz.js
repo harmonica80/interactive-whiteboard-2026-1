@@ -321,7 +321,7 @@
     if(!question || (!this.isAdmin && this.focusGame?.playMode==='buzzer' && this.focusGame.audioMode!=='all'))return;
     const videoId=question.youtubeId||this.parseYoutubeUrl?.(question.youtubeUrl)?.videoId;if(!videoId)return;
     const generation=this.songAudioGeneration||0;
-    this.ensureSongAudioPlayer().then(player=>{if(this.songAudioRequest||generation!==(this.songAudioGeneration||0))return;if(this.songAudioVideoId!==videoId){player.cueVideoById({videoId,startSeconds:Number(question.startTime)||0});this.songAudioVideoId=videoId;this.songAudioPreparedStart=Number(question.startTime)||0;}this.setSongAudioStatus('音樂已準備，請按開始播放。');}).catch(error=>this.setSongAudioStatus(error.message,true));
+    this.ensureSongAudioPlayer().then(player=>{if(this.songAudioRequest||generation!==(this.songAudioGeneration||0))return;if(this.songAudioVideoId!==videoId){player.cueVideoById({videoId,startSeconds:Number(question.startTime)||0});this.songAudioVideoId=videoId;this.songAudioPreparedStart=Number(question.startTime)||0;}this.setSongAudioStatus(this.focusGame?.playMode==='buzzer'&&this.focusGame.buzzerRound?.audioAction==='pause'?'音樂已暫停，請按繼續播放。':'音樂已準備，請按開始播放。');}).catch(error=>this.setSongAudioStatus(error.message,true));
   };
   App.prototype.playSongQuizAudio=function playSongQuizAudio(question,customStartTime){
     if(!question)return;
@@ -719,6 +719,8 @@
     const myUid = this.getUserId();
     const isMeBuzzed = buzzedUser && (buzzedUser.uid === myUid);
     const amIEliminated = !!eliminatedUsers[myUid];
+    // 老師按過暫停：以暫停動作判斷，音樂尚未出聲就暫停也算
+    const isPaused = roundStatus === 'waiting' && round.audioAction === 'pause';
 
     // 處理音訊播放同步
     this.handleBuzzerAudioSync(question, round);
@@ -749,7 +751,7 @@
     `;
 
     // 黑膠唱片動畫與狀態提示區
-    let vinylStatusText = '⏸️ 等待老師開始播放歌曲...';
+    let vinylStatusText = isPaused ? '⏸️ 音樂已暫停' : '⏸️ 等待老師開始播放歌曲...';
     if (roundStatus === 'playing') vinylStatusText = '🎧 歌曲播放中，全班可按搶答！';
     if (roundStatus === 'buzzed') vinylStatusText = `🔔 【${escapeForSong(buzzedUser?.name || '同學')}】搶答成功！音樂已暫停`;
     if (roundStatus === 'answered_correct') vinylStatusText = `🎉 【${escapeForSong(buzzedUser?.name || '同學')}】答對了！`;
@@ -835,10 +837,10 @@
         interactiveAreaHtml = `
           <div style="padding:24px; text-align:center; background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px;">
             <div style="font-size:16px; font-weight:bold; color:var(--text-primary);">
-              🎵 等待老師開始播放音樂
+              ${isPaused ? '⏸️ 音樂已暫停' : '🎵 等待老師開始播放音樂'}
             </div>
             <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
-              請點擊下方主控台【▶️ 開始播放音樂】開放全班同學搶答。
+              ${isPaused ? '請點擊下方主控台【▶️ 繼續播放音樂】，從暫停處接續並開放搶答。' : '請點擊下方主控台【▶️ 開始播放音樂】開放全班同學搶答。'}
             </div>
           </div>
         `;
@@ -951,10 +953,10 @@
         interactiveAreaHtml = `
           <div style="padding:24px; text-align:center; background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px;">
             <div style="font-size:16px; font-weight:bold; color:var(--text-primary);">
-              🎵 等待老師開始播放音樂
+              ${isPaused ? '⏸️ 音樂已暫停' : '🎵 等待老師開始播放音樂'}
             </div>
             <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
-              老師端按下開始播放後，請仔細聆聽音樂並準備按搶答！
+              ${isPaused ? '老師繼續播放後，即可按下搶答！' : '老師端按下開始播放後，請仔細聆聽音樂並準備按搶答！'}
             </div>
           </div>
         `;
@@ -964,7 +966,6 @@
     // 老師專屬控制面板 (管理員在畫面底部具備主控權)
     let teacherControlHtml = '';
     if (this.isAdmin) {
-      const hasPausedProgress = round.audioSeekTime != null && Number(round.audioSeekTime) > Number(question?.startTime || 0);
 
       teacherControlHtml = `
         <div style="margin-top:10px; padding:14px; border-radius:12px; background:var(--bg-card); border:1.5px solid var(--accent-color);">
@@ -986,14 +987,14 @@
               <span id="peekSongReal" class="peek-answer-real" style="display:none; font-size:14px; font-weight:900; color:var(--accent-color);">${escapeForSong(question.title)} / ${escapeForSong(question.artist || '')}</span>
               <span style="font-size:14px; font-weight:900; color:var(--accent-color);">)</span>
             </div>
-            <span style="font-size:14px; color:var(--text-muted);">狀態：${roundStatus}${hasPausedProgress ? ` (進度 ${Math.round(round.audioSeekTime)}s)` : ''}</span>
+            <span style="font-size:14px; color:var(--text-muted);">狀態：${roundStatus}${isPaused ? ` (進度 ${Math.round(round.audioSeekTime || 0)}s)` : ''}</span>
           </div>
           <div class="buzzer-control-actions" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             ${roundStatus === 'waiting' ? `
               <button type="button" class="presentation-tool-btn active buzzer-control-main" onclick="window.app.teacherBuzzerAction('play')" style="padding:10px 14px; font-size:14px; font-weight:bold; cursor:pointer;">
-                ${hasPausedProgress ? '▶️ 繼續播放音樂 (從暫停進度)' : '▶️ 開始播放音樂 (開放搶答)'}
+                ${isPaused ? '▶️ 繼續播放音樂 (從暫停處)' : '▶️ 開始播放音樂 (開放搶答)'}
               </button>
-              ${hasPausedProgress ? `
+              ${isPaused ? `
                 <button type="button" class="presentation-tool-btn" onclick="window.app.teacherBuzzerAction('restart')" style="padding:10px 14px; font-size:14px; font-weight:bold; cursor:pointer;">
                   ⏮️ 從頭重新播放
                 </button>
@@ -1228,7 +1229,16 @@
   };
 
   // 老師的裝置處理搶答：記錄搶到的同學、暫停音樂、判定對錯與加分
-  App.prototype.judgeSongBuzzer = function judgeSongBuzzer(game) {
+  // 判定時的寫入會立即再觸發一次同步，須等目前的畫面更新完成後才執行，避免舊狀態蓋掉判定結果
+  App.prototype.scheduleBuzzerJudge = function scheduleBuzzerJudge(game) {
+    if (!this.isAdmin) return;
+    const round = game?.buzzerRound;
+    // 播放位置要在音樂停止前先記下
+    const position = round?.pendingBuzz ? this.getSongAudioPosition(round, (game.questions || [])[Number(game.currentQuestionIndex || 0)]) : null;
+    Promise.resolve().then(() => this.judgeSongBuzzer(this.focusGame, position));
+  };
+
+  App.prototype.judgeSongBuzzer = function judgeSongBuzzer(game, position = null) {
     const round = game?.buzzerRound || {}, user = round.buzzedUser;
     const active = this.isAdmin && game?.gameType === 'songQuiz' && game.playMode === 'buzzer' && game.status === 'playing' && round.status === 'buzzed' && !!user;
     const key = active ? `${game.currentQuestionIndex}_${user.uid}_${user.buzzedAt}` : '';
@@ -1246,7 +1256,7 @@
       db.ref('quiz/focusGame/buzzerRound').update({
         status: 'buzzed',
         audioAction: 'pause',
-        audioSeekTime: this.getSongAudioPosition(round, (game.questions || [])[Number(game.currentQuestionIndex || 0)]),
+        audioSeekTime: position ?? Number(round.audioSeekTime || 0),
         playStartedAt: null,
         timestamp: now
       }).catch((error) => { this._buzzPausedKey = null; console.warn('更新搶答狀態失敗:', error); });
