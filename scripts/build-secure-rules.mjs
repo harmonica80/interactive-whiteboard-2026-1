@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -71,6 +71,11 @@ const roomRules = ({ room, teacher, strictName }) => {
   const focus = `${quizRoom}.child('focusGame')`
   const buzzer = `${focus}.child('buzzerRound')`
   const playing = `(${focus}.child('status').val() === 'playing' || ${focus}.child('status').val() === 'countdown')`
+  // 文字雲：每輪的送出編號 1、2、3… 不得超過次數上限（0 為不限）
+  const wordCloud = `${quizRoom}.child('wordCloud').child('active')`
+  const wordLimit = `${wordCloud}.child('limitPerStudent')`
+  const slot = "newData.child('slot').val()"
+  const slotAllowed = `((${wordLimit}.val() === 0 && ${slot}.matches(/^[1-9][0-9]{0,3}$/)) || (!${wordLimit}.exists() && ${slot} === '1') || (${wordLimit}.isNumber() && (${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `(${wordLimit}.val() >= ${n} && ${slot} === '${n}')`).join(' || ')} || (${wordLimit}.val() > 10 && ${slot}.matches(/^[1-9][0-9]$/)))))`
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -183,9 +188,24 @@ const roomRules = ({ room, teacher, strictName }) => {
             votes: {
               $uid: {
                 '.read': isSelf,
-                '.write': `${isSelf} && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && ${focus}.child('sessionId').val() === $session && ('' + ${focus}.child('questionIndex').val()) === $question && ${focus}.child('revealed').val() !== true && ${playing}`
+                '.write': `${isSelf} && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && ${focus}.child('sessionId').val() === $session && ${focus}.child('questionKey').val() === $question && ${focus}.child('revealed').val() !== true && ${playing}`
               }
             }
+          }
+        }
+      },
+      // 文字雲：同學每次送出占用一個編號，依老師設定的次數限制；送出後不能修改或刪除
+      wordCloud: {
+        '.write': teacher,
+        active: { '.read': signedIn },
+        focusWords: { '.read': signedIn },
+        hiddenWords: { '.read': signedIn },
+        history: { '.read': teacher },
+        questionBank: { '.read': teacher },
+        submissions: {
+          '.read': signedIn,
+          $id: {
+            '.write': `${canPost} && !data.exists() && newData.child('userId').val() === ${me}.val() && newData.child('timestamp').val() === now && ${wordCloud}.child('active').val() === true && ${wordCloud}.child('accepting').val() !== false && newData.child('roundId').isString() && newData.child('roundId').val() === ${wordCloud}.child('roundId').val() && newData.child('slot').isString() && $id === ${me}.val() + '_' + newData.child('roundId').val() + '_' + newData.child('slot').val() && ${slotAllowed} && newData.child('word').isString() && newData.child('word').val().length >= 1 && newData.child('word').val().length <= 15 && newData.child('user').isString() && newData.child('user').val().length <= 40`
           }
         }
       },

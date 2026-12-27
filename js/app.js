@@ -19446,6 +19446,7 @@ class App {
     this.watchCheckInRewards();
     this.watchFocusAnswerKey();
     if (this.isAdmin) this.quiz?.watchTeacherData?.(true);
+    if (this.isAdmin) window.wordCloud?.watchTeacherData?.(true);
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -23281,7 +23282,7 @@ class App {
       if (window.wordCloud && window.wordCloud.submissions && typeof window.wordCloud.submissions === 'object') {
         Object.entries(window.wordCloud.submissions).forEach(([subId, sub]) => {
           if (sub && isSourceMatch(sub.userId, sub.userName || sub.user)) {
-            db.ref('wordCloud/submissions').child(subId).update({
+            db.ref('quiz/wordCloud/submissions').child(subId).update({
               userId: targetUid,
               userName: targetName,
               user: targetName
@@ -32274,6 +32275,7 @@ function logoutAdmin(isAutoIdleLogout = false) {
   }
   if (window.videoQuiz) window.videoQuiz.setAdminState(false);
   if (window.quiz && typeof window.quiz.setAdminState === 'function') window.quiz.setAdminState(false);
+  window.wordCloud?.watchTeacherData?.(false);
   window.app.closeAdminPasswordModal();
   window.app.switchToTab('panel-questions'); // 登出後切換回到「提問區分頁」
   window.app.handleFocusGameSync(window.app.focusGame); // 即時更新專注力大廳 UI

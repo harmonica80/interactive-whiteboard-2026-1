@@ -85,7 +85,7 @@
       if(count>qs.length){app.showNotification('題目數量不足',`目前難度及領域只有 ${qs.length} 題，請減少題數或增加出題範圍。`);return;}
       for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]];}
       const sessionId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-      try {app.resetFocusGameLocalState();await Promise.all([root().ref('quiz/buzzGame').set(null),root().ref('quiz/current').update({active:false})]);app.previewStudentActivity('gameFocus');const selected=qs.slice(0,count),countdownSeconds=Math.max(0,Number(document.getElementById('focusGameCountdown')?.value)||0);await root().ref('quiz').update({focusAnswerKey:{id:sessionId,questions:selected},focusGame:{status:countdownSeconds>0?'countdown':'playing',countdownSeconds,countdownStartTime:Date.now(),gameType:'dilemma',sessionId,answerKeyId:sessionId,questionIndex:0,revealed:false,level,subjects,questions:selected.map(({answer,...item})=>item),startTime:Date.now(),allowHint:!!document.getElementById('focusGameAllowHint')?.checked}});}
+      try {app.resetFocusGameLocalState();await Promise.all([root().ref('quiz/buzzGame').set(null),root().ref('quiz/current').update({active:false})]);app.previewStudentActivity('gameFocus');const selected=qs.slice(0,count),countdownSeconds=Math.max(0,Number(document.getElementById('focusGameCountdown')?.value)||0);await root().ref('quiz').update({focusAnswerKey:{id:sessionId,questions:selected},focusGame:{status:countdownSeconds>0?'countdown':'playing',countdownSeconds,countdownStartTime:Date.now(),gameType:'dilemma',sessionId,answerKeyId:sessionId,questionIndex:0,questionKey:'0',revealed:false,level,subjects,questions:selected.map(({answer,...item})=>item),startTime:Date.now(),allowHint:!!document.getElementById('focusGameAllowHint')?.checked}});}
       catch(e){app.showNotification('發起失敗',e.message||'請檢查連線後重試。');}
     },
     render(app,game){
@@ -130,6 +130,6 @@
       }catch(e){await gameRef.update({finishing:false}).catch(()=>{});app.showNotification('結算失敗','成績尚未完成保存，請檢查連線後再次結束活動。');}
       finally{finishing=false;}
     },
-    async next(){if(!state?.app.isAdmin)return;const {app,game}=state;try{if(Number(game.questionIndex)+1>=game.questions.length){await window.dilemmaGame.finish(app);if(app.focusGame?.status==='idle')setTimeout(()=>document.getElementById('focusGameRankSection')?.scrollIntoView?.({behavior:'smooth',block:'center'}),100);return;}await root().ref('quiz/focusGame').update({questionIndex:Number(game.questionIndex)+1,revealed:false});}catch(e){app.showNotification('操作失敗','請檢查網路連線。')}}
+    async next(){if(!state?.app.isAdmin)return;const {app,game}=state;try{if(Number(game.questionIndex)+1>=game.questions.length){await window.dilemmaGame.finish(app);if(app.focusGame?.status==='idle')setTimeout(()=>document.getElementById('focusGameRankSection')?.scrollIntoView?.({behavior:'smooth',block:'center'}),100);return;}await root().ref('quiz/focusGame').update({questionIndex:Number(game.questionIndex)+1,questionKey:String(Number(game.questionIndex)+1),revealed:false});}catch(e){app.showNotification('操作失敗','請檢查網路連線。')}}
   };
 })();

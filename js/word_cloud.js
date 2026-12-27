@@ -259,11 +259,42 @@
         this.recalculateAndRender();
       });
 
-      // 監聽文字雲歷史題庫 (保留歷史記錄供後續重複使用與跨班級複製)
-      db.ref('quiz/wordCloud/history').on('value', (snapshot) => {
+      if (window.app?.isAdmin) this.watchTeacherData(true);
+    }
+
+    // 歷史記錄含歷次圖片與全班投稿，只有老師登入後才讀取；登出時停止並清除
+    watchTeacherData(isTeacher) {
+      if (!!this._historyListener === !!isTeacher || typeof db === 'undefined') return;
+      const ref = db.ref('quiz/wordCloud/history');
+      if (!isTeacher) {
+        ref.off('value', this._historyListener);
+        this._historyListener = null;
+        this.historyBank = {};
+        this.questionBank = {};
+        this.renderHistoryListUI();
+        return;
+      }
+      this._historyListener = (snapshot) => {
         this.historyBank = snapshot.val() || {};
         this.renderHistoryListUI();
+      };
+      ref.on('value', this._historyListener, (error) => {
+        this._historyListener = null;
+        console.warn('無法讀取文字雲歷史記錄:', error);
       });
+    }
+
+    // 同學在本輪已送出的次數；以同學代號計算，避免同名的同學互相占用次數
+    countMySubmissions(activity = this.activeActivity) {
+      if (!activity) return 0;
+      const studentId = this.getCurrentStudentId(), studentName = this.getCurrentStudentName();
+      const roundStartTs = activity.roundTimestamp || activity.timestamp || 0;
+      return Object.values(this.submissions || {}).filter(item => {
+        if (!item || !(item.userId ? item.userId === studentId : item.user === studentName)) return false;
+        if (activity.roundId && item.roundId) return item.roundId === activity.roundId;
+        if (activity.sessionId && item.sessionId && item.sessionId !== activity.sessionId) return false;
+        return !(roundStartTs && item.timestamp && item.timestamp < roundStartTs - 1000);
+      }).length;
     }
 
     // 支援直接於網頁或出題區 Ctrl + V 貼上截圖
@@ -666,6 +697,7 @@
 
       const payload = {
         sessionId: 'wc_review_' + Date.now(),
+        roundId: 'r' + Date.now(),
         historyId: key,
         title: item.title || '即時互動文字雲',
         imageUrl: item.imageUrl || null,
@@ -1391,7 +1423,7 @@
         record.title = record.title || this.activeActivity?.title || '即時互動文字雲';
         const historyId = db.ref('quiz/wordCloud/history').push().key;
         const historyRecord = { ...record, id: historyId, createdAt: Date.now() };
-        const payload = { ...record, sessionId: 'wc_' + Date.now(), historyId, active: true, accepting: true,
+        const payload = { ...record, sessionId: 'wc_' + Date.now(), roundId: 'r' + Date.now(), historyId, active: true, accepting: true,
           timestamp: firebase.database.ServerValue.TIMESTAMP, broadcastTimestamp: Date.now(), creator: this.getCurrentStudentName() || '老師' };
         await db.ref('quiz/wordCloud').update({ active: payload, ['history/' + historyId]: historyRecord, submissions: null, hiddenWords: null });
         this.historyBank[historyId] = historyRecord; this.activeActivity = payload;
@@ -1448,6 +1480,7 @@
         updates.active = true;
         updates.accepting = true;
         updates.roundTimestamp = Date.now();
+        updates.roundId = 'r' + updates.roundTimestamp;
         if (!this.activeActivity?.sessionId) {
           updates.sessionId = 'wc_' + Date.now();
         }
@@ -1477,6 +1510,7 @@
       if (nextAccepting && !this.activeActivity.active) {
         updates.active = true;
         updates.roundTimestamp = Date.now();
+        updates.roundId = 'r' + updates.roundTimestamp;
       }
       db.ref('quiz/wordCloud/active').update(updates).then(() => {
         window.app?.showNotification('成功', nextAccepting ? '已開放學生提交詞彙！' : '已停止接收提交 (鎖定作答)');
@@ -1533,7 +1567,7 @@
     }
 
     // 學生提交詞彙
-    submitWord() {
+    async submitWord() {
       if (!this.activeActivity || !this.activeActivity.active) {
         window.app?.showNotification('提示', '目前尚無進行中的文字雲活動！');
         return;
@@ -1554,7 +1588,11 @@
       const cleanWord = rawText.replace(/[\r\n\t]+/g, ' ').substring(0, this.maxWordLength);
 
       const studentName = this.getCurrentStudentName();
-      const studentId = this.getCurrentStudentId() || (navigator.userAgent + '_' + (studentName));
+      const studentId = this.getCurrentStudentId();
+      if (!studentId) {
+        window.app?.showNotification('提示', '尚未完成登入，請稍候再試。');
+        return;
+      }
       
       // 正確判定提交限制：若設定為 0 代表不限次數；避免 0 || 1 誤判為 1
       const limit = (this.activeActivity && this.activeActivity.limitPerStudent !== undefined)
@@ -1565,23 +1603,7 @@
 
       // 檢查提交次數限制 (limit === 0 為不限次數)
       if (limit > 0) {
-        let userSubmitCount = 0;
-        const roundStartTs = this.activeActivity.roundTimestamp || this.activeActivity.timestamp || 0;
-        for (const key in this.submissions) {
-          const item = this.submissions[key];
-          if (!item) continue;
-          // 若有 sessionId，只統計當前本輪的提交
-          if (currentSessionId && item.sessionId && item.sessionId !== currentSessionId) {
-            continue;
-          }
-          // 若本輪有重新開放時間 roundStartTs，排除之前的舊提交
-          if (roundStartTs && item.timestamp && item.timestamp < (roundStartTs - 1000)) {
-            continue;
-          }
-          if ((studentId && item.userId === studentId) || item.user === studentName) {
-            userSubmitCount++;
-          }
-        }
+        const userSubmitCount = this.countMySubmissions();
         if (userSubmitCount >= limit) {
           window.app?.showNotification('提示', `每位同學最多僅能提交 ${limit} 次，您已達上限！`);
           return;
@@ -1592,25 +1614,41 @@
       this.isSubmitting = true;
       setTimeout(() => { this.isSubmitting = false; }, 4000);
 
+      const roundId = this.activeActivity.roundId || currentSessionId || 'r0';
       const payload = {
         sessionId: currentSessionId || null,
+        roundId,
         roundTimestamp: this.activeActivity.roundTimestamp || null,
         word: cleanWord,
-        user: studentName,
+        user: String(studentName).slice(0, 40),
         userId: studentId,
-        avatar: (window.app && typeof window.app.getCurrentUserAvatar === 'function' ? window.app.getCurrentUserAvatar() : window.app?.currentUserAvatar) || null,
+        avatar: (window.app && typeof window.app.getCurrentUserAvatar === 'function' ? window.app.getCurrentUserAvatar() : window.app?.currentUserAvatar) ?? null,
         timestamp: firebase.database.ServerValue.TIMESTAMP
       };
 
-      db.ref('quiz/wordCloud/submissions').push(payload).then(() => {
-        this.isSubmitting = false;
+      try {
+        // 每次送出占用一個固定編號，資料庫依編號限制次數；同一人用兩台裝置同時送出也不會互相覆蓋
+        let saved = false;
+        const first = this.countMySubmissions() + 1;
+        for (let slot = first; !saved && slot < first + 5 && (limit === 0 || slot <= limit); slot++) {
+          const result = await db.ref(`quiz/wordCloud/submissions/${studentId}_${roundId}_${slot}`)
+            .transaction(current => (current === null ? { ...payload, slot: String(slot) } : undefined), undefined, false);
+          saved = result.committed;
+        }
+        if (!saved) {
+          window.app?.showNotification('提示', limit > 0 ? `每位同學最多僅能提交 ${limit} 次，您已達上限！` : '送出失敗，請再試一次。');
+          return;
+        }
         if (input) input.value = '';
         window.app?.showNotification('🎉 提交成功', `您的詞彙「${cleanWord}」已飛入全班文字雲！`);
         this.showFlyingWordAnimation(cleanWord);
-      }).catch(err => {
+        this.updateActiveActivityUI();
+      } catch (err) {
+        console.warn('文字雲提交失敗:', err);
+        window.app?.showNotification('提交失敗', '活動可能已停止作答，或網路連線中斷，請稍後再試。');
+      } finally {
         this.isSubmitting = false;
-        window.app?.showNotification('錯誤', '提交失敗: ' + err.message);
-      });
+      }
     }
 
     // 送出成功時的輕快飛入小動畫
@@ -1977,19 +2015,7 @@
           wordInput.placeholder = '老師已鎖定作答，目前暫停輸入...';
         } else {
           // 計算當前學生在此輪有效提交次數
-          const studentName = this.getCurrentStudentName();
-          const studentId = this.getCurrentStudentId();
-          let myCount = 0;
-          const roundStartTs = act.roundTimestamp || act.timestamp || 0;
-          for (const key in this.submissions) {
-            const item = this.submissions[key];
-            if (!item) continue;
-            if (act.sessionId && item.sessionId && item.sessionId !== act.sessionId) continue;
-            if (roundStartTs && item.timestamp && item.timestamp < (roundStartTs - 1000)) continue;
-            if ((studentId && item.userId === studentId) || item.user === studentName) {
-              myCount++;
-            }
-          }
+          const myCount = this.countMySubmissions(act);
 
           if (currentLimit > 0 && myCount >= currentLimit) {
             wordInput.disabled = true;
