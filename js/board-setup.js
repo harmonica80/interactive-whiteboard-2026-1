@@ -54,7 +54,8 @@
             <figure><figcaption>1. 點選左側「設定」，再進入「專案設定」的「一般」。</figcaption><img src="images/guide/board-setup-6.webp" alt="在設定選單中開啟專案設定一般頁面" loading="lazy"></figure>
             <figure><figcaption>2. 往下找到「您的應用程式」。若尚未新增網頁應用程式，點選網頁圖示 &lt;/&gt;；若已有，選擇現有的網頁應用程式。</figcaption><img src="images/guide/board-setup-7.webp" alt="在您的應用程式選擇新增網頁應用程式" loading="lazy"></figure>
             <figure><figcaption>3. 輸入方便辨識的應用程式名稱，點選「註冊應用程式」。</figcaption><img src="images/guide/board-setup-8.webp" alt="輸入應用程式名稱並註冊應用程式" loading="lazy"></figure>
-            <figure><figcaption>4. 複製完整的 <code>const firebaseConfig = { … };</code>，貼到上方欄位。設定中若沒有 databaseURL，系統會使用步驟 1 填入的資料庫網址。</figcaption><img src="images/guide/board-setup-config-v2.webp" alt="複製 firebaseConfig 設定物件" loading="lazy"></figure>
+            <figure><figcaption>4. 複製完整的 <code>const firebaseConfig = { … };</code>，貼到上方欄位。設定中若沒有 databaseURL，系統會使用步驟 1 填入的資料庫網址。<br><button type="button" class="presentation-tool-btn active" data-back-config>⬆️ 返回上方欄位貼上設定</button></figcaption><img src="images/guide/board-setup-config-v2.webp" alt="複製 firebaseConfig 設定物件" loading="lazy"></figure>
+            <button type="button" class="presentation-tool-btn active" data-back-config>⬆️ 返回上方欄位貼上設定</button>
         </div>
       </details>
       </section>
@@ -247,6 +248,11 @@
       }
     } catch (error) { result.hidden = true; status.textContent = error.message; }
   });
+  // 看完取得設定的說明後，回到上方欄位並直接可以貼上
+  host.querySelectorAll('[data-back-config]').forEach(button => button.addEventListener('click', () => {
+    config.focus({ preventScroll: true });
+    config.closest('section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }));
   host.querySelector('[data-copy-rules]').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(host.querySelector('[data-rules]').value);

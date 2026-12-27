@@ -241,3 +241,5 @@
 .rules-upgrade button:disabled { opacity: 0.5; cursor: not-allowed; }
 .rules-upgrade-status { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-weight: bold; }
 .board-data-notice ol { margin: 8px 0; padding-left: 22px; }
+.board-guide-content [data-back-config] { margin-top: 8px; }
+.board-setup .board-step-block { scroll-margin-top: 16px; }
