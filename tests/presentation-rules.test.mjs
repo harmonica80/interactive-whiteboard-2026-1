@@ -73,6 +73,30 @@ for (const [label, rules] of [['新版規則', secureRules], ['目前規則', op
   })
 }
 
+for (const [label, rules] of [['新版規則', secureRules], ['目前規則', openRules]]) test(`公佈答案（${label}）：停止作答、推播統計，重新開放後可再作答`, async () => {
+  const { server, teacher, uid, other, a, b } = await room(rules)
+  const pres = teacher.pres; pres.startSyncPresentation(); await later()
+  await a.pres.submitStudentAnswer({ q1: 'B' }); await b.pres.submitStudentAnswer({ q1: 'C' }); a.pres.submissions = {}
+  assert.equal(server.value(`${PRES}/results`) ?? null, null)
+  pres.publishResults(); await later(); await later()
+  const shown = server.value(`${PRES}/results/s1`); assert.equal(shown.questions[0].correct, 'B'); assert.deepEqual([...shown.questions[0].counts], [0, 1, 1, 0]); assert.ok(!/小明|小華/.test(JSON.stringify(shown)))
+  assert.equal(a.pres.results.s1.questions[0].answered, 2); assert.equal(a.pres.submissions.s1[uid].answers.q1, 'B')
+  assert.equal(pres.scoreText(pres.slides[0], pres.submissions.s1[uid]), '✅ 答對'); assert.equal(pres.scoreText(pres.slides[0], pres.submissions.s1[other]), '❌ 未答對')
+  await b.pres.submitStudentAnswer({ q1: 'B' }); assert.equal(server.value(`${PRES}/submissions/s1/${other}/answers/q1`), 'C')
+  if (rules === secureRules) {
+    await assert.rejects(b.db.ref(`presentation/submissions/s1/${other}`).set({ userName: '小華', answers: { q1: 'B' }, timestamp: b.window.firebase.database.ServerValue.TIMESTAMP }))
+    await assert.rejects(b.db.ref('presentation/results/s1').remove())
+  }
+  // 公佈後更正正解，統計跟著更新
+  pres.slides[0].questions[0].correctAnswer = 'C'; pres.refreshResults(); await later(); assert.equal(a.pres.results.s1.questions[0].correct, 'C')
+  await pres.reopenAnswers('s1'); assert.equal(a.pres.results.s1, undefined); await b.pres.submitStudentAnswer({ q1: 'A' }); assert.equal(pres.submissions.s1[other].answers.q1, 'A')
+  // 已公佈的非同步頁面，結束同步後仍停止作答
+  pres.nextSlide(); pres.slides[1].questions = [{ id: 'q2', type: 'rating', title: '評分' }]; await a.pres.submitStudentAnswer({ q2: '4 顆星' })
+  pres.publishResults(); await later(); await later(); pres.stopSyncPresentation(); await later()
+  assert.equal(server.value(`${PRES}/live/asyncSlides`) ?? null, null); assert.equal(a.pres.canAnswer(a.pres.slides[1]), false); assert.equal(server.value(`${PRES}/results`) ?? null, null)
+  assert.deepEqual(teacher.app.notices.filter(n => /失敗|不足/.test(n)), [])
+})
+
 test('同步簡報：老師的另一台裝置跟隨後，不會以缺少正解的內容覆蓋暫存', async () => {
   const { server, teacher } = await room(openRules)
   await teacher.db.ref('presentation_draft').set({ version: 1, slides: { p1: slides()[0] }, slideOrder: ['s1'], currentSlideIndex: 0 })

@@ -49,6 +49,7 @@
       if (!PresentationManager.POINTER_STYLES?.[this.pointerStyle]) this.pointerStyle = 'hand';
 
       // 互動與作答 (圖 4 & 圖 5)
+      this.results = {}; // 已公佈的統計與正解 { [slideId]: { questions, publishedAt } }
       this.submissions = {}; // { [slideId]: { [studentUid]: { userName, avatar, answers, timestamp } } }
       this.myAnswers = {}; // 學生端當前作答草稿 { [qId]: answer }
       this.currentStudentQuestionIndex = 0; // 分步模式當前題號
@@ -172,6 +173,7 @@
       this.slides = [];
       this.annotations = {};
       this.currentSlideIndex = 0;
+      this.results = {};
       this.slidesFromRemote = false;
       this.draft?.reset();
     }
@@ -1065,7 +1067,7 @@
           }
         } else {
           // 學生端：跟隨老師同步廣播，按需掛載監聽器 (學生端絕不掛載 submissions，節省巨大頻寬)
-          if (!this.isRemoteBroadcastingActive) this.submissions = {}; // 新一次同步，重新計算自己是否已提交
+          if (!this.isRemoteBroadcastingActive) { this.submissions = {}; this.results = {}; } // 新一次同步，重新計算自己是否已提交
           this.isRemoteBroadcastingActive = true;
           this.isPresenting = true;
           this.attachLivePresentationListeners();
@@ -1117,6 +1119,15 @@
       };
 
       this._onSlideOrderChange = snap => { this.remoteSlideOrder = snap.val() || []; this.applyRemoteSlideOrder(); };
+      this._onResultsChange = snap => {
+        const previous = this.results;
+        this.results = snap.val() || {};
+        // 剛公佈的頁面：展開結果，並取得自己的作答（重新整理後本機沒有記錄）
+        const added = Object.keys(this.results).filter(id => !previous[id]);
+        if (added.length) { this.isStudentCollapsed = false; added.forEach(id => this.loadMyAnswers(id)); }
+        this.render();
+      };
+      presRef.child('results').on('value', this._onResultsChange);
       presRef.child('slideOrder').on('value', this._onSlideOrderChange);
       presRef.child('slides').on('value', this._onSlidesChange);
       presRef.child('laser').on('value', this._onLaserChange);
@@ -1128,6 +1139,7 @@
       if (!this._isLiveListenersAttached || typeof db === 'undefined') return;
       this._isLiveListenersAttached = false;
       const presRef = db.ref('presentation');
+      if (this._onResultsChange) presRef.child('results').off('value', this._onResultsChange);
       if (this._onSlideOrderChange) presRef.child('slideOrder').off('value', this._onSlideOrderChange);
       this.remoteSlideSource = null; this.remoteSlideOrder = []; this.remoteCurrentSlideId = null;
       if (this._onSlidesChange) presRef.child('slides').off('value', this._onSlidesChange);
@@ -1149,6 +1161,8 @@
       this._onSubmissionsChange = (snap) => {
         this.submissions = snap.val() || {};
         this.renderSubmissionsSidebar();
+        // 公佈前一刻送達的作答也要計入；等目前的畫面更新完成後再寫入
+        Promise.resolve().then(() => this.refreshResults());
       };
 
       presRef.child('submissions').on('value', this._onSubmissionsChange);
@@ -1172,6 +1186,7 @@
         const asyncSlides = keepAnswers ? this._lastLive?.asyncSlides : null;
         db.ref('presentation/slides').remove().catch(() => {});
         db.ref('presentation/slideOrder').remove().catch(() => {});
+        db.ref('presentation/results').remove().catch(() => {});
         if (!keepAnswers) db.ref('presentation/submissions').remove().catch(() => {});
         db.ref('presentation/annotations').remove().catch(() => {});
         db.ref('presentation/laser').remove().catch(() => {});
@@ -1243,7 +1258,7 @@
     // 廣播狀態；asyncSlides 為結束同步後仍開放作答的頁面
     liveState() {
       const user = this.getUserInfo();
-      const open = this.slides.filter(slide => slide.allowAsyncAnswer && /^[^.#$/[\]]+$/.test(slide.id || ''));
+      const open = this.slides.filter(slide => slide.allowAsyncAnswer && !this.results[slide.id] && /^[^.#$/[\]]+$/.test(slide.id || ''));
       return {
         isPresenting: this.isPresenting,
         currentSlideIndex: this.currentSlideIndex,
@@ -1283,9 +1298,11 @@
       }
 
       this.isPresenting = true;
+      this.results = {};
       this.attachSubmissionsListener();
 
       if (typeof db !== 'undefined') {
+        db.ref('presentation/results').remove().catch(() => {});
         const liveRef = db.ref('presentation/live');
         liveRef.set(this.liveState()).catch(err => {
           console.warn('startSyncPresentation error:', err);
@@ -1585,6 +1602,7 @@
         this.currentSlideIndex = 0;
         this.annotations = {};
         this.submissions = {};
+        this.results = {};
         this.myAnswers = {};
         this.studentDrawStrokes = [];
         this.selectedSubmissionIds.clear();
@@ -1596,6 +1614,7 @@
           db.ref('presentation/submissions').remove().catch(() => {});
           db.ref('presentation/laser').remove().catch(() => {});
           db.ref('presentation/slideOrder').remove().catch(() => {});
+          db.ref('presentation/results').remove().catch(() => {});
           db.ref('presentation/live/asyncSlides').remove().catch(() => {});
         }
 
@@ -2016,6 +2035,15 @@
 
       if (submissionsStats) {
         submissionsStats.textContent = `${subEntries.length} 則回應`;
+        if (this.canPublishResults(slide)) {
+          if (this.canBroadcast()) submissionsStats.appendChild(this.createPublishButton(slide));
+          else if (!this.results[slide.id] && !this.isRemoteBroadcastingActive) {
+            const hint = document.createElement('div');
+            hint.className = 'presentation-publish-hint';
+            hint.textContent = '開始同步簡報後，可在這裡公佈答案與統計。';
+            submissionsStats.appendChild(hint);
+          }
+        }
       }
       if (txtSelectedCountBadge) {
         txtSelectedCountBadge.textContent = `已選 ${this.selectedSubmissionIds.size}`;
@@ -2044,6 +2072,14 @@
           if (txtSelectedCountBadge) txtSelectedCountBadge.textContent = `已選 ${this.selectedSubmissionIds.size}`;
         });
         this.fillSubmissionCard(card, sub, checkbox);
+        // 公佈後才標示答對與否，避免投影時提前透露答案
+        const score = this.results[slide.id] ? this.scoreText(slide, sub) : '';
+        if (score) {
+          const mark = document.createElement('div');
+          mark.className = 'presentation-submission-score';
+          mark.textContent = score;
+          card.appendChild(mark);
+        }
         submissionsList.appendChild(card);
       });
     }
@@ -2103,13 +2139,19 @@
       if(!Number.isInteger(this.currentStudentQuestionIndex)||this.currentStudentQuestionIndex<0||this.currentStudentQuestionIndex>=questions.length)this.currentStudentQuestionIndex=0;
       const userId=this.getUserInfo().uid;
       const submitted=Boolean(this.submissions[slide.id]?.[userId]);
-      const viewKey=JSON.stringify([slide.id,questions,mode,slide.floatingEmojis||[],isTeacherUser,isAllowedToAnswer,this.studentCanUsePresentation,isTeacherUser?this.isTeacherCollapsed:this.isStudentCollapsed,this.currentStudentQuestionIndex||0,submitted,userId]);
+      const viewKey=JSON.stringify([slide.id,questions,mode,slide.floatingEmojis||[],isTeacherUser,isAllowedToAnswer,this.studentCanUsePresentation,isTeacherUser?this.isTeacherCollapsed:this.isStudentCollapsed,this.currentStudentQuestionIndex||0,submitted,userId,this.results[slide.id]||null,this.canBroadcast()]);
       const focused=document.activeElement;
       const isEditing=area.contains(focused)&&focused.matches('textarea,input,[contenteditable="true"]');
       const isComposing=this._studentImeTarget?.isConnected&&area.contains(this._studentImeTarget);
       if(this._studentInteractionKey===viewKey&&this._studentRenderedAnswers===this.myAnswers&&(isEditing||isComposing))return;
       this._studentInteractionKey=viewKey;this._studentRenderedAnswers=this.myAnswers;this._studentImeTarget=null;
       area.replaceChildren();
+
+      // 已公佈：以統計結果取代作答
+      if (this.results[slide.id]) {
+        this.renderPublishedResults(area, slide, isTeacherUser);
+        return;
+      }
 
       // 若不允許作答
       if (!isAllowedToAnswer) {
@@ -2459,9 +2501,50 @@
         }
       }
 
+      if (isTeacherUser && this.canBroadcast() && this.canPublishResults(slide)) footer.prepend(this.createPublishButton(slide));
+
       if (footer.children.length === 0) {
         footer.style.display = 'none';
       }
+    }
+
+    renderPublishedResults(area, slide, isTeacherUser) {
+      const results = this.results[slide.id];
+      if (this.els.studentDrawBar) this.els.studentDrawBar.style.display = 'none';
+      if (this.els.studentDrawCanvas) {
+        this.els.studentDrawCanvas.style.display = 'none';
+        this.els.studentDrawCanvas.style.pointerEvents = 'none';
+      }
+      const setCollapsed = value => {
+        if (isTeacherUser) this.isTeacherCollapsed = value; else this.isStudentCollapsed = value;
+        this.renderStudentInteraction();
+      };
+      if (isTeacherUser ? this.isTeacherCollapsed : this.isStudentCollapsed) {
+        const pill = document.createElement('div');
+        pill.className = 'presentation-collapsed-pill';
+        pill.textContent = '📊 作答統計（展開 ▴）';
+        pill.onclick = () => setCollapsed(false);
+        area.appendChild(pill);
+        return;
+      }
+      const dialog = document.createElement('div');
+      dialog.className = 'presentation-student-dialog';
+      dialog.innerHTML = `
+        <div class="presentation-student-dialog-head">
+          <span class="presentation-student-dialog-title">${(results.questions || []).some(q => q.correct) ? '📊 答案與統計' : '📊 作答統計'}</span>
+          <button type="button" class="presentation-collapse-dialog-btn" title="收合統計視窗" aria-label="收合">▼</button>
+        </div>
+        <div class="presentation-student-dialog-body"></div>`;
+      dialog.querySelector('button').onclick = () => setCollapsed(true);
+      const mine = isTeacherUser ? null : (this.submissions[slide.id]?.[this.getUserInfo().uid]?.answers || {});
+      dialog.querySelector('.presentation-student-dialog-body').appendChild(this.renderResults(results, mine));
+      if (isTeacherUser && this.canBroadcast()) {
+        const footer = document.createElement('div');
+        footer.className = 'presentation-student-dialog-footer';
+        footer.appendChild(this.createPublishButton(slide));
+        dialog.appendChild(footer);
+      }
+      area.appendChild(dialog);
     }
 
     // 綁定學生端手繪作答工具列事件 (圖 3)
@@ -2720,7 +2803,7 @@
     // 老師可隨時預覽作答；同學須由老師開放，且在同步廣播中或本頁允許非同步作答
     canAnswer(slide) {
       if (this.isTeacher()) return true;
-      return Boolean(slide && this.studentCanUsePresentation && (this.isRemoteBroadcastingActive || slide.allowAsyncAnswer));
+      return Boolean(slide && !this.results[slide.id] && this.studentCanUsePresentation && (this.isRemoteBroadcastingActive || slide.allowAsyncAnswer));
     }
 
     // 送出作答：每位同學只寫入自己的位置，重新送出會取代前一次
@@ -2748,6 +2831,151 @@
       }
     }
 
+    // 可統計的選項；文字與手繪題沒有固定選項
+    getAnswerOptions(q) {
+      if (q.type === 'quick_choice') return this.getOptionLabels(q.optCount || 4, q.optStyle || 'abcd');
+      if (q.type === 'choice') return q.options || ['A', 'B', 'C', 'D'];
+      if (q.type === 'rating') return [1, 2, 3, 4, 5].map(star => `${star} 顆星`);
+      return [];
+    }
+
+    // 題目的正解；調整選項後已不存在的正解視為沒有設定
+    getCorrectAnswer(q) {
+      return ['quick_choice', 'choice'].includes(q.type) && this.getAnswerOptions(q).includes(q.correctAnswer) ? q.correctAnswer : '';
+    }
+
+    canPublishResults(slide) {
+      return Boolean(slide && slide.displayMode !== 'floating' && (slide.questions || []).some(q => this.getAnswerOptions(q).length));
+    }
+
+    // 統計本頁作答，不含同學姓名
+    buildResults(slide) {
+      const answers = Object.values(this.submissions[slide.id] || {}).map(sub => sub?.answers).filter(item => item && typeof item === 'object');
+      return {
+        questions: (slide.questions || []).map((q, index) => ({ q, index })).filter(({ q }) => this.getAnswerOptions(q).length).map(({ q, index }) => {
+          const options = this.getAnswerOptions(q);
+          const picked = answers.map(item => (item[q.id] === '○' ? '◯' : item[q.id])).filter(value => options.includes(value));
+          const correct = this.getCorrectAnswer(q);
+          return { id: q.id, no: index + 1, type: q.type, title: q.title || '', options, counts: options.map(option => picked.filter(value => value === option).length), answered: picked.length, ...(correct ? { correct } : {}) };
+        })
+      };
+    }
+
+    // 某位同學在已公佈頁面的答對題數；沒有設定正解時不顯示
+    scoreText(slide, sub) {
+      const graded = (slide.questions || []).filter(q => this.getCorrectAnswer(q));
+      if (!graded.length) return '';
+      const right = graded.filter(q => (sub.answers?.[q.id] === '○' ? '◯' : sub.answers?.[q.id]) === this.getCorrectAnswer(q)).length;
+      return graded.length === 1 ? (right ? '✅ 答對' : '❌ 未答對') : `${right === graded.length ? '✅' : (right ? '☑️' : '❌')} 答對 ${right}／${graded.length} 題`;
+    }
+
+    async writeResults(slideId, results) {
+      const previous = this.results[slideId];
+      if (results) this.results[slideId] = results; else delete this.results[slideId];
+      try {
+        await db.ref(`presentation/results/${slideId}`).set(results);
+        return true;
+      } catch (err) {
+        console.warn('簡報統計寫入失敗:', err);
+        if (previous) this.results[slideId] = previous; else delete this.results[slideId];
+        this.notify('更新失敗', '請檢查網路，或重新登入管理後台後再試一次。');
+        return false;
+      }
+    }
+
+    // 公佈答案：停止本頁作答，並把統計與正解顯示在全班的畫面上
+    publishResults() {
+      const slide = this.getCurrentSlide();
+      if (!this.canBroadcast() || !this.canPublishResults(slide)) return;
+      const graded = slide.questions.some(q => this.getCorrectAnswer(q));
+      this.showConfirm('📢', graded ? '公佈答案' : '公佈統計', `公佈後會停止本頁作答，並把統計結果${graded ? '與正確答案' : ''}顯示在全班同學的畫面上。`, async () => {
+        if (!this.canBroadcast()) return;
+        if (!await this.writeResults(slide.id, { ...this.buildResults(slide), publishedAt: Date.now() })) return;
+        this.isTeacherCollapsed = false;
+        this.broadcastLiveState(false); // 同學若在其他頁面，會回到老師目前的頁面
+        this.render();
+      });
+    }
+
+    // 重新開放作答：收回已公佈的結果
+    async reopenAnswers(slideId) {
+      if (!this.isTeacher() || !this.results[slideId]) return;
+      if (typeof db === 'undefined' || !await this.writeResults(slideId, null)) return;
+      this.broadcastLiveState(false);
+      this.render();
+    }
+
+    // 公佈後作答、題目或正解有變動時更新統計
+    refreshResults() {
+      if (!this.canBroadcast()) return;
+      for (const [slideId, shown] of Object.entries(this.results)) {
+        const slide = this.slides.find(item => item.id === slideId);
+        if (!slide) continue;
+        if (!this.canPublishResults(slide)) { this.reopenAnswers(slideId); continue; }
+        const { publishedAt, ...current } = shown, next = this.buildResults(slide);
+        if (JSON.stringify(current) !== JSON.stringify(next)) this.writeResults(slideId, { ...next, publishedAt }).then(() => this.render());
+      }
+    }
+
+    async loadMyAnswers(slideId) {
+      const uid = this.getUserInfo().uid;
+      if (this.isTeacher() || this.submissions[slideId]?.[uid]) return;
+      try {
+        const answers = (await db.ref(`presentation/submissions/${slideId}/${uid}/answers`).once('value')).val();
+        if (!answers) return;
+        (this.submissions[slideId] ||= {})[uid] = { answers };
+        this.render();
+      } catch (err) { console.warn('讀取自己的簡報作答失敗:', err); }
+    }
+
+    // 統計結果；myAnswers 只在同學端傳入，用來標示自己的答案
+    renderResults(results, myAnswers) {
+      const list = document.createElement('div');
+      list.className = 'presentation-results';
+      const add = (parent, className, text) => {
+        const node = document.createElement('div');
+        node.className = className;
+        if (text !== undefined) node.textContent = text;
+        parent.appendChild(node);
+        return node;
+      };
+      for (const q of results.questions || []) {
+        const block = add(list, 'presentation-result-question');
+        add(block, 'presentation-student-q-title', `${q.no}. ${q.title || '請作答'}`);
+        q.options.forEach((option, index) => {
+          const count = Number(q.counts?.[index]) || 0, percent = q.answered ? Math.round(count / q.answered * 100) : 0;
+          const row = add(block, `presentation-result-row${option === q.correct ? ' is-correct' : ''}`);
+          add(row, 'presentation-result-bar').style.width = `${percent}%`;
+          add(row, 'presentation-result-label', `${option === q.correct ? '✅ ' : ''}${option}`);
+          add(row, 'presentation-result-count', `${count} 人（${percent}%）`);
+        });
+        let summary = `${q.answered} 人作答`;
+        if (q.correct) {
+          const right = Number(q.counts?.[q.options.indexOf(q.correct)]) || 0;
+          summary = `答對率 ${q.answered ? Math.round(right / q.answered * 100) : 0}%（${right}／${q.answered} 人）`;
+        } else if (q.type === 'rating' && q.answered) {
+          summary = `平均 ${(q.counts.reduce((sum, count, index) => sum + count * (index + 1), 0) / q.answered).toFixed(1)} 顆星，${summary}`;
+        }
+        add(block, 'presentation-result-summary', summary);
+        if (myAnswers) {
+          const mine = myAnswers[q.id] === '○' ? '◯' : myAnswers[q.id];
+          add(block, 'presentation-result-mine', mine ? `您的答案：${mine}${q.correct ? (mine === q.correct ? '　✅ 答對了' : '　❌ 未答對') : ''}` : '您沒有作答這一題');
+        }
+      }
+      return list;
+    }
+
+    // 老師端：公佈或重新開放按鈕
+    createPublishButton(slide) {
+      const published = this.results[slide.id];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `presentation-tool-btn presentation-publish-btn${published ? '' : ' active'}`;
+      button.textContent = published ? '🔓 重新開放作答' : (slide.questions.some(q => this.getCorrectAnswer(q)) ? '📢 公佈答案' : '📢 公佈統計');
+      button.onclick = () => (published ? this.reopenAnswers(slide.id) : this.publishResults());
+      return button;
+    }
+
     // 重設本頁提交記錄 (全螢幕友好)
     resetSubmissions() {
       if (!this.isTeacher()) return;
@@ -2759,6 +2987,7 @@
           db.ref(`presentation/submissions/${slide.id}`).remove().catch(() => {});
         }
         delete this.submissions[slide.id];
+        if (this.results[slide.id]) this.reopenAnswers(slide.id);
         this.renderSubmissionsSidebar();
         this.notify('已重置', '本頁作答記錄已清空！');
       });
@@ -2776,7 +3005,8 @@
         return;
       }
 
-      let csvContent = '\uFEFF學生姓名,作答內容,提交時間\n';
+      const graded = (slide.questions || []).some(q => this.getCorrectAnswer(q));
+      let csvContent = `\uFEFF學生姓名,作答內容,${graded ? '答對情形,' : ''}提交時間\n`;
       entries.forEach(sub => {
         const name = (sub.userName || '').replace(/"/g, '""');
         let ansStr = '';
@@ -2790,7 +3020,7 @@
         }
         ansStr = ansStr.replace(/"/g, '""');
         const time = sub.timestamp ? new Date(sub.timestamp).toLocaleString() : '';
-        csvContent += `"${name}","${ansStr}","${time}"\n`;
+        csvContent += `"${name}","${ansStr}",${graded ? `"${this.scoreText(slide, sub).replace(/^\S+ /, '')}",` : ''}"${time}"\n`;
       });
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -4129,6 +4359,13 @@
 
           ${q.type === 'choice' ? `
             <input type="text" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px dashed var(--border-color); border-radius: 6px; font-size: 14px; background: var(--bg-card);" placeholder="選項清單 (以逗號分隔，例如：選項A, 選項B, 選項C, 選項D)" value="${this.escapeHtml((q.options || ['A', 'B', 'C', 'D']).join(', '))}" onchange="window.presentationManager.updateQuestionOptions(${idx}, this.value)">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary);">
+              <span style="white-space: nowrap;">正解：</span>
+              <select style="flex: 1; min-width: 0; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 14px;" onchange="window.presentationManager.updateQuestionCorrectAnswer(${idx}, this.value)">
+                <option value="">無正解（調查／回饋）</option>
+                ${this.getAnswerOptions(q).map(option => `<option value="${this.escapeHtml(option)}" ${q.correctAnswer === option ? 'selected' : ''}>${this.escapeHtml(option)}</option>`).join('')}
+              </select>
+            </label>
           ` : ''}
         `;
 
@@ -4212,7 +4449,8 @@
     updateQuestionOptions(idx, optionsStr) {
       if (this.tempQuestions[idx]) {
         const arr = optionsStr.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-        this.tempQuestions[idx].options = arr.length > 0 ? arr : ['A', 'B', 'C', 'D'];
+        this.tempQuestions[idx].options = arr.length > 0 ? [...new Set(arr)] : ['A', 'B', 'C', 'D'];
+        this.renderQuestionsBuilderList(); // 更新可選的正解
       }
     }
 
@@ -4266,6 +4504,7 @@
       this.updatePermissionsUI();
       this.render();
       if (this.isPresenting) this.broadcastLiveState(true);
+      this.refreshResults();
       this.notify('儲存成功', '本頁互動設定已成功套用！');
     }
 

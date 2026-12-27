@@ -1141,6 +1141,34 @@
   gap: 8px;
 }
 
+/* 公佈答案與統計 */
+.presentation-results { display: flex; flex-direction: column; gap: 18px; }
+.presentation-result-question { display: flex; flex-direction: column; gap: 6px; }
+.presentation-result-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 14px;
+  overflow: hidden;
+}
+.presentation-result-bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent-color) 22%, transparent); }
+.presentation-result-row.is-correct { border: 2px solid var(--success-color); font-weight: 700; }
+.presentation-result-row.is-correct .presentation-result-bar { background: color-mix(in srgb, var(--success-color) 28%, transparent); }
+.presentation-result-label, .presentation-result-count { position: relative; }
+.presentation-result-label { min-width: 0; overflow-wrap: anywhere; }
+.presentation-result-count { flex-shrink: 0; }
+.presentation-result-summary { font-size: 14px; color: var(--text-secondary); }
+.presentation-result-mine, .presentation-submission-score { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.presentation-publish-hint { margin-top: 6px; font-size: 14px; color: var(--text-secondary); }
+#presentationSubmissionsStats .presentation-publish-btn { width: 100%; margin-top: 8px; justify-content: center; }
+
 /* 分步卡片進度條 (Step Mode) */
 .presentation-step-progress {
   display: flex;

@@ -78,7 +78,7 @@ const roomRules = ({ room, teacher, strictName }) => {
   const slotAllowed = `((${wordLimit}.val() === 0 && ${slot}.matches(/^[1-9][0-9]{0,3}$/)) || (!${wordLimit}.exists() && ${slot} === '1') || (${wordLimit}.isNumber() && (${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `(${wordLimit}.val() >= ${n} && ${slot} === '${n}')`).join(' || ')} || (${wordLimit}.val() > 10 && ${slot}.matches(/^[1-9][0-9]$/)))))`
   // 同步簡報：同學在同步期間，或老師設定為非同步仍開放的頁面，才能寫入自己的作答
   const live = `${room}.child('presentation').child('live')`
-  const canAnswerSlide = `${room}.child('presentation').child('settings').child('studentCanUsePresentation').val() !== false && (${live}.child('isPresenting').val() === true || ${live}.child('asyncSlides').child($slide).val() === true)`
+  const canAnswerSlide = `!${room}.child('presentation').child('results').child($slide).exists() && ${room}.child('presentation').child('settings').child('studentCanUsePresentation').val() !== false && (${live}.child('isPresenting').val() === true || ${live}.child('asyncSlides').child($slide).val() === true)`
   const drawing = "newData.child('drawDataUrl')"
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
@@ -221,11 +221,11 @@ const roomRules = ({ room, teacher, strictName }) => {
       },
       $node: { '.read': signedIn, '.write': signedIn }
     },
-    // 同步簡報：換頁、標註、雷射指標與投影片限老師；作答只有老師與本人能讀取
+    // 同步簡報：換頁、標註、雷射指標與投影片限老師；作答只有老師與本人能讀取；公佈統計後該頁停止作答
     presentation: {
       '.read': teacher,
       '.write': teacher,
-      ...Object.fromEntries(['settings', 'live', 'slideOrder', 'slides', 'laser', 'annotations'].map(name => [name, { '.read': signedIn }])),
+      ...Object.fromEntries(['settings', 'live', 'slideOrder', 'slides', 'laser', 'annotations', 'results'].map(name => [name, { '.read': signedIn }])),
       submissions: {
         $slide: {
           $uid: {

@@ -7953,7 +7953,7 @@ class App {
       if (live?.isPresenting === true) {
         room.warnings.push('簡報正在廣播，暫存未列入清理');
       } else {
-        const paths = ['slides', 'slideOrder', 'submissions', 'annotations', 'laser'].map(key => 'presentation/' + key);
+        const paths = ['slides', 'slideOrder', 'results', 'submissions', 'annotations', 'laser'].map(key => 'presentation/' + key);
         const values = await Promise.all(paths.map(read));
         const existingPaths = paths.filter((path, index) => values[index] != null);
         if (existingPaths.length) {
