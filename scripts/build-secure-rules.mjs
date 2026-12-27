@@ -173,7 +173,7 @@ const roomRules = ({ room, teacher, strictName }) => {
           answer: { '.write': `${signedIn} && !data.exists() && newData.isNumber() && ${buzzer}.child('buzzedUser').child('uid').val() === ${me}.val() && (${buzzer}.child('status').val() === 'playing' || ${buzzer}.child('status').val() === 'buzzed')` }
         }
       },
-      buzzGame: { ...teacherOnly, results: { $uid: { '.write': `${isSelf} && !data.exists() && newData.exists() && ${quizRoom}.child('buzzGame').child('status').exists()` } } },
+      buzzGame: { ...teacherOnly, results: { $uid: { '.write': `${isSelf} && !data.exists() && newData.exists() && (${quizRoom}.child('buzzGame').child('status').val() === 'playing' || ${quizRoom}.child('buzzGame').child('status').val() === 'countdown')` } } },
       // 左右為難：只能寫自己的選擇並改選一次；人數由老師的裝置統計
       dilemmaVotes: {
         ...teacherPrivate,

@@ -16115,7 +16115,7 @@ class App {
                 </span>
               `}
             </div>
-            <div style="display: ${res.buzzer ? 'none' : 'flex'}; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
+            <div style="display: ${res.buzzer || res.gameType === 'dilemma' ? 'none' : 'flex'}; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
               <span style="font-family: monospace; font-weight: bold; color: var(--danger-color);">⏱️ ${timeStr} 秒</span>
               ${helpNote ? `<span style="font-size: 11px; color: var(--text-muted);">${helpNote}</span>` : ''}
             </div>
@@ -22104,6 +22104,7 @@ class App {
   }
 
   async rewardBuzzGameBatch(targetType = 'top1') {
+    if (!this.isAdmin || this._rewardingBuzzGame) return;
     const results = (this.buzzGame && this.buzzGame.results) || {};
     const entries = Object.entries(results).map(([uid, r]) => ({
       uid,
@@ -22118,7 +22119,21 @@ class App {
 
     const selected = targetType === 'top1' ? entries.slice(0, 1) : entries.slice(0, 3);
     const reason = targetType === 'top1' ? '課堂搶答第一名獎勵' : '課堂搶答前三名獎勵';
-    await this.rewardBatchTargets(selected, reason);
+    this._rewardingBuzzGame = true;
+    try {
+      // 給點時同時停止搶答，老師不必再按一次停止；成績保留在後台排行榜，下次發起時才清除
+      if (this.buzzGame.status !== 'idle') {
+        try {
+          await db.ref('quiz/buzzGame/status').set('idle');
+        } catch (error) {
+          this.showNotification('停止失敗', '請確認教師授權及網路連線後重試。');
+          return;
+        }
+      }
+      await this.rewardBatchTargets(selected, reason);
+    } finally {
+      this._rewardingBuzzGame = false;
+    }
   }
 
   // 解析選擇題/配對題目前作答記錄為標準清單 [{ uid, name, rawAnswer }]

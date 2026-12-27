@@ -111,4 +111,5 @@ test('專注力測驗與搶答（新版規則）：同學只能寫自己的結�
   await teacher.db.ref('quiz/focusGame/status').set('idle'); await deny(`quiz/focusGame/results/${uid}`, { timeSpent: 1 })
   await teacher.db.ref('quiz/buzzGame').set({ status: 'playing' })
   await a.db.ref(`quiz/buzzGame/results/${uid}`).set({ timeSpent: 0.5 }); await deny(`quiz/buzzGame/results/${uid}`, { timeSpent: 0.1 }); await deny(`quiz/buzzGame/results/${other}`, { timeSpent: 9 })
+  await teacher.db.ref('quiz/buzzGame').set({ status: 'idle' }); await deny(`quiz/buzzGame/results/${uid}`, { timeSpent: 1 })
 })
