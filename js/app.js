@@ -20098,10 +20098,10 @@ class App {
     return result;
   }
 
-  // 換上新規則前，整理一個班級的舊資料；重複執行結果相同。回傳整理的人數
+  // 換上新規則前，整理一個班級的舊資料（空字串為一次性課堂）；重複執行結果相同。回傳整理的人數
   async migrateStudentPrivacy(classCode) {
-    if (!this.isAdmin || !classCode) throw Error('請先登入教師管理後台。');
-    const room = rawRef(`classes/${classCode}`);
+    if (!this.isAdmin || typeof classCode !== 'string') throw Error('請先登入教師管理後台。');
+    const room = rawRef(classCode ? `classes/${classCode}` : '/');
     const paths = { students: 'quiz/students', roster: 'student_roster', realNames: 'student_real_names', notes: 'quiz/studentNotes', nameIndex: 'quiz/studentNameIndex' };
     const old = {};
     await Promise.all(Object.entries(paths).map(async ([key, path]) => { old[key] = (await room.child(path).once('value')).val() || {}; }));

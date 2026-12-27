@@ -86,3 +86,22 @@ startClassroom(database);
 2. 用教師身分寫入 `classes/CHATGPT_TEST/whiteboard_v2/settings/studentCanEdit`，預期成功；同班學生讀取應成功，修改應遭拒。未列名者及未登入者讀取也應遭拒。
 3. 教師在 `classes/CHATGPT_TEST/quiz/current` 設定一題只有兩個選項的練習題，包含 `active: true`、`quizType: "single"`。將本節點視為全班可讀，測試題不要夾帶解答。學生在 `classes/CHATGPT_TEST/quiz/answers/{自己的 Firebase UID}` 首次寫入數字 0 或 1 應成功；重送、刪除、替他人作答、讀取全部答案與越班讀取應遭拒。教師可以讀取與清除本測試班的答案。
 4. 現行 `js/quiz.js` 還會以本機使用者代碼寫入答案，並在學生端監聽全班答案；要用網頁跑完同一測試，應先改用 Firebase UID，並將全班監聽限於已授權的教師。其餘課堂功能要個別盤點後才授權。
+
+## 七、新版安全模式規則
+
+`firebase-rules.secure.json` 由 `node scripts/build-secure-rules.mjs` 產生，請勿手動修改。新版規則由資料庫檢查老師密碼，同學只能新增或修改自己的內容。
+
+**目前狀態：尚未對外提供。** 完成正式測試前，只有在網址加上 `?rules=new` 時，建立白板頁面、教師指南、介紹頁與後台「更新資料庫規則」才會顯示新版內容。
+
+| 情境 | 操作 |
+| --- | --- |
+| 建立新的安全模式白板 | 步驟與原本相同，只有步驟 4 複製的規則不同。開啟白板後先進入管理後台，輸入 `1234` 並設定老師密碼，再把連結提供給同學。 |
+| 使用中的安全模式白板 | 登入管理後台，開啟「系統設定 → 教師身分與密碼安全設定 → 更新資料庫規則」，依序檢查、備份、整理資料、發布。白板連結不變。 |
+| 還原 | 在 Firebase 貼回備份的舊規則並發布，重新整理白板。資料與密碼會保留。 |
+| 忘記密碼 | 在 Firebase 刪除 `teacher_secrets` 節點，重新整理後輸入 `1234`，立即設定新密碼。 |
+| 簡易模式 | 不受影響。 |
+
+正式開放時要一起修改：
+
+1. `js/board-connection.js` 與 `whiteboard-intro.html` 的 `NEW_RULES_READY` 改為 `true`，並更新引用檔案的 `?v=` 版本。
+2. `README.md`「安全模式」段落目前說明資料庫不區分老師與同學，改為新版規則的說明。

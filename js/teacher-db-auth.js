@@ -35,11 +35,12 @@
   const dbAuth = {
     /**
      * 資料庫是否已換上新版規則：密碼區讀不到，但讀得到自己裝置的登記。網路錯誤時拋出例外。
+     * @param {boolean} recheck 重新檢查，不沿用這個頁面先前的結果
      */
-    isActive() {
+    isActive(recheck = false) {
       const uid = deviceUid();
       if (!uid) return Promise.resolve(false);
-      if (!activeCheck) {
+      if (!activeCheck || recheck) {
         activeCheck = Promise.all([canRead('teacher_secrets/_check'), canRead(`teacher_sessions/${uid}`)])
           .then(([secretReadable, sessionReadable]) => !secretReadable && sessionReadable);
         activeCheck.catch(() => { activeCheck = null; });
@@ -81,6 +82,8 @@
         this.keepSession();
         return { status: 'ok', teacher };
       }
+      // 資料庫擁有者清除密碼後，只有在沒有任何密碼時才讀得到班級清單；已登入的裝置除外
+      if (!(await this.refreshSession()) && await canRead('registered_classes')) return { status: 'setup' };
       return { status: 'wrong' };
     },
 

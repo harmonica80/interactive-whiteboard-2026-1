@@ -1,6 +1,9 @@
 (() => {
   const host = document.querySelector('[data-board-setup]');
   if (!host) return;
+  const newRules = BoardConnection.usesNewRules();
+  // 說明文件依目前提供的規則顯示對應內容
+  document.querySelectorAll('[data-rules-version]').forEach(el => { el.hidden = (el.dataset.rulesVersion === 'new') !== newRules; });
   host.innerHTML = `
     <h3 class="board-substep-title"><span class="board-substep-marker">B</span>建立修正版白板連結</h3>
     <form>
@@ -11,7 +14,7 @@
         </select></label>
         <div class="board-mode-summary">
         <p><strong>簡易模式</strong>　只需資料庫網址，約 3 分鐘完成，適合研習、體驗與一般課堂互動。知道資料庫網址的人，都可能讀取、修改或刪除資料。</p>
-        <p><strong>安全模式</strong>　多兩個步驟：啟用匿名登入、貼上 Firebase 網頁應用程式設定。可擋下只知道資料庫網址的人；但拿到白板連結的人仍能讀寫，資料庫不區分老師與同學。</p>
+        <p><strong>安全模式</strong>　多兩個步驟：啟用匿名登入、貼上 Firebase 網頁應用程式設定。${newRules ? '可擋下只知道資料庫網址的人；老師密碼由資料庫檢查，同學只能新增或修改自己的內容。' : '可擋下只知道資料庫網址的人；但拿到白板連結的人仍能讀寫，資料庫不區分老師與同學。'}</p>
         </div>
       </div>
       <div class="board-data-notice" role="note">
@@ -67,6 +70,7 @@
         <p>在 Firebase 選擇 Realtime Database 的「規則」頁籤。按下方「複製資料庫規則」，貼到規則編輯區後，再點選「發布」。</p>
         <figure><figcaption>1. 請使用下方安全模式產生的規則。</figcaption><img src="images/guide/board-setup-secure-rules.webp" alt="Realtime Database 規則頁面，貼上匿名登入規則後按發布" loading="lazy"></figure>
       </div></details>
+      <p class="board-step-desc" data-new-rules hidden>規則內容較長，請用下方按鈕複製，不需要逐行檢查或修改。操作畫面中的規則文字僅供參考，請以複製的內容為準。</p>
       <label>資料庫規則<textarea data-rules rows="8" readonly aria-label="資料庫規則"></textarea></label>
       <div class="board-rule-action"><button type="button" data-copy-rules class="presentation-tool-btn">📋 複製資料庫規則</button></div>
       </section>
@@ -76,9 +80,29 @@
       <div class="board-generate">
         <button type="submit" class="presentation-tool-btn">🚀 產生老師專屬的即時互動白板連結</button>
       </div>
+      <div class="board-data-notice" role="note" data-new-rules hidden>
+        <strong>🔐 把連結提供給同學之前，請先設定老師密碼</strong>
+        <ol>
+          <li>開啟剛產生的白板，從右下角「💡 燈泡」進入「管理後台」。</li>
+          <li>輸入 <code>1234</code>，畫面會請你設定姓名與密碼（至少 8 碼，建議 10 碼以上）。</li>
+          <li>設定完成後，再把連結或 QR Code 提供給同學。</li>
+        </ol>
+        <p>尚未設定密碼前，拿到連結的人都可能搶先設定。每個白板由第一位設定密碼的老師管理，之後不開放新增其他老師。</p>
+      </div>
       </section>
       <p role="status" data-status></p>
     </form>
+    <details class="board-guide" data-new-rules hidden>
+      <summary>已經有安全模式的白板，要換成新版規則</summary>
+      <div class="board-guide-content">
+        <p>原有的白板連結可以繼續使用，不需要重新產生。請不要直接貼上新版規則，先在白板內整理資料：</p>
+        <ol class="board-step-list">
+          <li>開啟原本的白板，登入「管理後台」。</li>
+          <li>進入「系統設定」的「教師身分與密碼安全設定」，找到「更新資料庫規則」。</li>
+          <li>依畫面順序完成檢查、備份、整理資料與發布。</li>
+        </ol>
+      </div>
+    </details>
     <section class="board-link-result" data-result hidden>
       <div class="board-qr-grid">
         <div class="board-qr-card">
@@ -152,6 +176,27 @@
     shortCache.set(url, shortUrl.href);
     return shortUrl.href;
   }
+  // 簡易模式與舊版安全模式的規則很短，直接產生；新版規則較長，選擇安全模式時才下載
+  async function showRules(secure) {
+    const field = host.querySelector('[data-rules]'), copy = host.querySelector('[data-copy-rules]');
+    const access = secure ? 'auth != null' : true;
+    if (!secure || !newRules) {
+      delete field.dataset.secure;
+      field.value = JSON.stringify({ rules: { '$node': { '.read': access, '.write': access } } }, null, 2);
+      copy.disabled = false;
+      return;
+    }
+    if (field.dataset.secure) return;
+    copy.disabled = true;
+    field.value = '正在讀取規則…';
+    let text = '';
+    try { text = await BoardConnection.loadSecureRules(); } catch (error) { if (mode.value === 'secure') field.value = error.message; }
+    if (mode.value !== 'secure' || !text) return;
+    field.value = text;
+    field.dataset.secure = 'true';
+    copy.disabled = false;
+  }
+
   function refresh() {
     const secure = mode.value === 'secure';
     host.querySelectorAll('[data-secure-step]').forEach(el => { el.hidden = !secure; });
@@ -162,10 +207,8 @@
     host.querySelector('[data-step-rules]').textContent = secure ? '4' : '2';
     host.querySelector('[data-step-generate]').textContent = secure ? '5' : '3';
     host.querySelector('[data-step-done]').textContent = secure ? '步驟 1～4' : '步驟 1、2';
-    const access = secure ? 'auth != null' : true;
-    host.querySelector('[data-rules]').value = JSON.stringify({
-      rules: { '$node': { '.read': access, '.write': access } }
-    }, null, 2);
+    host.querySelectorAll('[data-new-rules]').forEach(el => { el.hidden = !(secure && newRules); });
+    showRules(secure);
     generation += 1;
     status.textContent = '';
     shortStatus.textContent = '';

@@ -179,7 +179,7 @@
       margin-right: auto;
     }
   </style>
-  <link rel="stylesheet" href="css/board-setup.css?v=c16">
+  <link rel="stylesheet" href="css/board-setup.css?v=c17">
 </head>
 <body>
   <div class="guide-container">
@@ -257,7 +257,7 @@
 
       <ol style="font-size: 16px; margin: 0 0 16px 0; padding-left: 64px; color: var(--text-primary); line-height: 1.8;">
         <li style="margin-bottom: 12px;">
-          <strong>首次進入管理後台</strong>：點選白板畫面右下角的「<span style="color: var(--accent-color); font-weight: bold;">💡 燈泡</span>」，再選擇「<span style="color: var(--accent-color); font-weight: bold;">管理後台</span>」按鈕。首次登入時可使用初始預設密碼 <code>1234</code> 進入（享有自首次啟用起算一週／7 天寬限期）；登入後請及早設定專屬密碼與密碼提示；只要有老師設定過專屬密碼，<code>1234</code> 就會在整個白板全面停用。
+          <strong>首次進入管理後台</strong>：點選白板畫面右下角的「<span style="color: var(--accent-color); font-weight: bold;">💡 燈泡</span>」，再選擇「<span style="color: var(--accent-color); font-weight: bold;">管理後台</span>」按鈕。首次登入時可使用初始預設密碼 <code>1234</code> 進入（享有自首次啟用起算一週／7 天寬限期）；登入後請及早設定專屬密碼與密碼提示；只要有老師設定過專屬密碼，<code>1234</code> 就會在整個白板全面停用。<span data-rules-version="new" hidden><br>使用安全模式時，第一次輸入 <code>1234</code> 會直接開啟「設定老師密碼」，沒有寬限期。請在把連結提供給同學之前完成。</span>
         </li>
         <li style="margin-bottom: 12px;">
           <strong>設定教師專屬密碼</strong>：登入後，請於「系統設定」選單點選「<span style="color: #4f46e5; font-weight: bold;">教師身分與密碼安全設定</span>」。在此自訂您的專屬管理密碼（至少 8 碼）。<strong>一旦設定完成，舊預設密碼即刻失效</strong>，避免他人任意進入。
@@ -275,7 +275,7 @@
         <div style="margin-bottom: 6px;">本白板採「完全獨立與去中心化」架構，您的白板資料與 Firebase 完全由您自主掌控，系統無任何全域萬能鑰匙或後門。若遺忘密碼時的自救途徑如下：</div>
         <ul style="margin: 0; padding-left: 20px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.65;">
           <li><strong>第一線自救（密碼提示）</strong>：在登入畫面點選「❓ 忘記密碼？」，即可查看您在後台設定的「密碼提示」，協助回想密碼。</li>
-          <li><strong>終極自救（Firebase 控制台）</strong>：若看了提示仍想不起來，由於您是資料庫的擁有者，您只需登入自己的 Firebase 控制台，在 <code>teachers/</code> 節點下刪除密碼欄位（或直接刪除該教師節點），重新整理白板網頁即可直接重新設定密碼！</li>
+          <li><strong>終極自救（Firebase 控制台）</strong>：若看了提示仍想不起來，由於您是資料庫的擁有者，您只需登入自己的 Firebase 控制台，在 <code>teachers/</code> 節點下刪除密碼欄位（或直接刪除該教師節點），重新整理白板網頁即可直接重新設定密碼！<span data-rules-version="new" hidden><br>使用安全模式時，請改為刪除 <code>teacher_secrets</code> 節點，重新整理後輸入 <code>1234</code>，並立即設定新密碼。班級與學生資料都會保留。</span></li>
         </ul>
               <figure class="board-recovery-illustration"><img src="images/guide/board-teacher-node-recovery.webp" alt="Firebase 資料庫的 teachers 節點下，選擇並刪除該教師節點的示意圖" loading="lazy"></figure>
       </div>
@@ -284,7 +284,7 @@
 </div>
   </div>
 
-  <script src="js/board-connection.js?v=c3"></script>
-  <script src="js/board-setup.js?v=c16"></script>
+  <script src="js/board-connection.js?v=c4"></script>
+  <script src="js/board-setup.js?v=c17"></script>
 </body>
 </html>

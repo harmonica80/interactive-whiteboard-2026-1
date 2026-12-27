@@ -1370,6 +1370,26 @@
     };
 
     let currentMode = 'simple';
+    // 新版安全模式規則：與 js/board-connection.js 的 NEW_RULES_READY 同步，正式測試通過後改為 true
+    const NEW_RULES_READY = false;
+    const newRules = NEW_RULES_READY || new URLSearchParams(location.search).get('rules') === 'new';
+    if (newRules) {
+      Object.assign(setupConfig.secure, {
+        title: '安全模式：多兩個步驟，由資料庫檢查老師密碼',
+        desc: '在建立好 Realtime Database 的同一個專案中啟用 Authentication 匿名登入，再貼上 firebaseConfig 設定物件，適合要長期經營班級的老師。老師密碼由資料庫檢查，同學只能新增或修改自己的內容。仍請勿存放敏感資料。',
+        ruleHelp: '新版規則內容較長，請在白板的「建立自己的白板」頁面選擇「安全模式」後，按「複製資料庫規則」取得。',
+        rules: '請到白板右下角「💡 燈泡」→「🛠️ 建立自己的白板」→ 選擇「安全模式」→「📋 複製資料庫規則」'
+      });
+      Object.assign(setupConfig.secure.steps[3], {
+        detail: '在白板的「建立自己的白板」頁面選擇「安全模式」，按「複製資料庫規則」；再到 Realtime Database「規則 (Rules)」頁籤，刪除原本內容後貼上並發布。',
+        shots: [{ key: 'board-setup-secure-rules.webp', cap: '貼上複製的規則並按「發布」（畫面中的規則文字僅供參考）' }]
+      });
+      setupConfig.secure.steps.push({
+        title: '設定老師密碼',
+        detail: '開啟剛產生的白板，進入「管理後台」，輸入 <code>1234</code> 後立即設定老師密碼。完成後再把連結提供給同學。',
+        shots: []
+      });
+    }
     const checkedState = { simple: new Set(), secure: new Set() };
 
     const modeSimpleBtn = document.getElementById('modeSimpleBtn');
@@ -1399,6 +1419,7 @@
       document.getElementById('ruleBadge').textContent = cfg.badge;
       document.getElementById('ruleHelp').textContent = cfg.ruleHelp;
       rulesCodeEl.textContent = cfg.rules;
+      document.getElementById('copyRulesBtn').hidden = newRules && currentMode === 'secure'; // 新版規則改到建立白板頁面複製
 
       setupStepsEl.innerHTML = cfg.steps.map((s, idx) => {
         const done = checkedState[currentMode].has(idx);
@@ -1481,6 +1502,11 @@
       { cat: 'class', q: '只是研習或會議想用一下，一定要建立班級嗎？', a: '不用！除了完整的班級管理外，系統也有「一次性課堂」，不需要建立班級或匯入名冊就能直接使用，非常適合研習、講座與會議互動。' },
       { cat: 'data', q: '簡易模式與安全模式差在哪裡？該選哪一個？', a: '研習體驗或想最快上手，建議選「簡易模式」（只貼資料庫網址）。若要長期經營班級，建議選「安全模式」（多兩個步驟：啟用匿名登入、貼上 firebaseConfig），可擋下只知道資料庫網址的人。兩種模式的資料庫都不區分老師與同學，請勿存放身分證字號、電話、地址、成績等敏感資料，並定期匯出備份。' }
     ];
+
+    if (newRules) {
+      const modeFaq = faqs.find(item => item.q.startsWith('簡易模式與安全模式'));
+      modeFaq.a = modeFaq.a.replace('可擋下只知道資料庫網址的人。兩種模式的資料庫都不區分老師與同學，請勿', '由資料庫檢查老師密碼，同學只能新增或修改自己的內容。簡易模式的資料庫不區分老師與同學。兩種模式都請勿');
+    }
 
     let faqCat = 'all';
     const faqListEl = document.getElementById('faqList');

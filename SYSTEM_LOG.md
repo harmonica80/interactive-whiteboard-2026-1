@@ -1,3 +1,12 @@
+## 2026-12-27 安全模式第 12 步：自建白板的安全模式
+
+- 建立白板頁面、教師指南與介紹頁準備好新版規則的內容與步驟；操作步驟不變，規則改由 `firebase-rules.secure.json` 讀取。
+- 正式測試通過前維持提供原本的規則；網址加上 `?rules=new` 可預覽與測試（`NEW_RULES_READY`）。
+- 後台「教師身分與密碼安全設定」新增「更新資料庫規則」（`js/rules-upgrade.js`，開啟時才載入）：檢查未綁定班級、其他老師與在線人數，備份提醒，整理各班與一次性課堂的真實姓名與備註，複製規則，確認是否生效。
+- 忘記密碼：使用新版規則時，資料庫擁有者只需刪除 `teacher_secrets` 節點即可重新設定；原本還要一併刪除 `teachers`，否則無法重新設定。
+- 測試：`tests/rules-upgrade.test.mjs` 5 項。
+- 快取版本：app `?v=c110`、teacher_auth_manager `?v=c10`、teacher-db-auth `?v=c3`、board-connection `?v=c4`、board-setup js／css `?v=c17`、rules-upgrade `?v=c1`。
+
 ## 2026-12-27 榮譽榜閃動、歷程分類篩選與積分名單更新
 
 - 課堂榮譽榜：滑鼠滑過時項目會右移 3px，撐出捲軸後版面來回跳動而閃爍；改為只顯示外框，不移動位置。

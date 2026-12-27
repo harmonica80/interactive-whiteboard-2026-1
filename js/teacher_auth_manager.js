@@ -1094,6 +1094,7 @@
       ]);
 
       this._applyRecoveryContextToUI(info);
+      await this.showDatabaseCheckNotes(modal);
 
       // 若在公共課堂或雲端有多位教師帳號，顯示跨電腦教師選擇器，方便換電腦／無痕視窗時查看正確帳號的密碼提示
       const selectorWrapper = document.getElementById('recoveryTeacherSelectorWrapper');
@@ -1201,6 +1202,34 @@
           boundClassInfo.textContent = '無法讀取班級資訊';
         }
       }
+      await this.showDatabaseCheckNotes(document.getElementById('adminSecuritySection'));
+      await this.renderRulesUpgrade();
+    }
+
+    /**
+     * 依資料庫目前的規則顯示對應的說明：data-db-check="on" 為新版規則，"off" 為舊規則與簡易模式
+     */
+    async showDatabaseCheckNotes(root) {
+      const active = await this.usesDatabaseCheck().catch(() => false);
+      root?.querySelectorAll('[data-db-check]').forEach(el => { el.hidden = (el.dataset.dbCheck === 'on') !== active; });
+    }
+
+    /**
+     * 安全模式的白板才提供「更新資料庫規則」，開啟這個頁面時才載入程式
+     */
+    async renderRulesUpgrade() {
+      const host = document.getElementById('rulesUpgradePanel');
+      const available = window.app?.isAdmin && window.boardTarget?.mode === 'secure' && window.BoardConnection?.usesNewRules();
+      if (!host) return;
+      host.hidden = !available;
+      if (!available) return;
+      if (!window.rulesUpgrade) {
+        await new Promise((resolve, reject) => {
+          const script = Object.assign(document.createElement('script'), { src: host.dataset.src, onload: resolve, onerror: reject });
+          document.head.appendChild(script);
+        }).catch(() => { host.textContent = '無法載入更新規則的功能，請重新整理頁面。'; });
+      }
+      await window.rulesUpgrade?.render(host);
     }
 
     /**

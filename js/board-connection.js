@@ -9,6 +9,8 @@ window.BoardConnection = (() => {
     "projectId": "opencode-whiteboard-chatgpt",
     "appId": "1:224520227327:web:03384ca9b55d480b27ffca"
   };
+  // 安全模式的新版規則：正式測試通過前只在網址加上 ?rules=new 時提供，通過後改為 true
+  const NEW_RULES_READY = false;
   const oldKeys = ['sid', 'b', 'dbKey', 'dbUrl'];
 
   function databaseUrl(value) {
@@ -104,5 +106,28 @@ window.BoardConnection = (() => {
     }
     return app.database();
   }
-  return { resolve, makeLink, connect };
+  // 同一個分頁切換班級後網址不再帶參數，因此記在分頁內
+  function usesNewRules() {
+    const preview = new URLSearchParams(location.search).get('rules') === 'new';
+    try {
+      if (preview) sessionStorage.setItem('board_new_rules', '1');
+      return NEW_RULES_READY || preview || sessionStorage.getItem('board_new_rules') === '1';
+    } catch { return NEW_RULES_READY || preview; }
+  }
+
+  let secureRules;
+  function loadSecureRules() {
+    secureRules ||= fetch(new URL('firebase-rules.secure.json', document.baseURI), { cache: 'no-cache' })
+      .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.text(); })
+      .then(text => { JSON.parse(text); return text; })
+      .catch(() => { secureRules = null; throw new Error('無法讀取規則檔，請檢查網路後再試一次。'); });
+    return secureRules;
+  }
+
+  async function copySecureRules() {
+    const text = await loadSecureRules();
+    try { await navigator.clipboard.writeText(text); } catch { throw new Error('複製失敗，請再按一次，或改用其他瀏覽器。'); }
+  }
+
+  return { resolve, makeLink, connect, usesNewRules, loadSecureRules, copySecureRules };
 })();

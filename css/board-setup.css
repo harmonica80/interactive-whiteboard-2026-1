@@ -225,3 +225,19 @@
   margin: 6px 0 0;
   padding-left: 22px;
 }
+
+/* 後台：更新資料庫規則 */
+.rules-upgrade { margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); color: var(--text-primary); font-size: 15px; line-height: 1.7; }
+.rules-upgrade[hidden], .rules-upgrade [hidden] { display: none; }
+.rules-upgrade h4 { margin: 0 0 8px; font-size: 17px; }
+.rules-upgrade p { margin: 0 0 8px; }
+.rules-upgrade > ol { margin: 0; padding-left: 24px; }
+.rules-upgrade > ol > li { margin-bottom: 18px; }
+.rules-upgrade ul { margin: 6px 0 10px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.rules-upgrade form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.rules-upgrade form input { flex: 1 1 220px; margin: 0; font-size: 16px; }
+.rules-upgrade label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.rules-upgrade input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-color); }
+.rules-upgrade button:disabled { opacity: 0.5; cursor: not-allowed; }
+.rules-upgrade-status { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-weight: bold; }
+.board-data-notice ol { margin: 8px 0; padding-left: 22px; }
