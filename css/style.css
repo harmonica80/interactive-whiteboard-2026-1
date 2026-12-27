@@ -9969,27 +9969,51 @@ body.is-admin-logged-in .floating-student-avatar-container {
   border-color: var(--danger-color);
 }
 
-.student-history-filter-btn {
-  padding: 8px 14px;
+.student-history-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-history-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font: inherit;
   font-size: 14px;
-  font-weight: 600;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.student-history-filter-btn:hover {
-  color: var(--accent-color);
-}
-
-.student-history-filter-btn.active {
-  color: var(--accent-color);
-  border-bottom-color: var(--accent-color);
+.student-history-filter.is-total {
   font-weight: bold;
+}
+
+.student-history-filter:hover {
+  border-color: var(--accent-color);
+}
+
+.student-history-filter:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.student-history-filter.active {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #ffffff;
+}
+
+.student-history-filter-hint {
+  font-size: 14px;
+  color: var(--text-secondary);
 }
 
 .student-activity-item {
@@ -10207,12 +10231,13 @@ body.is-admin-logged-in .floating-student-avatar-container {
   border-radius: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* 不移動位置：位移會撐出捲軸，讓版面來回跳動 */
 .leaderboard-item:hover {
-  transform: translateX(3px);
-  box-shadow: var(--shadow);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color);
 }
 
 .leaderboard-rank {

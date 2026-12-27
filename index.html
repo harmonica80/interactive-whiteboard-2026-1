@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=534">
+  <link rel="stylesheet" href="css/style.css?v=535">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -3147,7 +3147,7 @@
                   <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenLeaderboardModal()" title="開啟課堂榮譽榜 (支援大螢幕全螢幕投影)" style="font-size: 14px; border-radius: 10px; padding: 6px 14px;">
                     🏆 投影榮譽榜
                   </button>
-                  <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.renderAdminPointsPanel()" title="重新計算最新點數排行榜" style="font-size: 14px; border-radius: 10px; padding: 6px 14px;">
+                  <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminRefreshPointsPanel()" title="重新讀取同學的名稱、頭像與點數" style="font-size: 14px; border-radius: 10px; padding: 6px 14px;">
                     🔄 重新整理
                   </button>
                   <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenCustomPointReasonsModal()" title="自訂或編輯給點時的常用快速事由標籤" style="font-size: 14px; border-radius: 10px; padding: 6px 14px;">
@@ -6790,7 +6790,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c21"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c108"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c109"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c2"></script>
@@ -8380,55 +8380,23 @@ Python</pre>
         <button type="button" class="modal-close" onclick="window.app && window.app.closeStudentHistoryModal()" style="font-size: 20px; background: none; border: none; cursor: pointer; color: var(--text-secondary);">✕</button>
       </div>
 
-      <!-- 統計數據指標列 -->
+      <!-- 歷程統計，同時作為分類篩選：可複選，再按一次取消 -->
       <div style="padding: 12px 24px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;">
-        <!-- 第一行：歷程總計 -->
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <div class="student-stat-pill" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px; font-weight: bold;">
-            <span>🔥</span> 歷程總計：<strong id="studentHistoryTotalCount" style="color: var(--accent-color); font-size: 15px;">0</strong>
-          </div>
+        <div class="student-history-filters">
+          <button type="button" class="student-history-filter is-total active" data-filter="all" aria-pressed="true" onclick="window.app && window.app.toggleStudentHistoryFilter('all')">🔥 歷程總計：<strong id="studentHistoryTotalCount">0</strong></button>
+          <span class="student-history-filter-hint">點選分類只看該類別，可複選；再按一次取消。</span>
         </div>
-        <!-- 第二行：分項活動指標 -->
-        <div style="display: flex; gap: 8px; overflow-x: auto; flex-wrap: wrap; align-items: center;">
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>🙋</span> 提問：<strong id="studentHistoryQCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>💬</span> 留言：<strong id="studentHistoryCommentCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>🖼️</span> 圖片：<strong id="studentHistoryImgCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>🎥</span> 影片：<strong id="studentHistoryVidCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>📝</span> 測驗作答：<strong id="studentHistoryQuizCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>💭</span> 文字雲：<strong id="studentHistoryWcCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>📊</span> 同步簡報：<strong id="studentHistoryPresCount">0</strong>
-          </div>
-          <div class="student-stat-pill" style="display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border-color);font-size:14px;"><span>💖</span> 即時回饋：<strong id="studentHistoryReactionCount">0</strong></div>
-          <div class="student-stat-pill" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 14px;">
-            <span>⭐️</span> 點數記錄：<strong id="studentHistoryPointCount">0</strong>
-          </div>
+        <div class="student-history-filters" role="group" aria-label="歷程分類">
+          <button type="button" class="student-history-filter" data-filter="question" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('question')">🙋 提問：<strong id="studentHistoryQCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="comment" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('comment')">💬 留言：<strong id="studentHistoryCommentCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="image" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('image')">🖼️ 圖片：<strong id="studentHistoryImgCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="video" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('video')">🎥 影片：<strong id="studentHistoryVidCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="quiz" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('quiz')">📝 測驗作答：<strong id="studentHistoryQuizCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="wordcloud" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('wordcloud')">💭 文字雲：<strong id="studentHistoryWcCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="presentation" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('presentation')">📊 同步簡報：<strong id="studentHistoryPresCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="reaction" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('reaction')">💖 即時回饋：<strong id="studentHistoryReactionCount">0</strong></button>
+          <button type="button" class="student-history-filter" data-filter="point" aria-pressed="false" onclick="window.app && window.app.toggleStudentHistoryFilter('point')">⭐️ 點數記錄：<strong id="studentHistoryPointCount">0</strong></button>
         </div>
-      </div>
-
-      <!-- 歷程分類篩選頁籤 -->
-      <div style="padding: 10px 24px 0 24px; background: var(--bg-card); display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid var(--border-color);">
-        <button type="button" class="student-history-filter-btn active" data-filter="all" onclick="window.app && window.app.filterStudentHistory('all')">全部歷程</button>
-        <button type="button" class="student-history-filter-btn" data-filter="question" onclick="window.app && window.app.filterStudentHistory('question')">🙋 提問</button>
-        <button type="button" class="student-history-filter-btn" data-filter="comment" onclick="window.app && window.app.filterStudentHistory('comment')">💬 留言</button>
-        <button type="button" class="student-history-filter-btn" data-filter="media" onclick="window.app && window.app.filterStudentHistory('media')">🖼️ 圖片/影片</button>
-        <button type="button" class="student-history-filter-btn" data-filter="quiz" onclick="window.app && window.app.filterStudentHistory('quiz')">📝 測驗作答</button>
-        <button type="button" class="student-history-filter-btn" data-filter="wordcloud" onclick="window.app && window.app.filterStudentHistory('wordcloud')">💭 文字雲</button>
-        <button type="button" class="student-history-filter-btn" data-filter="presentation" onclick="window.app && window.app.filterStudentHistory('presentation')">📊 同步簡報</button>
-        <button type="button" class="student-history-filter-btn" data-filter="reaction" onclick="window.app && window.app.filterStudentHistory('reaction')">💖 即時回饋</button>
-        <button type="button" class="student-history-filter-btn" data-filter="point" onclick="window.app && window.app.filterStudentHistory('point')">⭐️ 點數記錄</button>
       </div>
 
       <!-- 歷程動態時間軸容器 -->
@@ -8892,7 +8860,7 @@ Python</pre>
       </div>
 
       <!-- 排行榜清單容器 -->
-      <div id="adminLeaderboardList" style="display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto;">
+      <div id="adminLeaderboardList" style="display: flex; flex-direction: column; gap: 8px; max-height: 480px; padding: 3px; overflow: hidden auto; scrollbar-gutter: stable;">
         <!-- 動態渲染排名清單 -->
       </div>
     </div>

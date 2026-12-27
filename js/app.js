@@ -4129,6 +4129,11 @@ class App {
     this.registeredStudents = {};
     db.ref('quiz/students').on('value', (snapshot) => {
       this.registeredStudents = this.withStudentNotes(snapshot.val() || {});
+      if (this.isAdmin) {
+        // 後台共用的學生清單跟著更新，避免以舊的名稱或點數顯示與計算
+        if (this.lastAdminStudentsList) this.getAdminAllStudents();
+        if (document.getElementById('adminLeaderboardModal')?.classList.contains('active')) this.renderAdminLeaderboard();
+      }
       if (this.activeTabId === 'panel-admin') {
         if (this.currentAdminFeatureKey === 'classStudents') {
           if (this.isAdmin) this.loadClassRealNames();
@@ -20592,34 +20597,9 @@ class App {
       const loginEl = document.getElementById('studentHistoryLastLogin');
       if (loginEl) loginEl.textContent = timeObj.full;
 
-      // 統計數據
-      let qCount = 0, cCount = 0, imgCount = 0, vidCount = 0, quizCount = 0, wcCount = 0, presCount = 0, ptCount = 0;
-      activities.forEach(a => {
-        if (a.type === 'question') qCount++;
-        else if (a.type === 'comment') cCount++;
-        else if (a.type === 'media') {
-          if (a.icon === '🖼️') imgCount++;
-          else if (a.icon === '🎥') vidCount++;
-        } else if (a.type === 'quiz') quizCount++;
-        else if (a.type === 'wordcloud') wcCount++;
-        else if (a.type === 'presentation') presCount++;
-        else if (a.type === 'point') ptCount++;
-      });
-
-      const setElText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setElText('studentHistoryTotalCount', activities.reduce((total,a)=>total+(a.type==='reaction'?a.count:1),0));
-      setElText('studentHistoryReactionCount', activities.filter(a=>a.type==='reaction').reduce((total,a)=>total+a.count,0));
-      setElText('studentHistoryQCount', qCount);
-      setElText('studentHistoryCommentCount', cCount);
-      setElText('studentHistoryImgCount', imgCount);
-      setElText('studentHistoryVidCount', vidCount);
-      setElText('studentHistoryQuizCount', quizCount);
-      setElText('studentHistoryWcCount', wcCount);
-      setElText('studentHistoryPresCount', presCount);
-      setElText('studentHistoryPointCount', ptCount);
-
-      // 預設切換至全部
-      this.filterStudentHistory('all');
+      // 預設顯示全部
+      this.studentHistoryFilters = new Set();
+      this.renderStudentHistoryTimeline();
 
       const modal = document.getElementById('studentHistoryModal');
       if (modal) {
@@ -20637,31 +20617,42 @@ class App {
     }
   }
 
-  filterStudentHistory(category = 'all') {
-    this.currentStudentHistoryFilter = category;
+  // 歷程分類；圖片與影片分開計算
+  getStudentHistoryCategory(activity) {
+    return activity.type === 'media' ? (activity.icon === '🎥' ? 'video' : 'image') : activity.type;
+  }
 
-    // 更新頁籤 active 樣式
-    document.querySelectorAll('.student-history-filter-btn').forEach(btn => {
-      if (btn.dataset.filter === category) btn.classList.add('active');
-      else btn.classList.remove('active');
+  // 點選分類可複選，再按一次取消；點選總計顯示全部
+  toggleStudentHistoryFilter(category) {
+    const selected = this.studentHistoryFilters ||= new Set();
+    if (category === 'all') selected.clear();
+    else if (!selected.delete(category)) selected.add(category);
+    this.renderStudentHistoryTimeline();
+  }
+
+  renderStudentHistoryTimeline() {
+    const all = this.currentStudentHistoryActivities || [], selected = this.studentHistoryFilters || new Set();
+    const counts = { all: 0 };
+    for (const activity of all) {
+      const category = this.getStudentHistoryCategory(activity), amount = activity.type === 'reaction' ? activity.count : 1;
+      counts[category] = (counts[category] || 0) + amount;
+      counts.all += amount;
+    }
+    document.querySelectorAll('.student-history-filter').forEach(button => {
+      const category = button.dataset.filter, active = category === 'all' ? !selected.size : selected.has(category);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.querySelector('strong').textContent = counts[category] || 0;
     });
 
     const timeline = document.getElementById('studentHistoryTimeline');
     if (!timeline) return;
-
-    const all = this.currentStudentHistoryActivities || [];
-    let items = all;
-    if (category === 'question') items = all.filter(a => a.type === 'question');
-    else if (category === 'comment') items = all.filter(a => a.type === 'comment');
-    else if (category === 'media') items = all.filter(a => a.type === 'media');
-    else if (category === 'quiz') items = all.filter(a => a.type === 'quiz');
-    else if (['wordcloud', 'presentation', 'reaction'].includes(category)) items = all.filter(a => a.type === category);
-    else if (category === 'point') items = all.filter(a => a.type === 'point');
+    const items = selected.size ? all.filter(activity => selected.has(this.getStudentHistoryCategory(activity))) : all;
 
     if (items.length === 0) {
       timeline.innerHTML = `
         <div style="text-align: center; color: var(--text-secondary); font-size: 15px; padding: 40px; background: var(--bg-card); border-radius: 12px; border: 1px dashed var(--border-color);">
-          🌱 該分類目前尚無參與記錄。
+          🌱 ${selected.size ? '所選分類' : '這位同學'}目前尚無參與記錄。
         </div>
       `;
       return;
@@ -23330,6 +23321,19 @@ class App {
   }
 
   // ===== 教師端：學生積分管理專屬全頁面板業務 =====
+  async adminRefreshPointsPanel() {
+    if (!this.isAdmin) return;
+    try {
+      const snap = await db.ref('quiz/students').once('value');
+      this.registeredStudents = this.withStudentNotes(snap.val() || {});
+      this.renderAdminPointsPanel();
+      this.showNotification('已更新', '已重新讀取同學的名稱、頭像與點數！');
+    } catch (err) {
+      console.warn('重新讀取點數失敗:', err);
+      this.showNotification('更新失敗', '請檢查網路後再試一次。');
+    }
+  }
+
   renderAdminPointsPanel() {
     if (!this.presetPointReasonsInit) {
       this.initPointReasons();
@@ -23346,26 +23350,7 @@ class App {
     }
 
     // 取得當前學生清單與點數
-    let students = (this.lastAdminStudentsList || []).map(s => ({
-      uid: s.uid,
-      name: s.name,
-      avatar: s.avatar,
-      isOnline: s.isOnline,
-      points: parseInt(s.points, 10) || 0,
-      pointsLog: s.pointsLog || {}
-    }));
-
-    if (students.length === 0) {
-      const reg = this.registeredStudents || {};
-      students = Object.entries(reg).map(([uid, d]) => ({
-        uid,
-        name: d.name || '同學',
-        avatar: d.avatar !== undefined ? d.avatar : 0,
-        isOnline: false,
-        points: parseInt(d.points, 10) || 0,
-        pointsLog: d.pointsLog || {}
-      }));
-    }
+    const students = this.getAdminAllStudents();
 
     let totalPoints = 0;
     students.forEach(s => { totalPoints += s.points; });
@@ -23490,10 +23475,13 @@ class App {
     // 1. 登記在 quiz/students 的學生
     const regStudents = this.registeredStudents || {};
     Object.entries(regStudents).forEach(([uid, data]) => {
-      if (data && (data.name || uid)) {
+      if (data && !data.deletedAt) {
         studentsMap.set(uid, {
           uid,
           name: String(data.name || '同學').trim(),
+          studentNumber: data.studentNumber || '',
+          note: data.note || '',
+          realName: this.classRealNames?.[uid] ? String(this.classRealNames[uid]) : '',
           avatar: data.avatar !== undefined ? data.avatar : 0,
           points: parseInt(data.points, 10) || 0,
           pointsLog: data.pointsLog || {},
@@ -23507,7 +23495,7 @@ class App {
     const presenceData = this.onlinePresence || {};
     const now = Date.now();
     Object.values(presenceData).forEach(p => {
-      if (p && p.userId) {
+      if (p && p.userId && !regStudents[p.userId]?.deletedAt) {
         if (p.timestamp && (now - p.timestamp > 120000)) return;
         if (!studentsMap.has(p.userId)) {
           studentsMap.set(p.userId, {
@@ -23538,7 +23526,7 @@ class App {
       ...(this.videos || [])
     ];
     extraItems.forEach(item => {
-      if (item && item.userId && item.user && !studentsMap.has(item.userId)) {
+      if (item && item.userId && item.user && !regStudents[item.userId]?.deletedAt && !studentsMap.has(item.userId)) {
         studentsMap.set(item.userId, {
           uid: item.userId,
           name: String(item.user).trim(),
@@ -24944,7 +24932,7 @@ class App {
       }
       if (document.getElementById('studentHistoryModal')?.classList.contains('active') && this.currentHistoryStudent && this.currentHistoryStudent.uid === uid) {
         this.currentStudentHistoryActivities = this.getStudentActivityHistory(uid, this.currentHistoryStudent.name);
-        this.filterStudentHistory(this.currentStudentHistoryFilter || 'all');
+        this.renderStudentHistoryTimeline();
       }
     } catch (e) {
       console.error('adminQuickAdjustPoints error:', e);
@@ -25431,7 +25419,7 @@ class App {
       }
       if (document.getElementById('studentHistoryModal')?.classList.contains('active') && this.currentHistoryStudent) {
         this.currentStudentHistoryActivities = this.getStudentActivityHistory(this.currentHistoryStudent.uid, this.currentHistoryStudent.name);
-        this.filterStudentHistory(this.currentStudentHistoryFilter || 'all');
+        this.renderStudentHistoryTimeline();
       }
     } catch (e) {
       console.error('adminSavePointsAdjust error:', e);
@@ -25667,7 +25655,7 @@ class App {
       }
       if (document.getElementById('studentHistoryModal')?.classList.contains('active') && this.currentHistoryStudent && this.currentHistoryStudent.uid === uid) {
         this.currentStudentHistoryActivities = this.getStudentActivityHistory(uid, this.currentHistoryStudent.name);
-        this.filterStudentHistory(this.currentStudentHistoryFilter || 'all');
+        this.renderStudentHistoryTimeline();
       }
       this.renderAdminPointsPanel();
       this.renderAdminStudentsList();
@@ -25726,7 +25714,7 @@ class App {
           }
           if (document.getElementById('studentHistoryModal')?.classList.contains('active') && this.currentHistoryStudent && this.currentHistoryStudent.uid === uid) {
             this.currentStudentHistoryActivities = this.getStudentActivityHistory(uid, this.currentHistoryStudent.name);
-            this.filterStudentHistory(this.currentStudentHistoryFilter || 'all');
+            this.renderStudentHistoryTimeline();
           }
           this.renderAdminPointsPanel();
           this.renderAdminStudentsList();
@@ -26014,7 +26002,7 @@ class App {
       }
       if (document.getElementById('studentHistoryModal')?.classList.contains('active') && this.currentHistoryStudent) {
         this.currentStudentHistoryActivities = this.getStudentActivityHistory(this.currentHistoryStudent.uid, this.currentHistoryStudent.name);
-        this.filterStudentHistory(this.currentStudentHistoryFilter || 'all');
+        this.renderStudentHistoryTimeline();
       }
     } catch (err) {
       console.error('adminExecutePointsSettlement error:', err);
@@ -26267,25 +26255,7 @@ class App {
     const container = document.getElementById('adminLeaderboardList');
     if (!container) return;
 
-    let students = (this.lastAdminStudentsList || []).map(s => ({
-      uid: s.uid,
-      name: s.name,
-      avatar: s.avatar,
-      points: parseInt(s.points, 10) || 0,
-      pointsLog: s.pointsLog || {}
-    }));
-
-    if (students.length === 0) {
-      const reg = this.registeredStudents || {};
-      students = Object.entries(reg).map(([uid, d]) => ({
-        uid,
-        name: d.name || '同學',
-        avatar: d.avatar,
-        points: parseInt(d.points, 10) || 0,
-        pointsLog: d.pointsLog || {}
-      }));
-    }
-
+    const students = [...this.getAdminAllStudents()];
     students.sort((a, b) => b.points - a.points);
 
     let totalPoints = 0;
