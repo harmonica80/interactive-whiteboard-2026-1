@@ -33,6 +33,12 @@ class Quiz {
       this.publishAnswerKey();
       this.publishStats();
 
+      // 老師公佈答案：同學的畫面切換到測驗分頁，直接顯示統計結果與正確答案
+      if (prevActive && this.currentQuiz?.publishedAt && !this.currentQuiz.active && !window.app?.isAdmin) {
+        if (window.app?.activeTabId !== 'panel-quiz') window.app?.switchToTab?.('panel-quiz');
+        setTimeout(() => document.getElementById('quizResults')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 100);
+      }
+
       // 當老師發起選擇題測驗時，學生端比照專注力測驗，自動切換至測驗分頁無需學生手動點選按鈕
       if (this.currentQuiz && this.currentQuiz.active) {
         if (!window.app?.isAdmin) {
@@ -661,7 +667,7 @@ class Quiz {
         quizStatus.innerHTML = `
           <div class="quiz-status">
             <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
-              <span style="font-size: 14px; font-weight: bold; color: var(--text-muted);">⏹️ 測驗已結束</span>
+              <span style="font-size: 14px; font-weight: bold; color: ${this.currentQuiz.publishedAt ? 'var(--success-color)' : 'var(--text-muted)'};">${this.currentQuiz.publishedAt ? '📢 老師已公佈答案' : '⏹️ 測驗已結束'}</span>
               <span class="quiz-type-badge" style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">${badgeText}</span>
             </div>
             ${this.renderQuestionContent(this.currentQuiz.question || '')}
@@ -720,14 +726,14 @@ class Quiz {
     const totalVotesSum = items.reduce((sum, it) => sum + (it.count || 0), 0);
     const CHART_COLORS = ['#007aff', '#34c759', '#ff9500', '#ff2d55', '#5856d6', '#af52de', '#00c7be', '#ffcc00', '#5ac8fa', '#ff3b30'];
 
-    // 教師端防窺：測驗進行中預設隱藏標準答案，可按住眼睛暫看或按「公佈答案」顯示（結束後的最終結果照常顯示）
+    // 教師端防窺：測驗進行中預設隱藏標準答案，可按住眼睛暫看；按「公佈答案」則停止作答並推播給全班（結束後的最終結果照常顯示）
     const isTeacherView = !!(window.app && window.app.isAdmin);
     const hasAnswerKey = quizType === 'matching'
       ? items.some(it => it.answerPart)
       : (Array.isArray(this.currentQuiz?.correctOptions) && this.currentQuiz.correctOptions.length > 0);
     const quizKey = String(this.currentQuiz?.startTime || '');
-    if (this._answerRevealQuizKey !== quizKey) { this._answerRevealQuizKey = quizKey; this.answerRevealed = false; this._answerPeeking = false; }
-    const hideAnswers = isTeacherView && !isFinal && hasAnswerKey && !this.answerRevealed;
+    if (this._answerRevealQuizKey !== quizKey) { this._answerRevealQuizKey = quizKey; this._answerPeeking = false; }
+    const hideAnswers = isTeacherView && !isFinal && hasAnswerKey;
     const plainLabel = (it) => (it.answerPart !== undefined ? `${it.labelLeft} 🔗 ${hideAnswers ? '？？？' : it.answerPart}` : it.label);
     const labelHtml = (it) => (it.answerPart !== undefined
       ? `${this.escapeHtml(it.labelLeft)} 🔗 <span class="quiz-correct-text">${this.escapeHtml(it.answerPart)}</span><span class="quiz-answer-mask-inline">？？？</span>`
@@ -929,7 +935,7 @@ class Quiz {
         <div style="margin-top: 12px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <div style="font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span>🎯 目前計分模式：<strong style="color: var(--accent-color);">${modeName}（每次 +${pts} 點）</strong></span>
-            ${hasPreCorrect ? `<span class="quiz-correct-text" style="color: var(--success-color); font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span><span class="quiz-answer-mask-inline" style="color: var(--text-muted); font-weight: bold;">（已設定正解，答案隱藏中）</span>` : quizType === 'matching' ? `<span style="color: var(--text-muted);">（長條圖為配對正確人數，測驗結束後同學才會看到）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
+            ${hasPreCorrect ? `<span class="quiz-correct-text" style="color: var(--success-color); font-weight: bold;">（已設定正解：選項 ${this.currentQuiz.correctOptions.map(i => i + 1).join('、')}）</span><span class="quiz-answer-mask-inline" style="color: var(--text-muted); font-weight: bold;">（已設定正解，答案隱藏中）</span>` : quizType === 'matching' ? `<span style="color: var(--text-muted);">（長條圖為配對正確人數${isFinal ? '' : '，公佈答案後同學才會看到'}）</span>` : `<span style="color: var(--text-muted);">（未預設正解，可直接點擊上方各選項右側「⭐ 加分」或下方全體獎勵）</span>`}
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="presentation-tool-btn success" onclick="window.app && window.app.rewardChoiceQuizBatch('option')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;">
@@ -947,7 +953,7 @@ class Quiz {
     return html + '</div>';
   }
 
-  // 防窺控制列：👁️ 按住查看答案（放開即隱藏）＋ 📢 公佈答案／🙈 隱藏答案
+  // 防窺控制列：👁️ 按住查看答案（放開即隱藏）＋ 📢 公佈答案（推播給全班）
   renderAnswerKeyControls(hideAnswers, available) {
     if (!available) return '';
     const holdBtn = hideAnswers ? `
@@ -963,9 +969,9 @@ class Quiz {
     return `
       <div class="quiz-answer-controls">
         ${holdBtn}
-        <button type="button" class="presentation-tool-btn ${hideAnswers ? 'success' : ''}" onclick="window.quiz && window.quiz.toggleAnswerReveal()"
-          title="${hideAnswers ? '在老師畫面（投影）上顯示標準答案' : '重新隱藏老師畫面上的標準答案'}">
-          ${hideAnswers ? '📢 公佈答案' : '🙈 隱藏答案'}
+        <button type="button" class="presentation-tool-btn success" onclick="window.quiz && window.quiz.revealAnswerToClass()"
+          title="停止作答，並把統計結果與正確答案顯示在全班同學的畫面上">
+          📢 公佈答案
         </button>
       </div>`;
   }
@@ -983,10 +989,30 @@ class Quiz {
     document.querySelectorAll('.quiz-peek-label').forEach(el => { el.textContent = on ? '放開隱藏答案' : '按住查看答案'; });
   }
 
-  toggleAnswerReveal() {
-    this.answerRevealed = !this.answerRevealed;
-    this._answerPeeking = false;
-    this.updateResults(this.currentAnswers);
+  // 公佈答案：同時停止作答並送出統計結果與正確答案，避免同學看到答案後才作答
+  async revealAnswerToClass() {
+    if (!window.app?.isAdmin || !this.isTeacher) {
+      window.app?.showNotification('權限不足', '只有獲授權的教師可以公佈答案。');
+      return;
+    }
+    const startTime = this.currentQuiz?.startTime;
+    if (!this.currentQuiz?.active || this.answerKey?.startTime !== startTime) return;
+    this.setAnswerPeek(false);
+    const confirmed = await window.boardDialog.confirm(`公佈後會停止作答，並把統計結果與正確答案顯示在全班同學的畫面上。\n目前已有 ${Object.keys(this.currentAnswers || {}).length} 人作答。`, { title: '公佈答案給全班？', icon: '📢' });
+    // 等待確認期間可能已結束或換題
+    if (!confirmed || !this.currentQuiz?.active || this.currentQuiz.startTime !== startTime) return;
+    const updates = { 'current/active': false, 'current/answerPublished': true, 'current/publishedAt': Date.now() };
+    for (const field of ['correctOptions', 'pairs']) if (this.answerKey?.[field]) updates[`current/${field}`] = this.answerKey[field];
+    if (this._answersLoaded) {
+      updates.stats = this.computeStats();
+      this._sentStats = JSON.stringify(updates.stats);
+    }
+    try {
+      await db.ref('quiz').update(updates);
+    } catch (error) {
+      this._sentStats = '';
+      window.app.showNotification('公佈答案失敗', '請確認教師授權及資料庫連線後重試。');
+    }
   }
   
   updateResults(answers) {
@@ -1011,7 +1037,7 @@ class Quiz {
     const stats = this.isTeacher ? this.computeStats() : (this.stats && this.stats.startTime === quiz.startTime ? this.stats : { voters: 0, counts: [] });
     const count = index => Number(stats.counts?.[index]) || 0;
     if (!this.isTeacher && quiz.quizType === 'matching' && (!isFinal || !quiz.pairs || (stats.voters > 0 && !stats.counts?.length))) {
-      resultsContainer.innerHTML = `<div style="padding: 14px; background: var(--bg-input); border-radius: 10px; color: var(--text-secondary); text-align: center; font-size: 14px;">📊 已有 ${Number(stats.voters) || 0} 人作答，${isFinal ? '正在整理結果…' : '老師結束測驗後公布正確配對與統計'}</div>`;
+      resultsContainer.innerHTML = `<div style="padding: 14px; background: var(--bg-input); border-radius: 10px; color: var(--text-secondary); text-align: center; font-size: 14px;">📊 已有 ${Number(stats.voters) || 0} 人作答，${isFinal ? '正在整理結果…' : '老師公佈答案後，會顯示正確配對與統計'}</div>`;
       return;
     }
     let items;

@@ -79,6 +79,27 @@ test('配對題：右側打散、代號不透露配對；圖片配對也能統�
   assert.equal(pairs[0].right.key, '[右圖 1]')
 })
 
+for (const [label, rules] of [['新版規則', secureRules], ['目前規則', openRules]]) test(`公佈答案（${label}）：停止作答，同時把統計與正確答案推播給同學`, async () => {
+  const { server, teacher, a, b, other } = await room({ rules })
+  const tabs = []; b.app.activeTabId = 'panel-images'; b.app.switchToTab = id => tabs.push(id)
+  let answer = false, asked = ''
+  teacher.window.boardDialog = { confirm: async text => { asked = text; return answer } }
+  await teacher.quiz.startQuiz('1+1', ['1', '2'], 'single', { correctOptions: [1] })
+  await a.quiz.submitAnswer(1); tabs.length = 0
+  await teacher.quiz.revealAnswerToClass()
+  assert.match(asked, /1 人作答/); assert.equal(value(server, 'quiz/current/active'), true)
+  answer = true
+  await teacher.quiz.revealAnswerToClass()
+  assert.equal(value(server, 'quiz/current/active'), false)
+  assert.deepEqual(value(server, 'quiz/current/correctOptions'), [1]); assert.deepEqual(value(server, 'quiz/stats/counts'), [0, 1])
+  assert.match(html(b), /最終結果/); assert.match(html(b), /正解/); assert.deepEqual(tabs, ['panel-quiz'])
+  assert.equal(await b.quiz.submitAnswer(1), false); assert.equal(value(server, `quiz/answers/${other}`), null)
+  // 下一題不受影響；同學不能自行公佈
+  await teacher.quiz.startQuiz('2+2', ['4', '5'], 'single', { correctOptions: [0] })
+  assert.equal(value(server, 'quiz/current/publishedAt'), null); assert.equal(value(server, 'quiz/current/correctOptions'), null)
+  await b.quiz.revealAnswerToClass(); assert.equal(value(server, 'quiz/current/active'), true)
+})
+
 test('選擇題（新版規則）：同學讀不到答案、題庫與別人的作答，也不能控制測驗', async () => {
   const { server, teacher, a, b, uid, other } = await room()
   await teacher.db.ref('quiz/questionBank/q').set({ question: 'x' }); await teacher.db.ref('quiz/history/q').set({ question: 'x' })
