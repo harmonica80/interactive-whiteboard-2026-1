@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲、同步簡報；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲、同步簡報、互動白板；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -80,6 +80,18 @@ const roomRules = ({ room, teacher, strictName }) => {
   const live = `${room}.child('presentation').child('live')`
   const canAnswerSlide = `!${room}.child('presentation').child('results').child($slide).exists() && ${room}.child('presentation').child('settings').child('studentCanUsePresentation').val() !== false && (${live}.child('isPresenting').val() === true || ${live}.child('asyncSlides').child($slide).val() === true)`
   const drawing = "newData.child('drawDataUrl')"
+  // 互動白板：依老師的開關、個別鎖定與物件的作者判斷
+  const board = `${room}.child('whiteboard_v2')`
+  const boardSetting = (name, open) => `${board}.child('settings').child('${name}').val() ${open ? '!== false' : '=== true'}`
+  const lockUntil = `${board}.child('lockedStudents').child(${me}.val()).child('until')`
+  const boardUser = `${canPost} && !(${lockUntil}.isNumber() && (${lockUntil}.val() === -1 || ${lockUntil}.val() > now))`
+  const canEditBoard = `${boardUser} && ${boardSetting('studentCanEdit', true)}`
+  const managesPages = `${boardUser} && ${boardSetting('studentCanManagePages', false)}`
+  // 刪頁與清空會移除內容，唯讀時不可
+  const deletesPage = `${canEditBoard} && ${boardSetting('studentCanManagePages', false)}`
+  const editsTemplate = `${board}.child('pages').child($page).child('template').child('editable').val() === true`
+  const movesOthers = boardSetting('canMoveOthers', true)
+  const same = field => `newData.child('${field}').val() === data.child('${field}').val()`
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -221,6 +233,39 @@ const roomRules = ({ room, teacher, strictName }) => {
       },
       $node: { '.read': signedIn, '.write': signedIn }
     },
+    // 互動白板：開關、鎖定、召集、筆跡預覽與結束白板限老師
+    whiteboard_v2: {
+      '.read': signedIn,
+      '.write': teacher,
+      // 線上名單：只能寫自己的，且不能自稱老師（同學的畫面會跟隨老師所在的頁面）
+      presence: { $key: { '.write': `${signedIn} && $key === 'u_' + ${me}.val() && (!newData.exists() || newData.child('role').val() === 'student')` } },
+      canvases: { '.write': `${managesPages} && newData.exists()` },
+      pages: {
+        $page: {
+          '.write': `${deletesPage} && !newData.exists()`,
+          template: { '.write': `${managesPages} && newData.child('editable').val() !== true` },
+          objects: {
+            '.write': `${deletesPage} && !newData.exists()`,
+            $id: {
+              '.write': [
+                // 清空時其中的物件可能剛被別人刪除
+                `(${signedIn} && !data.exists() && !newData.exists())`,
+                // 新增自己的物件；還原時可放回別人的物件，並記下放回的人
+                `(${canEditBoard} && !data.exists() && newData.child('id').val() === $id && !newData.child('tpl').exists() && (newData.child('authorId').val() === ${me}.val() || (${movesOthers} && newData.child('restoredBy').val() === ${me}.val())))`,
+                // 修改或刪除一般物件，作者不能更改
+                `(${canEditBoard} && data.exists() && !data.child('tpl').exists() && (((${movesOthers} || data.child('authorId').val() === ${me}.val()) && (!newData.exists() || (${same('id')} && ${same('authorId')} && !newData.child('tpl').exists()))) || (${boardSetting('studentCanManagePages', false)} && !newData.exists())))`,
+                // 範本物件：老師開放修改，或由可管頁面的同學套用與移除
+                `(${canEditBoard} && ${editsTemplate} && (data.child('tpl').exists() || !data.exists()) && (!newData.exists() || (newData.child('tpl').exists() && newData.child('id').val() === $id)))`,
+                `(${managesPages} && ((!data.exists() && newData.child('tpl').exists() && newData.child('id').val() === $id) || (data.child('tpl').exists() && !newData.exists())))`
+              ].join(' || ')
+            }
+          }
+        }
+      }
+    },
+    whiteboard: teacherOnly,
+    whiteboard_archives: teacherPrivate,
+    whiteboard_archive_data: teacherPrivate,
     // 同步簡報：換頁、標註、雷射指標與投影片限老師；作答只有老師與本人能讀取；公佈統計後該頁停止作答
     presentation: {
       '.read': teacher,

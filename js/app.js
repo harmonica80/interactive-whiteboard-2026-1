@@ -19448,6 +19448,7 @@ class App {
     if (this.isAdmin) this.quiz?.watchTeacherData?.(true);
     if (this.isAdmin) window.wordCloud?.watchTeacherData?.(true);
     if (this.isAdmin) window.presentationManager?.setAdminState(true);
+    if (this.isAdmin) this.syncIdentityToWhiteboard();
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
     this._allRegisteredClasses = null;
@@ -32294,6 +32295,7 @@ function logoutAdmin(isAutoIdleLogout = false) {
   if (window.quiz && typeof window.quiz.setAdminState === 'function') window.quiz.setAdminState(false);
   window.wordCloud?.watchTeacherData?.(false);
   window.presentationManager?.setAdminState(false);
+  window.app.syncIdentityToWhiteboard();
   window.app.closeAdminPasswordModal();
   window.app.switchToTab('panel-questions'); // 登出後切換回到「提問區分頁」
   window.app.handleFocusGameSync(window.app.focusGame); // 即時更新專注力大廳 UI

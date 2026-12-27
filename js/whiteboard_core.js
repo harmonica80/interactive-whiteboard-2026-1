@@ -11,11 +11,15 @@
   let isTeacherOverride = null;
 
   function isTeacherUser() {
+    // 老師身分只以管理後台的登入狀態為準，不採用網址參數
+    const parentApp = window.parent !== window ? window.parent.app : null;
+    if (parentApp) return Boolean(parentApp.isAdmin);
     if (isTeacherOverride !== null) return isTeacherOverride;
-    const parentApp = (window.parent && window.parent.app) || null;
-    if (parentApp && parentApp.isAdmin) return true;
-    if (urlParams.get('role') === 'teacher' || urlParams.get('isAdmin') === '1') return true;
-    return false;
+    // 單獨開啟白板：沿用本分頁保留的老師登入記錄
+    try {
+      const session = JSON.parse(window.boardStorage.session.getItem('wb_admin_session_v1') || 'null');
+      return Boolean(session?.isAdmin && Date.now() - session.lastActiveAt < 90 * 60 * 1000);
+    } catch (e) { return false; }
   }
 
   let persistentUid = (
@@ -72,6 +76,9 @@
       }
       changeIdentity(e.data.userId);
       applySettingsUI();
+      checkMyLockStatus();
+      if (state.canvases) { renderCanvasSelector(); renderPagesTabs(); }
+      renderParticipantsList();
       if (typeof updateMyPresence === 'function') {
         updateMyPresence();
       }
@@ -290,6 +297,7 @@
   if (window.parent) {
     window.parent.whiteboardArchives = archiveBank;
   }
+  let teacherPageShared = false;
   let archiveSearchQuery = '';
   let pendingLoadArchiveId = null;
 
@@ -375,8 +383,10 @@
       renderCanvasSelector();
       renderPagesTabs();
 
-      // 老師端進入若開啟全班跟隨，自動將老師端當前畫布與分頁同步至 settings
-      if (isTeacherUser() && state.settings.followTeacher) {
+      // 老師端進入若開啟全班跟隨，將目前畫布與分頁同步至 settings；
+      // 只在進入時做一次，否則老師的兩台裝置停在不同頁面時會不斷互相覆寫
+      if (isTeacherUser() && state.settings.followTeacher && !teacherPageShared) {
+        teacherPageShared = true;
         if (state.activeCanvasId && state.activePageId) {
           roomRef.child('settings').update({
             activeCanvasId: state.activeCanvasId,
@@ -448,7 +458,8 @@
     renderOfflineBanner();
     return promise.catch(err => {
       console.error('Firebase object sync error:', err);
-      flashToast('⚠️ 有內容沒有儲存成功，請檢查網路後再試一次');
+      flashToast(/permission/i.test(String(err?.code || err?.message || err))
+        ? '🔒 老師目前沒有開放這項操作，內容沒有儲存' : '⚠️ 有內容沒有儲存成功，請檢查網路後再試一次');
     }).finally(() => {
       pendingWrites = Math.max(0, pendingWrites - 1);
       renderOfflineBanner();
@@ -836,13 +847,21 @@
   let lockCountdownTimer = null;
 
   function canManagePages() {
-    return isTeacherUser() || Boolean(state.settings.studentCanManagePages);
+    return isTeacherUser() || (Boolean(state.settings.studentCanManagePages) && !state.isIndividuallyLocked);
   }
 
   function isStudentAllowedToEdit() {
     if (isTeacherUser()) return true;
     if (state.isIndividuallyLocked) return false;
     return Boolean(state.settings.studentCanEdit);
+  }
+
+  const lockKey = value => String(value || '').replace(/[.$#\[\]\/]/g, '_');
+  const isLockActive = lock => Boolean(lock && (lock.until === -1 || lock.until > Date.now()));
+  // 名單中的一位同學（同名的裝置合併顯示）目前的鎖定記錄
+  function findStudentLock(student) {
+    return Object.entries(state.lockedStudents || {}).filter(([key, lock]) => isLockActive(lock)
+      && (lock.uid ? student.uids.includes(lock.uid) : lock.name === student.name || key === lockKey(student.name))).map(([, lock]) => lock)[0] || null;
   }
 
   function checkMyLockStatus() {
@@ -861,10 +880,10 @@
 
     for (const [key, lock] of Object.entries(lockedMap)) {
       if (!lock) continue;
-      const matchName = lock.name && myName && (lock.name.trim().toLowerCase() === myName.trim().toLowerCase());
-      const matchUid = lock.uid && persistentUid && (lock.uid === persistentUid || lock.uid === myClientId);
-      const matchKey = (key === persistentUid || key === myClientId || key === myName || (myName && key === myName.replace(/[.$#\[\]\/]/g, '_')));
-      if (matchName || matchUid || matchKey) {
+      // 以同學代號比對；沒有代號的舊記錄才比對姓名
+      const matched = lock.uid ? lock.uid === persistentUid
+        : key === persistentUid || (myName && (key === lockKey(myName) || (lock.name || '').trim().toLowerCase() === myName.trim().toLowerCase()));
+      if (matched) {
         if (lock.until === -1 || lock.until > now) {
           activeLock = lock;
           break;
@@ -892,6 +911,8 @@
       }
       applySettingsUI();
     }
+    renderCanvasSelector();
+    renderPagesTabs();
   }
 
   function updateLockCountdownBanner() {
@@ -919,6 +940,8 @@
         }
         flashToast('🎉 編輯限制時間已結束，已恢復白板編輯權限！');
         applySettingsUI();
+        renderCanvasSelector();
+        renderPagesTabs();
         return;
       }
       const min = Math.floor(remainingSec / 60);
@@ -1053,6 +1076,10 @@
       disableDrawingTools(false);
     }
 
+    // 匯入備份與雲端歷程檔案庫限老師
+    [els.btnImportJson, els.btnOpenCloudArchiveFromExport].forEach(button => { if (button) button.style.display = teacher ? '' : 'none'; });
+    if (!teacher) closeWhiteboardArchiveModal();
+
     // 載入範本與增頁使用相同權限
     els.btnTemplates.style.display = canManagePages() ? 'inline-flex' : 'none';
     if (!canManagePages()) closeTemplateMenu();
@@ -1142,6 +1169,8 @@
   }
 
   function deletePage(canvasId, pageId, pageNum) {
+    if (!canManagePages()) return;
+    if (!isStudentAllowedToEdit()) { flashToast('🔒 目前白板為唯讀狀態，無法刪除頁面'); return; }
     const curCanvas = state.canvases[canvasId];
     if (!curCanvas || !curCanvas.pages || curCanvas.pages.length <= 1) {
       flashToast('至少需保留 1 個頁面，無法刪除！');
@@ -1206,39 +1235,17 @@
   // ===== 學生個別鎖定彈窗控制 (Item 8) =====
   let currentLockTarget = null; // { name, uid }
 
-  function unlockStudent(studentKey, studentName) {
-    const safeKey = studentKey ? studentKey.replace(/[.$#\[\]\/]/g, '_') : '';
-    const safeName = studentName ? studentName.replace(/[.$#\[\]\/]/g, '_') : '';
+  function unlockStudent(student) {
+    if (!isTeacherUser()) return;
+    const updates = {};
+    [...student.uids, student.name].filter(Boolean).forEach(value => { updates[lockKey(value)] = null; });
+    Object.entries(state.lockedStudents || {}).forEach(([key, lock]) => {
+      if (lock && (lock.uid ? student.uids.includes(lock.uid) : lock.name === student.name)) updates[key] = null;
+    });
+    Object.keys(updates).forEach(key => delete state.lockedStudents[key]);
+    if (roomRef) trackWrite(roomRef.child('lockedStudents').update(updates));
 
-    if (state.lockedStudents) {
-      if (studentKey) delete state.lockedStudents[studentKey];
-      if (studentName) delete state.lockedStudents[studentName];
-      if (safeKey) delete state.lockedStudents[safeKey];
-      if (safeName) delete state.lockedStudents[safeName];
-      Object.keys(state.lockedStudents).forEach(k => {
-        const l = state.lockedStudents[k];
-        if (l && (l.name === studentName || l.uid === studentKey)) {
-          delete state.lockedStudents[k];
-        }
-      });
-    }
-
-    if (roomRef) {
-      const updates = {};
-      if (studentKey) updates[studentKey] = null;
-      if (studentName) updates[studentName] = null;
-      if (safeKey) updates[safeKey] = null;
-      if (safeName) updates[safeName] = null;
-      Object.entries(state.lockedStudents || {}).forEach(([k, lock]) => {
-        if (lock && (lock.name === studentName || lock.uid === studentKey)) {
-          updates[k] = null;
-        }
-      });
-      roomRef.child('lockedStudents').update(updates).catch(console.error);
-    }
-
-    flashToast(`🔓 已解除 ${studentName} 的編輯限制`);
-    checkMyLockStatus();
+    flashToast(`🔓 已解除 ${student.name} 的編輯限制`);
     renderParticipantsList();
   }
 
@@ -1246,11 +1253,8 @@
     currentLockTarget = student;
     if (els.lockStudentTargetName) els.lockStudentTargetName.textContent = student.name;
 
-    const lockedMap = state.lockedStudents || {};
-    const key = (student.uid || student.name || '').replace(/[.$#\[\]\/]/g, '_');
-    const safeName = (student.name || '').replace(/[.$#\[\]\/]/g, '_');
-    const existingLock = lockedMap[key] || lockedMap[safeName] || lockedMap[student.name];
-    const isLocked = existingLock && (existingLock.until === -1 || existingLock.until > Date.now());
+    const existingLock = findStudentLock(student);
+    const isLocked = Boolean(existingLock);
 
     if (els.lockStudentStatusBox) {
       if (isLocked) {
@@ -1305,10 +1309,11 @@
       const isMe = (u.id === myPresenceKey || u.uid === persistentUid || trimmedName === myName);
 
       if (!uniqueMap.has(key)) {
-        uniqueMap.set(key, { ...u, name: trimmedName, isMe });
+        uniqueMap.set(key, { ...u, name: trimmedName, isMe, uids: [] });
       } else if (isMe) {
         uniqueMap.get(key).isMe = true;
       }
+      if (u.uid) uniqueMap.get(key).uids.push(u.uid);
     });
 
     const deduplicatedUsers = Array.from(uniqueMap.values());
@@ -1332,10 +1337,7 @@
       const roleBadgeClass = u.role === 'teacher' ? 'role-teacher' : 'role-student';
       const roleText = u.role === 'teacher' ? '老師' : '同學';
 
-      const studentKey = u.uid || u.name;
-      const lockedMap = state.lockedStudents || {};
-      const lockData = lockedMap[studentKey] || lockedMap[u.name];
-      const isLocked = lockData && (lockData.until === -1 || lockData.until > Date.now());
+      const isLocked = Boolean(findStudentLock(u));
 
       let lockBadgeHtml = '';
       let lockActionBtnHtml = '';
@@ -1346,9 +1348,9 @@
 
       if (teacher && u.role !== 'teacher' && !u.isMe) {
         if (isLocked) {
-          lockActionBtnHtml = `<button class="btn-student-lock-action btn-student-unlock-action" data-action="unlock" data-key="${escapeHtml(studentKey)}" data-name="${escapeHtml(u.name)}">解除</button>`;
+          lockActionBtnHtml = `<button class="btn-student-lock-action btn-student-unlock-action" data-action="unlock">解除</button>`;
         } else {
-          lockActionBtnHtml = `<button class="btn-student-lock-action" data-action="lock" data-uid="${escapeHtml(u.uid || '')}" data-name="${escapeHtml(u.name)}">🔒 限制編輯</button>`;
+          lockActionBtnHtml = `<button class="btn-student-lock-action" data-action="lock">🔒 限制編輯</button>`;
         }
       }
 
@@ -1368,16 +1370,8 @@
       if (actionBtn) {
         actionBtn.onclick = (e) => {
           e.stopPropagation();
-          const action = actionBtn.dataset.action;
-          if (action === 'unlock') {
-            const key = actionBtn.dataset.key;
-            const name = actionBtn.dataset.name;
-            unlockStudent(key, name);
-          } else {
-            const uid = actionBtn.dataset.uid;
-            const name = actionBtn.dataset.name;
-            openStudentLockModal({ uid: uid || name, name: name });
-          }
+          if (actionBtn.dataset.action === 'unlock') unlockStudent(u);
+          else openStudentLockModal(u);
         };
       }
 
@@ -1531,7 +1525,7 @@
     if (obj.tpl) return Boolean(pageTemplate && pageTemplate.editable);
     if (state.settings.canMoveOthers) return true;
     // 嚴格模式：僅可動自己創建的物件
-    return (obj.authorId === myClientId || obj.author === myName);
+    return obj.authorId ? obj.authorId === myClientId : obj.author === myName;
   }
 
   // ===== 物件渲染引擎 =====
@@ -1982,12 +1976,20 @@
     updateHistoryUI();
   }
 
+  // 唯讀或被限制編輯時，也不能用還原與重做改動內容
+  function canUseHistory() {
+    if (isStudentAllowedToEdit()) return true;
+    flashToast(state.isIndividuallyLocked ? '🚫 您目前已被老師限制編輯白板' : '🔒 老師目前設定白板為唯讀狀態');
+    return false;
+  }
+
   function updateHistoryUI() {
     if (els.btnUndo) els.btnUndo.disabled = (undoStack.length === 0);
     if (els.btnRedo) els.btnRedo.disabled = (redoStack.length === 0);
   }
 
   function undo() {
+    if (!canUseHistory()) return;
     if (undoStack.length === 0) {
       flashToast('已無更早的操作可還原');
       return;
@@ -2000,6 +2002,7 @@
   }
 
   function redo() {
+    if (!canUseHistory()) return;
     if (redoStack.length === 0) {
       flashToast('已無後續操作可重做');
       return;
@@ -2009,6 +2012,15 @@
     applyHistoryAction(action, false);
     updateHistoryUI();
     flashToast('↪️ 已重做下一步');
+  }
+
+  // 重新放回已刪除的物件；放回別人的物件時記下是誰放回的
+  function restoreObject(source) {
+    const obj = JSON.parse(JSON.stringify(source));
+    if (!isTeacherUser() && !obj.tpl && obj.authorId !== myClientId) obj.restoredBy = myClientId;
+    state.objects[obj.id] = obj;
+    renderObject(obj);
+    pushObjectUpdate(obj);
   }
 
   function applyHistoryAction(action, isUndo) {
@@ -2021,20 +2033,12 @@
             deleteObject(obj.id);
           });
         } else {
-          action.objects.forEach(obj => {
-            state.objects[obj.id] = JSON.parse(JSON.stringify(obj));
-            renderObject(obj);
-            pushObjectUpdate(obj);
-          });
+          action.objects.forEach(restoreObject);
         }
       } else if (action.type === 'delete') {
         // isUndo: 重建物件; !isUndo: 刪除物件
         if (isUndo) {
-          action.objects.forEach(obj => {
-            state.objects[obj.id] = JSON.parse(JSON.stringify(obj));
-            renderObject(obj);
-            pushObjectUpdate(obj);
-          });
+          action.objects.forEach(restoreObject);
         } else {
           action.objects.forEach(obj => {
             deleteObject(obj.id);
@@ -2044,9 +2048,12 @@
         const list = isUndo ? action.before : action.after;
         list.forEach(obj => {
           const previous = state.objects[obj.id];
-          state.objects[obj.id] = JSON.parse(JSON.stringify(obj));
-          renderObject(obj);
-          pushObjectUpdate(obj, previous);
+          if (!previous) { restoreObject(obj); return; }
+          const next = JSON.parse(JSON.stringify(obj));
+          if (previous.restoredBy) next.restoredBy = previous.restoredBy;
+          state.objects[obj.id] = next;
+          renderObject(next);
+          pushObjectUpdate(next, previous);
         });
       }
       if (typeof updateSelectionActionBar === 'function') updateSelectionActionBar();
@@ -4070,44 +4077,29 @@
       if (!isTeacherUser() || !currentLockTarget) return;
       const durSec = parseInt(btn.dataset.duration, 10);
       const until = durSec === -1 ? -1 : Date.now() + durSec * 1000;
-      const key = (currentLockTarget.uid || currentLockTarget.name).replace(/[.$#\[\]\/]/g, '_');
-      const safeName = currentLockTarget.name.replace(/[.$#\[\]\/]/g, '_');
-
-      const lockObj = {
-        name: currentLockTarget.name,
-        uid: currentLockTarget.uid || '',
-        until: until,
-        lockedAt: Date.now()
-      };
-
-      state.lockedStudents = state.lockedStudents || {};
-      state.lockedStudents[key] = lockObj;
-      if (safeName) state.lockedStudents[safeName] = lockObj;
-
-      if (roomRef) {
-        const updates = {};
-        updates[key] = lockObj;
-        if (safeName && safeName !== key) updates[safeName] = lockObj;
-        roomRef.child('lockedStudents').update(updates).then(() => {
-          flashToast(`🔒 已鎖定 ${currentLockTarget.name} 的編輯權限 (${btn.textContent.trim()})`);
-          closeStudentLockModal();
-          renderParticipantsList();
-        }).catch(err => {
-          console.error(err);
-          flashToast('鎖定更新出錯：' + err.message);
-          closeStudentLockModal();
-        });
-      } else {
-        flashToast(`🔒 已鎖定 ${currentLockTarget.name} 的編輯權限 (${btn.textContent.trim()})`);
+      const target = currentLockTarget, updates = {};
+      // 同名而合併顯示的裝置一起鎖定；沒有代號時才以姓名記錄
+      (target.uids.length ? target.uids : ['']).forEach(uid => {
+        updates[lockKey(uid || target.name)] = { name: target.name, uid, until, lockedAt: Date.now() };
+      });
+      state.lockedStudents = { ...state.lockedStudents, ...updates };
+      const done = () => {
+        flashToast(`🔒 已鎖定 ${target.name} 的編輯權限 (${btn.textContent.trim()})`);
         closeStudentLockModal();
         renderParticipantsList();
-      }
+      };
+      if (!roomRef) { done(); return; }
+      roomRef.child('lockedStudents').update(updates).then(done).catch(err => {
+        console.error(err);
+        flashToast('❌ 鎖定失敗，請檢查網路，或重新登入管理後台後再試');
+        closeStudentLockModal();
+      });
     };
   });
   if (els.btnUnlockStudentDirect) {
     els.btnUnlockStudentDirect.onclick = () => {
       if (!isTeacherUser() || !currentLockTarget) return;
-      unlockStudent(currentLockTarget.uid || currentLockTarget.name, currentLockTarget.name);
+      unlockStudent(currentLockTarget);
       closeStudentLockModal();
     };
   }
@@ -4162,6 +4154,7 @@
         flashToast('⚠️ 老師未開放學生增減畫布與頁數');
         return;
       }
+      if (!isStudentAllowedToEdit()) { flashToast('🔒 目前白板為唯讀狀態，無法刪除畫布'); return; }
       const canvasIds = Object.keys(state.canvases);
       if (canvasIds.length <= 1) {
         flashToast('至少需保留 1 個主畫布，無法刪除！');
@@ -4596,8 +4589,9 @@
   }
 
   if (els.btnImportJson && els.jsonFileInput) {
-    els.btnImportJson.onclick = () => els.jsonFileInput.click();
+    els.btnImportJson.onclick = () => { if (isTeacherUser()) els.jsonFileInput.click(); };
     els.jsonFileInput.onchange = async (e) => {
+      if (!isTeacherUser()) return;
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
@@ -4876,7 +4870,7 @@
   }
 
   function openWhiteboardArchiveModal() {
-    if (!els.whiteboardArchiveModal) return;
+    if (!isTeacherUser() || !els.whiteboardArchiveModal) return;
     els.whiteboardArchiveModal.classList.add('open');
     els.whiteboardArchiveModal.style.display = 'flex';
     fetchWhiteboardArchives(false);
@@ -4995,6 +4989,7 @@
 
   // 儲存目前白板為雲端歷程
   async function saveCurrentWhiteboardToCloud() {
+    if (!isTeacherUser()) return;
     if (!roomRef) {
       flashToast('⚠️ 資料庫未連線，無法儲存');
       return;
@@ -5085,7 +5080,7 @@
 
   // 載入白板歷程檔案
   async function loadWhiteboardArchive(archiveId, mode = 'edit') {
-    if (!roomRef) return;
+    if (!roomRef || !isTeacherUser()) return;
     const archive = archiveBank[archiveId];
     if (!archive) {
       flashToast('❌ 找不到該歷程檔案！');
@@ -5164,6 +5159,7 @@
 
   // 刪除白板歷程
   function deleteWhiteboardArchive(archiveId) {
+    if (!isTeacherUser()) return;
     const archive = archiveBank[archiveId];
     if (!archive) return;
     showWhiteboardConfirm('🗑️ 刪除白板歷程', `確定要刪除「${archive.title || '此歷程檔案'}」嗎？刪除後無法復原。`, () => {
