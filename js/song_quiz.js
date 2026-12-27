@@ -848,7 +848,13 @@
         }
       } else if (roundStatus === 'buzzed') {
         // 有人搶到了：搶到者作答，其餘同學等待
-        if (isMeBuzzed) {
+        if (isMeBuzzed && round.answer != null) {
+          interactiveAreaHtml = `
+            <div style="padding:24px; text-align:center; background:rgba(0,122,255,0.06); border:1.5px solid var(--accent-color); border-radius:14px;">
+              <div style="font-size:18px; font-weight:900; color:var(--accent-color);">已送出答案，等待判定…</div>
+            </div>
+          `;
+        } else if (isMeBuzzed) {
           const optionsButtons = (question.options || []).map((opt, optIdx) => `
             <button type="button" class="song-quiz-option-btn" onclick="window.app.submitBuzzerAnswer(${optIdx})">
               ${String.fromCharCode(65 + optIdx)}．${escapeForSong(opt)}
@@ -1123,28 +1129,10 @@
     // 播放搶答音效
     if (this.playFocusSound) this.playFocusSound('click');
 
-    // 透過 Firebase Transaction 原子性搶奪答題權
-    db.ref('quiz/focusGame/buzzerRound').transaction((current) => {
-      if (!current) return current;
-      if (current.status === 'playing' && !current.buzzedUser) {
-        const now = Date.now();
-        const baseSeek = Number(current.audioSeekTime != null ? current.audioSeekTime : (question?.startTime || 0));
-        const playedMs = current.playStartedAt ? Math.max(0, now - current.playStartedAt) : 0;
-        const currentPos = Math.round(baseSeek + playedMs / 1000);
-
-        current.status = 'buzzed';
-        current.buzzedUser = {
-          uid: userId,
-          name: userName,
-          buzzedAt: now
-        };
-        current.audioAction = 'pause';
-        current.audioSeekTime = currentPos;
-        current.playStartedAt = null;
-        current.timestamp = now;
-        return current;
-      }
-      return; // 已被搶走，取消操作
+    // 以交易寫入作答權：第一位寫入的同學取得，其他人不能覆蓋；暫停音樂與判定由老師的裝置處理
+    db.ref('quiz/focusGame/buzzerRound/buzzedUser').transaction((current) => {
+      if (current !== null) return undefined; // 已被搶走，取消操作
+      return { uid: userId, name: String(userName).slice(0, 40), buzzedAt: Date.now() };
     }, (error, committed, snapshot) => {
       if (error) {
         this.showNotification('錯誤', '搶答失敗: ' + error.message);
@@ -1189,51 +1177,81 @@
     const game = this.focusGame;
     if (!game) return;
 
-    const qIndex = Number(game.currentQuestionIndex || 0);
-    const question = (game.questions || [])[qIndex];
-    if (!question) return;
+    const round = game.buzzerRound || {};
+    if (this.isAdmin || round.status !== 'buzzed' || round.buzzedUser?.uid !== this.getUserId() || round.answer != null) return;
+    // 只送出選項，對錯與加分由老師的裝置判定
+    db.ref('quiz/focusGame/buzzerRound/answer').set(Number(optIdx)).catch((error) => {
+      console.warn('送出搶答答案失敗:', error);
+      this.showNotification('送出失敗', '請檢查網路連線後再選一次。');
+    });
+  };
 
-    const userId = this.getUserId();
-    const userName = window.boardStorage.local.getItem('comment_nickname') || window.boardStorage.local.getItem('user_name') || '同學';
+  // 公開給同學的題目：移除歌名、演唱者等答案，作答結束後才公布
+  App.prototype.hideSongAnswer = function hideSongAnswer(question, index, audioMode) {
+    const item = { ...question, id: `q${index + 1}` };
+    for (const field of ['title', 'artist', 'clue']) delete item[field];
+    // 只由老師播放時，同學不需要影片網址
+    if (audioMode === 'all') item.youtubeId = question.youtubeId || this.parseYoutubeUrl?.(question.youtubeUrl)?.videoId || null;
+    else delete item.youtubeId;
+    delete item.youtubeUrl;
+    return item;
+  };
 
-    const chosenOption = optIdx >= 0 ? (question.options || [])[optIdx] : '（逾時未答）';
-    const isCorrect = optIdx >= 0 && (chosenOption === question.title);
-
-    const roundRef = db.ref('quiz/focusGame/buzzerRound');
-    const scoresRef = db.ref(`quiz/focusGame/buzzerScores/${userId}`);
-
-    if (isCorrect) {
-      // 答對：加 10 分，更新 round 狀態為 answered_correct
-      roundRef.update({
-        status: 'answered_correct',
-        selectedOption: chosenOption,
-        isCorrect: true,
-        timestamp: Date.now()
-      });
-
-      scoresRef.transaction((curr) => {
-        const score = (curr && curr.score) || 0;
-        const correctCount = (curr && curr.correctCount) || 0;
-        return {
-          name: userName,
-          score: score + 10,
-          correctCount: correctCount + 1,
-          updatedAt: Date.now()
-        };
-      });
-
-      if (this.playFocusSound) this.playFocusSound('correct');
-    } else {
-      // 答錯：將該學生加入 eliminatedUsers，狀態切換為 answered_wrong
-      db.ref(`quiz/focusGame/buzzerRound/eliminatedUsers/${userId}`).set(true);
-      roundRef.update({
-        status: 'answered_wrong',
-        selectedOption: chosenOption,
-        isCorrect: false,
-        timestamp: Date.now()
-      });
-      if (this.playFocusSound) this.playFocusSound('wrong');
+  // 老師的裝置處理搶答：記錄搶到的同學、暫停音樂、判定對錯與加分
+  App.prototype.judgeSongBuzzer = function judgeSongBuzzer(game) {
+    const round = game?.buzzerRound || {}, user = round.buzzedUser;
+    const active = this.isAdmin && game?.gameType === 'songQuiz' && game.playMode === 'buzzer' && game.status === 'playing' && round.status === 'buzzed' && !!user;
+    const key = active ? `${game.currentQuestionIndex}_${user.uid}_${user.buzzedAt}` : '';
+    if (this._buzzJudgeKey !== key) {
+      clearTimeout(this._buzzJudgeTimer);
+      this._buzzJudgeKey = key;
+      // 同學的裝置斷線而沒有送出答案時，由老師端判定逾時
+      if (active) this._buzzJudgeTimer = setTimeout(() => this.finishSongBuzzer(this.focusGame, user, -1), 13000);
     }
+    if (!active) return;
+    if (round.answer != null) { this.finishSongBuzzer(game, user, Number(round.answer)); return; }
+    if (round.pendingBuzz && this._buzzPausedKey !== key) {
+      this._buzzPausedKey = key;
+      const now = Date.now();
+      const playedMs = round.playStartedAt ? Math.max(0, now - round.playStartedAt) : 0;
+      db.ref('quiz/focusGame/buzzerRound').update({
+        status: 'buzzed',
+        audioAction: 'pause',
+        audioSeekTime: Math.round(Number(round.audioSeekTime || 0) + playedMs / 1000),
+        playStartedAt: null,
+        timestamp: now
+      }).catch((error) => { this._buzzPausedKey = null; console.warn('更新搶答狀態失敗:', error); });
+    }
+  };
+
+  App.prototype.finishSongBuzzer = async function finishSongBuzzer(game, user, optIdx) {
+    const question = (game.questions || [])[Number(game.currentQuestionIndex || 0)];
+    // 答案尚未讀取完成時先不判定，讀到後會再執行一次
+    if (!this.isAdmin || !question?.title || this._buzzFinishing) return;
+    const selectedOption = optIdx >= 0 ? (question.options || [])[optIdx] ?? '（無效選項）' : '（逾時未答）';
+    const isCorrect = optIdx >= 0 && selectedOption === question.title;
+    this._buzzFinishing = true;
+    try {
+      // 以交易確認仍是同一次搶答，老師同時開著多台裝置也只判定一次
+      const result = await db.ref('quiz/focusGame/buzzerRound').transaction((current) => {
+        if (!current) return current;
+        if (!['playing', 'buzzed'].includes(current.status) || current.buzzedUser?.uid !== user.uid || current.buzzedUser.buzzedAt !== user.buzzedAt) return undefined;
+        const next = { ...current, status: isCorrect ? 'answered_correct' : 'answered_wrong', selectedOption, isCorrect, audioAction: 'pause', playStartedAt: null, timestamp: Date.now() };
+        if (isCorrect) next.solution = question;
+        else next.eliminatedUsers = { ...(current.eliminatedUsers || {}), [user.uid]: true };
+        return next;
+      });
+      if (!result.committed || !isCorrect) return;
+      await db.ref(`quiz/focusGame/buzzerScores/${user.uid}`).transaction((current) => ({
+        name: user.name || '同學',
+        score: (Number(current?.score) || 0) + 10,
+        correctCount: (Number(current?.correctCount) || 0) + 1,
+        updatedAt: Date.now()
+      }));
+    } catch (error) {
+      console.warn('判定搶答失敗:', error);
+      this.showNotification('判定失敗', '請檢查網路連線，並使用主控台揭曉答案或跳題。');
+    } finally { this._buzzFinishing = false; }
   };
 
   // 老師端主控操作指令
@@ -1258,6 +1276,8 @@
         audioSeekTime: startSeek,
         playStartedAt: now,
         buzzedUser: null,
+        answer: null,
+        solution: null,
         timestamp: now
       });
     } else if (action === 'pause') {
@@ -1285,6 +1305,8 @@
         audioSeekTime: currentSeek,
         playStartedAt: now,
         buzzedUser: null,
+        answer: null,
+        solution: null,
         timestamp: now
       });
       this.showNotification('指令發送', '已繼續播放歌曲，開放其他同學搶答！');
@@ -1299,6 +1321,8 @@
         audioSeekTime: initialStart,
         playStartedAt: now,
         buzzedUser: null,
+        answer: null,
+        solution: null,
         timestamp: now
       });
       this.showNotification('重新播放', '已從頭重新播放本題歌曲片段！');
@@ -1307,6 +1331,7 @@
       db.ref('quiz/focusGame/buzzerRound').update({
         status: 'revealed',
         audioAction: 'stop',
+        solution: question || null,
         playStartedAt: null,
         timestamp: Date.now()
       });
@@ -1358,7 +1383,7 @@
     if(Array.isArray(replacement.options)){replacement.options=[...replacement.options];for(let i=replacement.options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[replacement.options[i],replacement.options[j]]=[replacement.options[j],replacement.options[i]];}}
     this.replacingBuzzerSong=true;
     try{
-      await db.ref('quiz/focusGame').update({[`questions/${index}`]:replacement,replacedSongKeys:[...(game.replacedSongKeys||[]),key(current)],buzzerRound:{status:'waiting',audioAction:'init',audioSeekTime:Number(replacement.startTime)||0,playStartedAt:null,buzzedUser:null,eliminatedUsers:{},timestamp:Date.now()}});
+      await db.ref('quiz').update({[`focusAnswerKey/questions/${index}`]:replacement,[`focusGame/questions/${index}`]:this.hideSongAnswer(replacement,index,game.audioMode),'focusGame/replacedSongKeys':[...(game.replacedSongKeys||[]),key(current)],'focusGame/buzzerRound':{status:'waiting',audioAction:'init',audioSeekTime:Number(replacement.startTime)||0,playStartedAt:null,buzzedUser:null,eliminatedUsers:{},timestamp:Date.now()}});
       this.showNotification('已更換歌曲','已依原歌單篩選條件抽出替補歌曲，請按「開始播放音樂」。');
     }catch(e){this.showNotification('更換失敗','請檢查網路連線後再試。');}finally{this.replacingBuzzerSong=false;}
   };

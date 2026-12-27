@@ -280,6 +280,46 @@
               ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && newData.exists() && newData.child('userId').val() === $uid && root.child('classes').child($code).child('quiz').child('videoQuizSession').child('status').val() !== 'idle'"
             }
           },
+          "focusAnswerKey": {},
+          "focusGame": {
+            ".read": "auth != null",
+            "results": {
+              "$uid": {
+                ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && (root.child('classes').child($code).child('quiz').child('focusGame').child('status').val() === 'playing' || root.child('classes').child($code).child('quiz').child('focusGame').child('status').val() === 'countdown')"
+              }
+            },
+            "buzzerRound": {
+              "buzzedUser": {
+                ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').isString() && !data.exists() && newData.child('uid').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && root.child('classes').child($code).child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'playing' && !root.child('classes').child($code).child('quiz').child('focusGame').child('buzzerRound').child('eliminatedUsers').child(root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val()).exists()"
+              },
+              "answer": {
+                ".write": "auth != null && !data.exists() && newData.isNumber() && root.child('classes').child($code).child('quiz').child('focusGame').child('buzzerRound').child('buzzedUser').child('uid').val() === root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() && (root.child('classes').child($code).child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'playing' || root.child('classes').child($code).child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'buzzed')"
+              }
+            }
+          },
+          "buzzGame": {
+            ".read": "auth != null",
+            "results": {
+              "$uid": {
+                ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && !data.exists() && newData.exists() && root.child('classes').child($code).child('quiz').child('buzzGame').child('status').exists()"
+              }
+            }
+          },
+          "dilemmaVotes": {
+            "$session": {
+              "$question": {
+                "counts": {
+                  ".read": "auth != null"
+                },
+                "votes": {
+                  "$uid": {
+                    ".read": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid",
+                    ".write": "auth != null && root.child('classes').child($code).child('device_links').child(auth.uid).child('uid').val() === $uid && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && root.child('classes').child($code).child('quiz').child('focusGame').child('sessionId').val() === $session && ('' + root.child('classes').child($code).child('quiz').child('focusGame').child('questionIndex').val()) === $question && root.child('classes').child($code).child('quiz').child('focusGame').child('revealed').val() !== true && root.child('classes').child($code).child('quiz').child('focusGame').child('status').val() === 'playing'"
+                  }
+                }
+              }
+            }
+          },
           "presence": {
             ".read": "auth != null",
             "$session": {
@@ -599,6 +639,53 @@
         "$uid": {
           ".read": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid",
           ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && newData.exists() && newData.child('userId').val() === $uid && root.child('quiz').child('videoQuizSession').child('status').val() !== 'idle'"
+        }
+      },
+      "focusAnswerKey": {
+        ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000"
+      },
+      "focusGame": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+        "results": {
+          "$uid": {
+            ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && (root.child('quiz').child('focusGame').child('status').val() === 'playing' || root.child('quiz').child('focusGame').child('status').val() === 'countdown')"
+          }
+        },
+        "buzzerRound": {
+          "buzzedUser": {
+            ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').isString() && !data.exists() && newData.child('uid').val() === root.child('device_links').child(auth.uid).child('uid').val() && root.child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'playing' && !root.child('quiz').child('focusGame').child('buzzerRound').child('eliminatedUsers').child(root.child('device_links').child(auth.uid).child('uid').val()).exists()"
+          },
+          "answer": {
+            ".write": "auth != null && !data.exists() && newData.isNumber() && root.child('quiz').child('focusGame').child('buzzerRound').child('buzzedUser').child('uid').val() === root.child('device_links').child(auth.uid).child('uid').val() && (root.child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'playing' || root.child('quiz').child('focusGame').child('buzzerRound').child('status').val() === 'buzzed')"
+          }
+        }
+      },
+      "buzzGame": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+        "results": {
+          "$uid": {
+            ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && !data.exists() && newData.exists() && root.child('quiz').child('buzzGame').child('status').exists()"
+          }
+        }
+      },
+      "dilemmaVotes": {
+        ".read": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+        ".write": "auth != null && root.child('teacher_sessions').child(auth.uid).exists() && auth != null && root.child('teacher_sessions').child(auth.uid).child('tid').val() === root.child('teacher_sessions').child(auth.uid).child('tid').val() && root.child('teacher_sessions').child(auth.uid).child('proof').val() === root.child('teacher_secrets').child(root.child('teacher_sessions').child(auth.uid).child('tid').val()).val() && root.child('teacher_sessions').child(auth.uid).child('at').val() > now - 43200000",
+        "$session": {
+          "$question": {
+            "counts": {
+              ".read": "auth != null"
+            },
+            "votes": {
+              "$uid": {
+                ".read": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid",
+                ".write": "auth != null && root.child('device_links').child(auth.uid).child('uid').val() === $uid && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && root.child('quiz').child('focusGame').child('sessionId').val() === $session && ('' + root.child('quiz').child('focusGame').child('questionIndex').val()) === $question && root.child('quiz').child('focusGame').child('revealed').val() !== true && root.child('quiz').child('focusGame').child('status').val() === 'playing'"
+              }
+            }
+          }
         }
       },
       "presence": {

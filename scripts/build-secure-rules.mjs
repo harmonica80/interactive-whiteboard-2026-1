@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動；其他資料依「安全模式修正清單」逐步加入。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -67,6 +67,10 @@ const roomRules = ({ room, teacher, strictName }) => {
   const ownRun = active => ({ $uid: { '.read': isSelf, '.write': `${isSelf} && newData.exists() && newData.child('userId').val() === $uid && ${active}` } })
   const teacherPrivate = { '.read': teacher, '.write': teacher }
   const teacherOnly = { '.read': signedIn, '.write': teacher }
+  // 破冰活動：開始、結束與判定限老師，同學只能寫入自己的結果
+  const focus = `${quizRoom}.child('focusGame')`
+  const buzzer = `${focus}.child('buzzerRound')`
+  const playing = `(${focus}.child('status').val() === 'playing' || ${focus}.child('status').val() === 'countdown')`
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -159,6 +163,32 @@ const roomRules = ({ room, teacher, strictName }) => {
       answers: { ...teacherPrivate, $uid: { '.read': isSelf, '.write': `${isSelf} && !data.exists() && newData.exists() && ${quizRoom}.child('current').child('active').val() === true` } },
       videoQuizRuns: { ...teacherPrivate, $quiz: { $round: ownRun(activeRound) } },
       videoQuizAnswers: { ...teacherPrivate, ...ownRun(`${quizRoom}.child('videoQuizSession').child('status').val() !== 'idle'`) },
+      focusAnswerKey: teacherPrivate,
+      focusGame: {
+        ...teacherOnly,
+        results: { $uid: { '.write': `${isSelf} && ${playing}` } },
+        buzzerRound: {
+          // 搶答：播放中且尚無人搶到時才能登記，先寫入者取得作答權
+          buzzedUser: { '.write': `${signedIn} && ${me}.isString() && !data.exists() && newData.child('uid').val() === ${me}.val() && ${buzzer}.child('status').val() === 'playing' && !${buzzer}.child('eliminatedUsers').child(${me}.val()).exists()` },
+          answer: { '.write': `${signedIn} && !data.exists() && newData.isNumber() && ${buzzer}.child('buzzedUser').child('uid').val() === ${me}.val() && (${buzzer}.child('status').val() === 'playing' || ${buzzer}.child('status').val() === 'buzzed')` }
+        }
+      },
+      buzzGame: { ...teacherOnly, results: { $uid: { '.write': `${isSelf} && !data.exists() && newData.exists() && ${quizRoom}.child('buzzGame').child('status').exists()` } } },
+      // 左右為難：只能寫自己的選擇並改選一次；人數由老師的裝置統計
+      dilemmaVotes: {
+        ...teacherPrivate,
+        $session: {
+          $question: {
+            counts: { '.read': signedIn },
+            votes: {
+              $uid: {
+                '.read': isSelf,
+                '.write': `${isSelf} && (newData.child('choice').val() === 'yes' || newData.child('choice').val() === 'no') && ((!data.exists() && newData.child('changes').val() === 0) || (data.child('changes').val() === 0 && newData.child('changes').val() === 1)) && ${focus}.child('sessionId').val() === $session && ('' + ${focus}.child('questionIndex').val()) === $question && ${focus}.child('revealed').val() !== true && ${focus}.child('status').val() === 'playing'`
+              }
+            }
+          }
+        }
+      },
       // 線上名單：代號以自己的裝置代號開頭才能寫入；歸零限老師
       presence: {
         '.read': signedIn,

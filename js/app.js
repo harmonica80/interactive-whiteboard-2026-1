@@ -14124,7 +14124,9 @@ class App {
       this.previewStudentActivity('gameFocus');
     }
 
-    db.ref('quiz/focusGame').set({
+    const isSongBuzzer = gameType === 'songQuiz' && songQuizPlayMode === 'buzzer';
+    const answerKeyId = isSongBuzzer ? `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}` : null;
+    const focusGame = {
       status: 'countdown',
       gameType: gameType,
       playMode: gameType === 'songQuiz' ? songQuizPlayMode : 'self',
@@ -14149,7 +14151,8 @@ class App {
       sequenceLength: gameType === 'memoryPosition' ? memoryLength : null,
       reverseMode: gameType === 'memoryPosition' ? memoryReverse : false,
       sequence: memorySequence,
-      questions: selectedQuestions,
+      answerKeyId,
+      questions: isSongBuzzer ? selectedQuestions.map((question, index) => this.hideSongAnswer(question, index, songQuizAudioMode)) : selectedQuestions,
       selectedTag: gameType === 'songQuiz' ? (
         (() => {
           const sel = this.getSelectedSongQuizTags();
@@ -14165,7 +14168,8 @@ class App {
       countdownSeconds: countdownSecs,
       countdownStartTime: Date.now(),
       results: null
-    }).then(() => {
+    };
+    db.ref('quiz').update({ focusGame, focusAnswerKey: isSongBuzzer ? { id: answerKeyId, questions: selectedQuestions } : null }).then(() => {
       this.showNotification('成功', '專注力/破冰遊戲已發起！');
       // 若為聽歌搶答或一字千金三個測驗單元，發起後自動無縫切換至前台測驗畫面
       if (autoSwitchFrontendTypes.includes(gameType)) {
@@ -14480,6 +14484,10 @@ class App {
   }
 
   handleFocusGameSync(game) {
+    game = this.prepareFocusGame(game);
+    // 不論老師停在哪個分頁，都由老師的裝置判定搶答與統計人數
+    this.judgeSongBuzzer?.(game);
+    window.dilemmaGame?.watch(this, game);
     if ((!game || game.gameType !== 'dilemma' || game.status !== 'playing') && window.dilemmaGame) window.dilemmaGame.detach();
     const prevStatus = this.focusPrevStatus;
     this.focusPrevStatus = game ? game.status : null;
@@ -16954,6 +16962,7 @@ class App {
   }
 
   judgeCharacterTest(uid, status) {
+    if (!this.isAdmin) return;
     db.ref(`quiz/focusGame/results/${uid}/status`).set(status)
       .then(() => {
         this.showNotification('成功', '評分已更新！');
@@ -19439,6 +19448,7 @@ class App {
   initAdminClassManagement() {
     this.watchStudentNotes();
     this.watchCheckInRewards();
+    this.watchFocusAnswerKey();
     if (this.isAdmin) this.quiz?.watchTeacherData?.(true);
     if (!this.isAdmin || this._stopWatchingClasses) return;
     if (!window.ClassRoomManager || typeof window.ClassRoomManager.onClassesChange !== 'function') return;
@@ -19772,7 +19782,7 @@ class App {
     const names = new Set([...Object.values(students), ...visibleStudents].flatMap(s => [s?.name, ...(s?.previousNames || [])]).filter(Boolean));
     for (const uid of uids) updates[`quiz/students/${uid}`] = null;
     for (const key of Object.keys(existing)) updates[`student_roster/${key}`] = null;
-    const clearPaths = ['student_reaction_counts', 'quiz/answers', 'quiz/stats', 'quiz/videoQuizAnswers', 'quiz/videoQuizRuns', 'quiz/videoQuizStats', 'quiz/videoQuizLastRound', 'videoQuiz/answers', 'presentation/submissions', 'quiz/focusGame', 'quiz/current', 'quiz/liveReactions', 'quiz/wordCloud/submissions', 'comments', 'attendance', 'points/settlements', 'quiz/whispers/items'];
+    const clearPaths = ['student_reaction_counts', 'quiz/answers', 'quiz/stats', 'quiz/videoQuizAnswers', 'quiz/videoQuizRuns', 'quiz/videoQuizStats', 'quiz/videoQuizLastRound', 'videoQuiz/answers', 'presentation/submissions', 'quiz/focusGame', 'quiz/focusAnswerKey', 'quiz/current', 'quiz/liveReactions', 'quiz/wordCloud/submissions', 'comments', 'attendance', 'points/settlements', 'quiz/whispers/items'];
     for (const path of clearPaths) updates[path] = null;
     updates['quiz/wordCloud/active/active'] = false;
     const grouped = window.currentClassCode ? ['activeGroups', 'groupSets'] : ['groups/activeGroups', 'groups/groupSets'];
@@ -24359,6 +24369,37 @@ class App {
       console.warn('無法讀取簽到記錄:', error);
     });
     this._stopWatchingCheckIn = () => ref.off('value', listener);
+  }
+
+  // 歌曲搶答與左右為難的正確答案另外存放，只有老師的裝置讀取
+  watchFocusAnswerKey() {
+    if (this._stopWatchingFocusKey || !this.isAdmin || typeof db === 'undefined' || !db) return;
+    const ref = db.ref('quiz/focusAnswerKey');
+    const listener = ref.on('value', snapshot => {
+      this.focusAnswerKey = snapshot.val();
+      if (this.isAdmin && this.focusAnswerKey && this.focusGame?.answerKeyId === this.focusAnswerKey.id) this.handleFocusGameSync(this.focusGame);
+    }, error => {
+      this._stopWatchingFocusKey = null;
+      console.warn('無法讀取測驗答案:', error);
+    });
+    this._stopWatchingFocusKey = () => ref.off('value', listener);
+  }
+
+  /**
+   * 整理收到的活動資料：老師端補上另外存放的答案；全班依已公布的答案顯示；
+   * 有人搶到作答權時，不等老師的裝置回應，立即視為已搶答。
+   */
+  prepareFocusGame(game) {
+    if (!game) return game;
+    const key = this.focusAnswerKey, round = game.buzzerRound;
+    if (this.isAdmin && key?.questions && key.id && key.id === game.answerKeyId) game = { ...game, questions: key.questions };
+    else if (round?.solution && Array.isArray(game.questions)) {
+      const questions = [...game.questions];
+      questions[Number(game.currentQuestionIndex || 0)] = round.solution;
+      game = { ...game, questions };
+    }
+    if (round?.status === 'playing' && round.buzzedUser) game = { ...game, buzzerRound: { ...round, status: 'buzzed', audioAction: 'pause', pendingBuzz: true } };
+    return game;
   }
 
   /**
@@ -31914,6 +31955,7 @@ function resetAll(options = {}) {
     // 遊戲與課堂活動
     'quiz/luckyWheel',
     'quiz/focusGame',
+    'quiz/focusAnswerKey',
     'quiz/buzzGame',
     'quiz/dilemmaVotes',
     'quiz/timer',
