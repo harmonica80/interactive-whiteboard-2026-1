@@ -138,3 +138,83 @@ test('未登入老師不能執行點數、簽到與出缺席操作', async () =>
   await phone.app.adminQuickAdjustPoints(uid, 5)
   assert.equal(JSON.stringify(server.value(ROOM)), before)
 })
+
+async function startSaving(teacher, mode = 'new', autoSave = true) {
+  teacher.fields.checkInAutoSaveCheck = { checked: autoSave }
+  Object.assign(teacher.app, { getAdminAllStudents() { return Object.entries(this.registeredStudents).map(([uid, s]) => ({ uid, name: s.name, avatar: 0 })) }, renderAttendanceCurrentStudentsList() {}, updateAttendanceStatsBar() {}, syncEmbedAttendanceFromSession() {}, updateAttendanceHistoryCountBadge() {}, switchEmbedAttendanceTab(tab) { this.openedTab = tab } })
+  await start(teacher, mode)
+}
+const receive = (server, teacher) => { teacher.app.activeCheckInRecords = checkIn(server).records || {} }
+const sessions = server => Object.values(server.value(`${ROOM}/attendance/sessions`) || {})
+
+test('截止後自動存入點名記錄；同一天補簽更新同一份並保留老師的修改', async () => {
+  for (const rules of [undefined, openRules]) {
+    const { server, teacher, uid, other } = await classroom(rules ? { rules } : {})
+    await startSaving(teacher)
+    const phone = await student(server, 'phone', uid), phone2 = await student(server, 'phone2', other)
+    assert.equal(await submit(server, phone, checkIn(server).code), '')
+    receive(server, teacher)
+    assert.ok(!('autoSave' in checkIn(server).status))
+    await teacher.app.stopDynamicCheckIn()
+    assert.equal(checkIn(server).active, false)
+    let [record, ...more] = sessions(server)
+    assert.equal(more.length, 0)
+    assert.equal(record.title, '早上')
+    assert.deepEqual([record.records[uid].status, record.records[other].status, record.records[uid].name], ['present', 'absent', '小明'])
+    assert.deepEqual([record.stats.present, record.stats.absent, record.stats.presentRate], [1, 1, '50%'])
+    assert.equal(checkIn(server).savedRound, checkIn(server).sessionId)
+    // 另一台老師裝置同時截止，或再按一次存檔，都不會重複或覆蓋
+    await teacher.db.ref(`attendance/sessions/${record.id}/records/${uid}/remark`).set('老師備註')
+    await teacher.app.applyCheckInToAttendanceSession()
+    assert.equal(sessions(server).length, 1)
+    assert.equal(sessions(server)[0].records[uid].remark, '老師備註')
+    // 補簽
+    await startSaving(teacher, 'makeup')
+    receive(server, teacher)
+    assert.equal(await submit(server, phone2, checkIn(server).code), '')
+    receive(server, teacher)
+    await teacher.app.stopDynamicCheckIn()
+    ;[record, ...more] = sessions(server)
+    assert.equal(more.length, 0)
+    assert.deepEqual([record.records[other].status, record.records[uid].remark, record.stats.presentRate], ['present', '老師備註', '100%'])
+    // 新的一輪另存一份
+    await startSaving(teacher)
+    await submit(server, phone, checkIn(server).code)
+    receive(server, teacher)
+    await teacher.app.stopDynamicCheckIn()
+    assert.equal(sessions(server).length, 2)
+  }
+})
+
+test('未勾選自動存檔、沒有人簽到時不存檔；可再手動存入；已標示請假的同學沿用', async () => {
+  const { server, teacher, uid, other } = await classroom()
+  await startSaving(teacher)
+  receive(server, teacher)
+  await teacher.app.stopDynamicCheckIn()
+  assert.equal(sessions(server).length, 0)
+  assert.match(teacher.app.notices.at(-1), /沒有同學簽到/)
+  await startSaving(teacher, 'new', false)
+  await submit(server, await student(server, 'phone', uid), checkIn(server).code)
+  receive(server, teacher)
+  await teacher.app.stopDynamicCheckIn()
+  assert.equal(sessions(server).length, 0)
+  teacher.app.currentAttendanceSession = { timestamp: Date.now(), classCode: 'A', records: { [other]: { status: 'leave', remark: '病假' } } }
+  await teacher.app.applyCheckInToAttendanceSession()
+  const [record] = sessions(server)
+  assert.deepEqual([record.records[other].status, record.records[other].remark, record.stats.leave], ['leave', '病假', 1])
+  assert.equal(teacher.app.openedTab, 'history')
+})
+
+test('登出前截止也會存檔；同學不能執行存檔', async () => {
+  const { server, teacher, uid } = await classroom()
+  await startSaving(teacher)
+  const phone = await student(server, 'phone', uid)
+  await submit(server, phone, checkIn(server).code)
+  receive(server, teacher)
+  const stopping = teacher.app.stopDynamicCheckIn({ leaving: true })
+  const leaving = teacher.window.auth.dbAuth.logout()
+  teacher.app.isAdmin = false
+  await Promise.all([stopping, leaving])
+  assert.equal(sessions(server).length, 1)
+  await assert.rejects(phone.app.saveCheckInAttendance({ sessionId: 'x' }), /請先登入/)
+})

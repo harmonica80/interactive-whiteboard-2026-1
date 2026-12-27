@@ -4141,7 +4141,7 @@ class App {
         } else if (this.currentAdminFeatureKey === 'classPoints') {
           this.renderAdminPointsPanel();
         } else if (this.currentAdminFeatureKey === 'classAttendance') {
-          this.renderAdminAttendancePanel();
+          this.refreshAdminAttendancePanel();
         } else if (this.currentAdminFeatureKey === 'classGroups') {
           if (window.groupManager) window.groupManager.renderAdminPanel();
         }
@@ -19170,7 +19170,7 @@ class App {
         } else if (this.currentAdminFeatureKey === 'classPoints') {
           this.renderAdminPointsPanel();
         } else if (this.currentAdminFeatureKey === 'classAttendance') {
-          this.renderAdminAttendancePanel();
+          this.refreshAdminAttendancePanel();
         } else if (this.currentAdminFeatureKey === 'classGroups') {
           if (window.groupManager) window.groupManager.renderAdminPanel();
         }
@@ -23607,6 +23607,12 @@ class App {
   }
 
   // ===== 教師端：線上點名與出缺勤管理專屬全頁面板業務 =====
+  // 名單有變動時只更新內容，不重建整頁；否則同學簽到加分後，老師會被帶離簽到畫面
+  refreshAdminAttendancePanel() {
+    if (document.getElementById('embedAttendanceCheckIn')) this.initCurrentAttendanceSession();
+    else this.renderAdminAttendancePanel();
+  }
+
   renderAdminAttendancePanel() {
     const classCode = (window.ClassRoomManager && typeof window.ClassRoomManager.getActiveClassCode === 'function')
       ? window.ClassRoomManager.getActiveClassCode()
@@ -23861,6 +23867,11 @@ class App {
                   🆕 全新一輪簽到
                 </span>
               `}
+              ${state.autoSave ? `
+                <span style="background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); padding: 3px 10px; border-radius: 8px; font-size: 14px; font-weight: bold;">
+                  📋 截止後自動存檔
+                </span>
+              ` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
               <button id="btnCheckInFullscreen" type="button" class="presentation-tool-btn" onclick="window.app && window.app.toggleCheckInFullscreen()" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;">
@@ -23963,6 +23974,9 @@ class App {
 
     const records = this.activeCheckInRecords || {};
     const hasPreviousRecords = Object.keys(records).length > 0;
+    // 隔天再發起時預設為全新一輪，避免把前一天的出席算進來
+    const preferMakeup = hasPreviousRecords && this.isSameDay(state?.startedAt);
+    const isSaved = Boolean(state?.savedRound && state.savedRound === state.sessionId);
     const signedList = Object.values(records);
     signedList.sort((a, b) => (a.time || 0) - (b.time || 0));
 
@@ -23974,7 +23988,7 @@ class App {
             <span>🚀</span> 發起限時動態驗證碼簽到
           </div>
           <p style="font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.5;">
-            系統將於大螢幕投影 4 位數動態驗證碼，同學在自己裝置輸入正確即可完成簽到並自動獲得點數獎勵；結束後可一鍵套入本次點名單或匯出 CSV 報表。
+            系統將於大螢幕投影 4 位數動態驗證碼，同學在自己裝置輸入正確即可完成簽到並自動獲得點數獎勵；截止後可自動存入點名記錄，也可以匯出 CSV 報表。
           </p>
 
           <!-- 簽到名稱 -->
@@ -23990,7 +24004,7 @@ class App {
             <div style="font-size: 14px; font-weight: bold; color: var(--text-primary);">🎯 簽到發起模式：</div>
             <div style="display: flex; flex-direction: column; gap: 8px; background: var(--bg-input); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
               <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 14px; color: var(--text-primary); margin: 0;">
-                <input type="radio" name="checkInModeRadio" value="new" ${!hasPreviousRecords ? 'checked' : ''} style="margin-top: 3px; cursor: pointer;">
+                <input type="radio" name="checkInModeRadio" value="new" ${!preferMakeup ? 'checked' : ''} style="margin-top: 3px; cursor: pointer;">
                 <div>
                   <span style="font-weight: bold;">🆕 全新一輪簽到（全員重新簽到）</span>
                   <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
@@ -23999,7 +24013,7 @@ class App {
                 </div>
               </label>
               <label style="display: flex; align-items: flex-start; gap: 8px; cursor: ${hasPreviousRecords ? 'pointer' : 'not-allowed'}; font-size: 14px; color: var(--text-primary); margin: 0; border-top: 1px solid var(--border-color); padding-top: 8px; opacity: ${hasPreviousRecords ? '1' : '0.6'};">
-                <input type="radio" name="checkInModeRadio" value="makeup" ${hasPreviousRecords ? 'checked' : ''} ${!hasPreviousRecords ? 'disabled' : ''} style="margin-top: 3px; cursor: ${hasPreviousRecords ? 'pointer' : 'not-allowed'};">
+                <input type="radio" name="checkInModeRadio" value="makeup" ${preferMakeup ? 'checked' : ''} ${!hasPreviousRecords ? 'disabled' : ''} style="margin-top: 3px; cursor: ${hasPreviousRecords ? 'pointer' : 'not-allowed'};">
                 <div>
                   <span style="font-weight: bold;">🔄 補簽模式（保留前次已簽到名冊）</span>
                   <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
@@ -24032,6 +24046,14 @@ class App {
             </label>
           </div>
 
+          <!-- 截止後自動存檔 -->
+          <div style="display: flex; align-items: center; gap: 10px; background: var(--bg-input); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+            <input type="checkbox" id="checkInAutoSaveCheck" checked style="width: 18px; height: 18px; flex-shrink: 0; cursor: pointer;">
+            <label for="checkInAutoSaveCheck" style="font-size: 14px; font-weight: bold; color: var(--text-primary); cursor: pointer; margin: 0;">
+              📋 時間到或截止簽到後，自動存入點名記錄（已簽到為出席，未簽到為缺席）
+            </label>
+          </div>
+
           <!-- 啟動按鈕 -->
           <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
             <button type="button" class="presentation-tool-btn purple" onclick="window.app && window.app.startDynamicCheckIn()" style="font-size: 16px; padding: 10px 28px; border-radius: 10px; font-weight: bold;">
@@ -24047,10 +24069,17 @@ class App {
               <div style="font-size: 16px; font-weight: bold; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
                 <span>📋</span> 前次限時簽到成果（共 ${signedList.length} 位同學完成簽到）
               </div>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" class="presentation-tool-btn green" onclick="window.app && window.app.applyCheckInToAttendanceSession()" style="font-size: 14px; padding: 6px 14px; border-radius: 8px; font-weight: bold;">
-                  📋 套入當堂點名單並存檔
-                </button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                ${isSaved ? `
+                  <span role="status" style="display: inline-flex; align-items: center; font-size: 14px; font-weight: bold; color: var(--text-primary);">✅ 已存入點名記錄</span>
+                  <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.switchEmbedAttendanceTab('history')" style="font-size: 14px; padding: 6px 14px; border-radius: 8px; font-weight: bold;">
+                    📜 查看點名記錄
+                  </button>
+                ` : `
+                  <button type="button" class="presentation-tool-btn green" onclick="window.app && window.app.applyCheckInToAttendanceSession()" style="font-size: 14px; padding: 6px 14px; border-radius: 8px; font-weight: bold;">
+                    📋 存入點名記錄
+                  </button>
+                `}
                 <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.exportCheckInCsv()" style="font-size: 14px; padding: 6px 14px; border-radius: 8px;">
                   📥 匯出簽到記錄 CSV
                 </button>
@@ -24194,6 +24223,8 @@ class App {
     const rewardCheck = document.getElementById('checkInRewardPointsCheck');
     const rewardPoints = (rewardCheck && rewardCheck.checked) ? 1 : 0;
 
+    const autoSave = document.getElementById('checkInAutoSaveCheck')?.checked !== false;
+
     // 取得簽到發起模式 (new / makeup)
     const modeRadio = document.querySelector('input[name="checkInModeRadio"]:checked');
     const mode = modeRadio ? modeRadio.value : 'new';
@@ -24212,12 +24243,17 @@ class App {
       duration,
       expireAt,
       rewardPoints,
+      autoSave,
       startedAt: Date.now()
     };
 
     // 清除前次記錄或更換獎勵點數前，先補發尚未入帳的點數
     try {
-      await this.settleCheckInRewards((await db.ref('attendance/activeCheckIn').once('value')).val());
+      const previous = (await db.ref('attendance/activeCheckIn').once('value')).val();
+      await this.settleCheckInRewards(previous);
+      // 同一天的補簽更新同一份點名記錄，不另外新增，避免出缺勤重複計算
+      const continued = mode === 'makeup' && this.isSameDay(previous?.startedAt) && previous.attendanceId;
+      this.activeCheckInState.attendanceId = continued || `att_${sessionId}`;
     } catch (e) {
       this.activeCheckInState = null;
       this.showNotification('簽到未啟動', '前一次簽到的獎勵點數尚未入帳，請檢查網路後再試一次。');
@@ -24265,7 +24301,9 @@ class App {
     if (!this.isAdmin || this._startingCheckIn || !checkIn?.sessionId) return;
     const { records, status, ...remote } = checkIn, local = this.activeCheckInState;
     if (!remote.active) {
-      if (local?.active) { local.active = false; this.renderAttendanceCheckInPanel(); }
+      const savedElsewhere = local?.sessionId === remote.sessionId && remote.savedRound && local.savedRound !== remote.savedRound;
+      if (savedElsewhere) local.savedRound = remote.savedRound;
+      if (local?.active || savedElsewhere) { local.active = false; this.renderAttendanceCheckInPanel(); }
       return;
     }
     if (local?.active && local.sessionId === remote.sessionId) { local.expireAt = remote.expireAt; return; }
@@ -24332,9 +24370,14 @@ class App {
     }
   }
 
-  // 🛑 教師端截止簽到
-  async stopDynamicCheckIn() {
+  isSameDay(time) {
+    return Boolean(time) && new Date(time).toDateString() === new Date().toDateString();
+  }
+
+  // 🛑 教師端截止簽到；leaving 代表老師正要登出，資料必須立即送出
+  async stopDynamicCheckIn({ leaving = false } = {}) {
     if (!this.isAdmin) return;
+    const checkIn = this.activeCheckInState;
     if (this.checkInTimerId) {
       clearInterval(this.checkInTimerId);
       this.checkInTimerId = null;
@@ -24345,8 +24388,14 @@ class App {
     }
 
     const db = window.db;
+    let saving = null;
     if (db) {
-      await db.ref('attendance/activeCheckIn').update({ active: false, status: { active: false } });
+      const stopping = db.ref('attendance/activeCheckIn').update({ active: false, status: { active: false } });
+      if (leaving && checkIn?.autoSave) {
+        saving = this.saveCheckInAttendance(checkIn, { leaving });
+        saving.catch(() => {});
+      }
+      await stopping;
     }
 
     if (document.fullscreenElement) {
@@ -24354,9 +24403,17 @@ class App {
     }
 
     this.renderAttendanceCheckInPanel();
+    // 截止寫入完成後，最後一刻送出的簽到也已收到，這時才整理點名記錄
     const count = Object.keys(this.activeCheckInRecords || {}).length;
-    if (this.showNotification) {
-      this.showNotification(`🏁 限時動態簽到已截止！共有 ${count} 位同學完成簽到。`);
+    const title = `🏁 限時動態簽到已截止！共有 ${count} 位同學完成簽到。`;
+    if (!db || !checkIn?.autoSave) { this.showNotification(title); return; }
+    if (!count) { this.showNotification(title, '沒有同學簽到，未存入點名記錄。'); return; }
+    try {
+      const stats = await (saving || this.saveCheckInAttendance(checkIn));
+      this.showNotification(title, `已存入點名記錄：出席 ${stats.present} 人、缺席 ${stats.absent} 人，出席率 ${stats.presentRate}。`);
+    } catch (error) {
+      console.warn('簽到存入點名記錄失敗:', error);
+      this.showNotification(title, '點名記錄未存檔，請檢查網路後，按「存入點名記錄」再試一次。');
     }
   }
 
@@ -24384,89 +24441,85 @@ class App {
     }
   }
 
-  // 📋 將簽到結果套入當堂點名單並存檔
-  async applyCheckInToAttendanceSession() {
-    if (!this.isAdmin) return;
-    const students = this.getAdminAllStudents();
-    if (students.length === 0) {
-      if (this.showNotification) this.showNotification('⚠️ 目前班級無任何學生資料可套用。');
-      return;
+  /**
+   * 將簽到結果存成點名記錄。每次簽到只存一份：老師同時開著多台裝置時不會重複；
+   * 同一天補簽則更新原本的記錄，已由老師改過的出缺席與備註會保留。
+   */
+  async saveCheckInAttendance(checkIn, { leaving = false } = {}) {
+    if (!this.isAdmin) throw new Error('請先登入教師管理後台。');
+    const signed = { ...this.activeCheckInRecords };
+    if (!Object.keys(signed).length) throw new Error('沒有同學簽到');
+    // 重新整理後接續截止時，名冊可能還沒載入
+    if (!leaving) this.registeredStudents = this.withStudentNotes((await db.ref('quiz/students').once('value')).val() || {});
+
+    // 只列名冊與已簽到的同學；老師的裝置或尚未取名的訪客不算缺席
+    const students = new Map(this.getAdminAllStudents().filter(student => this.registeredStudents?.[student.uid]).map(student => [student.uid, student]));
+    for (const [uid, record] of Object.entries(signed)) if (!students.has(uid)) students.set(uid, { uid, name: record.name || '同學', avatar: record.avatar ?? 0 });
+    const classCode = window.ClassRoomManager?.getActiveClassCode?.() || window.currentClassCode || '';
+    // 老師當天已在「本次課堂點名」標示請假或遲到的同學，未簽到時沿用
+    const roll = this.isSameDay(this.currentAttendanceSession?.timestamp) && this.currentAttendanceSession.classCode === classCode ? this.currentAttendanceSession.records : {};
+    const records = {};
+    for (const [uid, student] of students) {
+      const time = signed[uid]?.time, marked = !signed[uid] && ['leave', 'late'].includes(roll[uid]?.status) && roll[uid];
+      records[uid] = {
+        name: student.name,
+        avatar: student.avatar ?? 0,
+        isOnline: Boolean(student.isOnline),
+        status: signed[uid] ? 'present' : marked ? marked.status : 'absent',
+        remark: marked ? marked.remark || '' : signed[uid] ? `限時簽到出席${time ? ` (${new Date(time).toLocaleTimeString('zh-TW', { hour12: false })})` : ''}` : '限時簽到未簽到',
+        checkInTime: signed[uid] ? time || Date.now() : null
+      };
     }
 
-    const checkInRecords = this.activeCheckInRecords || {};
-    const title = (this.activeCheckInState && this.activeCheckInState.title)
-      ? this.activeCheckInState.title
-      : `${new Date().toLocaleDateString('zh-TW')} 限時簽到點名`;
-
-    // 依系統標準結構構建 records 物件: { [uid]: { status: 'present'|'absent', remark: '...' } }
-    const studentStatusMap = {};
-    let presentCount = 0;
-    let absentCount = 0;
-
-    students.forEach(st => {
-      const isSigned = !!checkInRecords[st.uid];
-      if (isSigned) {
-        presentCount++;
-        const rec = checkInRecords[st.uid];
-        const timeStr = (rec && rec.time) ? new Date(rec.time).toLocaleTimeString('zh-TW', { hour12: false }) : '';
-        studentStatusMap[st.uid] = {
-          status: 'present',
-          remark: timeStr ? `限時簽到出席 (${timeStr})` : '限時簽到出席'
-        };
-      } else {
-        absentCount++;
-        studentStatusMap[st.uid] = {
-          status: 'absent',
-          remark: '限時簽到未簽到'
-        };
-      }
+    const id = checkIn.attendanceId || `att_${checkIn.sessionId}`;
+    const title = checkIn.title || `${new Date().toLocaleDateString('zh-TW')} 限時簽到點名`;
+    let saved;
+    await db.ref(`attendance/sessions/${id}`).transaction(current => {
+      saved = current;
+      if (current?.checkInSessionId === checkIn.sessionId) return undefined; // 這次簽到已經存過
+      const merged = { ...records };
+      for (const [uid, record] of Object.entries(current?.records || {})) if (!signed[uid] || record.status !== 'absent') merged[uid] = record;
+      const stats = { total: 0, present: 0, late: 0, leave: 0, absent: 0 };
+      for (const { status } of Object.values(merged)) { stats.total++; if (status in stats) stats[status]++; }
+      stats.presentRate = `${Math.round((stats.present / stats.total) * 100)}%`;
+      const now = Date.now();
+      saved = {
+        id, title, stats, records: merged,
+        timestamp: current?.timestamp || (checkIn.expireAt ? Math.min(now, checkIn.expireAt) : now),
+        classCode: classCode || 'default',
+        checkInSessionId: checkIn.sessionId
+      };
+      return saved;
     });
+    checkIn.savedRound = checkIn.sessionId;
+    db.ref('attendance/activeCheckIn/savedRound').set(checkIn.sessionId).catch(() => {});
 
-    const total = students.length;
-    const presentRate = total > 0 ? `${Math.round((presentCount / total) * 100)}%` : '0%';
-    const now = Date.now();
-    const sessionId = `att_${now}`;
-    const classCode = (window.ClassRoomManager && typeof window.ClassRoomManager.getActiveClassCode === 'function')
-      ? window.ClassRoomManager.getActiveClassCode()
-      : (window.currentClassCode || '');
-
-    const sessionData = {
-      id: sessionId,
-      title,
-      timestamp: now,
-      classCode: classCode || 'default',
-      stats: {
-        total,
-        present: presentCount,
-        late: 0,
-        leave: 0,
-        absent: absentCount,
-        presentRate
-      },
-      records: studentStatusMap
-    };
-
-    // 儲存至 Firebase 點名資料庫
-    const db = window.db;
-    if (db) {
-      const updates = {};
-      updates[`attendance/sessions/${sessionId}`] = sessionData;
-      await db.ref().update(updates);
+    if (!leaving) {
+      // 同步「本次課堂點名」
+      this.currentAttendanceSession = { title: saved.title, timestamp: saved.timestamp, classCode, records: saved.records };
+      this.renderAttendanceCurrentStudentsList();
+      this.updateAttendanceStatsBar();
+      this.syncEmbedAttendanceFromSession();
+      this.updateAttendanceHistoryCountBadge();
+      if (document.getElementById('embedAttendanceHistory')?.style.display === 'block') this.renderEmbedAttendanceHistory();
+      this.renderAttendanceCheckInPanel();
     }
+    return saved.stats;
+  }
 
-    // 同步更新記憶體中當前點名 session
-    this.currentAttendanceSession = {
-      title,
-      timestamp: now,
-      records: studentStatusMap
-    };
-
-    // 更新點名單次數徽章，並切換至「📜 歷史點名記錄」分頁讓老師立刻檢視
-    this.updateAttendanceHistoryCountBadge();
-    this.switchEmbedAttendanceTab('history');
-
-    if (this.showNotification) {
-      this.showNotification(`🎉 已成功將限時簽到存檔為正式點名記錄！（出席：${presentCount} 人 · 缺席：${absentCount} 人，出席率：${presentRate}）`);
+  // 📋 未勾選自動存檔時，由老師按下按鈕存入
+  async applyCheckInToAttendanceSession() {
+    if (!this.isAdmin || this._savingCheckIn || !this.activeCheckInState) return;
+    this._savingCheckIn = true;
+    try {
+      const stats = await this.saveCheckInAttendance(this.activeCheckInState);
+      this.switchEmbedAttendanceTab('history');
+      this.showNotification('已存入點名記錄', `出席 ${stats.present} 人、缺席 ${stats.absent} 人，出席率 ${stats.presentRate}。`);
+    } catch (error) {
+      console.warn('簽到存入點名記錄失敗:', error);
+      this.showNotification('點名記錄未存檔', '請檢查網路後再試一次。');
+    } finally {
+      this._savingCheckIn = false;
     }
   }
 
@@ -26421,6 +26474,7 @@ class App {
       });
       this.currentAttendanceSession = {
         title: (titleInputEmbed && titleInputEmbed.value) || (titleInputModal && titleInputModal.value) || defaultTitle,
+        timestamp: Date.now(),
         classCode: classCode,
         records
       };
@@ -31952,7 +32006,7 @@ async function submitTeacherSetup() {
 }
 
 function logoutAdmin(isAutoIdleLogout = false) {
-  if (window.app.activeCheckInState?.active) window.app.stopDynamicCheckIn(); // 登出前先截止進行中的簽到
+  if (window.app.activeCheckInState?.active) window.app.stopDynamicCheckIn({ leaving: true }); // 登出前先截止進行中的簽到並存檔
   window.presentationManager?.prepareTeacherLogout(); // 登出前先結束同步簡報並存妥暫存
   window.app.activeCheckInState = null;
   window.app.isAdmin = false;

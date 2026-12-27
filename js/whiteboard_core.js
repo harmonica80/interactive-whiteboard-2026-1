@@ -703,11 +703,33 @@
     if (el) el.style.pointerEvents = canModifyObject(obj) ? 'auto' : 'none';
   }
 
-  // 範本物件一律放在同層的最下面，並維持彼此的先後順序
-  function insertTemplateElement(layer, el, id) {
-    el.dataset.tpl = id;
-    const next = [...layer.children].find(child => (child.dataset.tpl ? child.dataset.tpl > id : child.tagName.toLowerCase() !== 'defs'));
-    layer.insertBefore(el, next || null);
+  // ===== 圖層順序 =====
+  // 筆跡、圖形、圖片、文字與便利貼放在同一層依序疊放：沒有調整過的物件依建立時間，調整過的以 z 為準。
+  // 範本固定在最下面，依編號排列，區塊與線條在文字下方。
+  const HTML_OBJECT_TYPES = ['sticky', 'text', 'image'];
+
+  function stackKey(obj) {
+    if (obj.tpl) return { layer: 0, z: HTML_OBJECT_TYPES.includes(obj.type) ? 1 : 0, id: obj.id };
+    return { layer: 1, z: typeof obj.z === 'number' ? obj.z : Number(/^obj_(\d{12,})/.exec(obj.id)?.[1]) || 0, id: obj.id };
+  }
+
+  const compareStackKeys = (a, b) => a.layer - b.layer || a.z - b.z || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const compareStack = (a, b) => compareStackKeys(stackKey(a), stackKey(b));
+
+  function placeInStack(node, obj) {
+    const key = node.stackKey = stackKey(obj), layer = els.htmlLayer;
+    const previous = node.previousElementSibling, next = node.nextElementSibling;
+    if (node.parentElement === layer && (!previous || compareStackKeys(previous.stackKey, key) <= 0) && (!next || compareStackKeys(key, next.stackKey) <= 0)) return;
+    let below = layer.lastElementChild;
+    while (below && (below === node || compareStackKeys(below.stackKey, key) > 0)) below = below.previousElementSibling;
+    if (below) below.after(node);
+    else layer.prepend(node);
+  }
+
+  // 新物件一律在最上層；各裝置的時鐘可能不同，時間較舊時改用明確的順序
+  function stackOnTop(obj) {
+    const top = Math.max(0, ...Object.values(state.objects).filter(item => item && !item.tpl && item.id !== obj.id).map(item => stackKey(item).z));
+    if (stackKey(obj).z <= top) obj.z = top + 1;
   }
 
   function isTemplateChanged() {
@@ -1547,7 +1569,7 @@
     const htmlEl = document.getElementById(`html_obj_${id}`);
     if (htmlEl) htmlEl.remove();
     const svgEl = document.getElementById(`svg_obj_${id}`);
-    if (svgEl) svgEl.remove();
+    if (svgEl) svgEl.closest('.svg-object').remove();
     const badgeEl = document.getElementById(`badge_obj_${id}`);
     if (badgeEl) badgeEl.remove();
   }
@@ -1567,8 +1589,7 @@
       el.id = `html_obj_${obj.id}`;
       el.className = 'board-text';
       el.innerHTML = `<div class="obj-author-badge" id="badge_obj_${obj.id}"></div><div class="sticky-content" contenteditable="false" spellcheck="false"></div>`;
-      if (obj.tpl) insertTemplateElement(els.htmlLayer, el, obj.id);
-      else els.htmlLayer.appendChild(el);
+      if (obj.tpl) el.dataset.tpl = obj.id;
       bindObjectInteraction(el, obj);
       const content = el.querySelector('.sticky-content');
       content.ondblclick = (event) => {
@@ -1580,6 +1601,7 @@
       content.onkeydown = (event) => { if (event.key === 'Escape') { event.preventDefault(); content.blur(); } };
       content.onblur = () => finishTextEditing(obj.id);
     }
+    placeInStack(el, obj);
     el.style.left = obj.x + 'px';
     el.style.top = obj.y + 'px';
     el.style.width = obj.width ? obj.width + 'px' : 'max-content';
@@ -1613,6 +1635,7 @@
       x: Math.round(x), y: Math.round(y - fontSize * 0.7),
       text: '', color: state.currentColor, fontSize
     };
+    stackOnTop(obj);
     state.objects[obj.id] = obj;
     renderTextDOM(obj);
     startTextEditing(obj);
@@ -1664,9 +1687,9 @@
       el = document.createElement('div');
       el.id = `html_obj_${obj.id}`;
       el.className = 'board-sticky-note';
-      els.htmlLayer.appendChild(el);
       bindObjectInteraction(el, obj);
     }
+    placeInStack(el, obj);
 
     el.style.left = obj.x + 'px';
     el.style.top = obj.y + 'px';
@@ -1723,9 +1746,9 @@
       el = document.createElement('div');
       el.id = `html_obj_${obj.id}`;
       el.className = 'board-image-item';
-      els.htmlLayer.appendChild(el);
       bindObjectInteraction(el, obj);
     }
+    placeInStack(el, obj);
 
     el.style.left = obj.x + 'px';
     el.style.top = obj.y + 'px';
@@ -1848,15 +1871,23 @@
     let el = document.getElementById(`svg_obj_${obj.id}`);
     const shouldRecreate = el && obj.type === 'arrow' && el.tagName.toLowerCase() !== 'path';
     if (!el || shouldRecreate) {
-      if (shouldRecreate) el.remove();
+      if (shouldRecreate) el.closest('.svg-object').remove();
       if (obj.type === 'pen' || obj.type === 'arrow' || obj.type === 'line') el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       else if (obj.type === 'rect') el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       else if (obj.type === 'circle') el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       el.id = `svg_obj_${obj.id}`;
-      if (obj.tpl) insertTemplateElement(els.svgLayer, el, obj.id);
-      else els.svgLayer.appendChild(el);
+      // 每個筆跡與圖形各自成為一個圖層物件，才能與圖片、文字互相疊放
+      const wrapper = document.createElement('div');
+      wrapper.className = 'svg-object';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.append(el);
+      wrapper.append(svg);
+      if (obj.tpl) el.dataset.tpl = obj.id;
       bindSvgInteraction(el, obj);
     }
+    const wrapper = el.closest('.svg-object');
+    wrapper.firstElementChild.style.mixBlendMode = obj.highlighter ? 'multiply' : '';
+    placeInStack(wrapper, obj);
 
     if (obj.type === 'pen') {
       applyPenStyle(el, obj);
@@ -1911,7 +1942,7 @@
       badgeEl.id = `badge_obj_${obj.id}`;
       badgeEl.className = 'obj-author-badge';
       badgeEl.textContent = obj.author || '同學';
-      els.htmlLayer.appendChild(badgeEl);
+      wrapper.append(badgeEl);
     }
     const bx = obj.x !== undefined ? obj.x : (obj.x1 !== undefined ? Math.min(obj.x1, obj.x2) : (obj.cx - (obj.rx || 0)));
     const by = obj.y !== undefined ? obj.y : (obj.y1 !== undefined ? Math.min(obj.y1, obj.y2) : (obj.cy - (obj.ry || 0)));
@@ -2880,7 +2911,7 @@
     const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const offset = Math.round(30 / Math.min(1, state.view.zoom || 1));
     const idMap = new Map();
-    const copies = [...sources.values()].sort((a, b) => (a.tpl && b.tpl ? (a.id < b.id ? -1 : 1) : 0)).map((source, index) => {
+    const copies = [...sources.values()].sort(compareStack).map((source, index) => {
       const { _loadedImg, ...plain } = source;
       const copy = JSON.parse(JSON.stringify(plain));
       const order = String(index).padStart(3, '0');
@@ -2889,6 +2920,7 @@
       idMap.set(source.id, copy.id);
       ['part', 'owner', 'from', 'to'].forEach(key => { if (copiedParts.has(copy[key])) copy[key] += `_${stamp}`; });
       if (!source.tpl) {
+        delete copy.z;
         copy.author = myName;
         copy.authorId = myClientId;
       }
@@ -2903,6 +2935,7 @@
       return copy;
     });
     copies.forEach(copy => {
+      if (!copy.tpl) stackOnTop(copy);
       state.objects[copy.id] = copy;
       renderObject(copy);
       pushObjectUpdate(copy);
@@ -2914,45 +2947,54 @@
     flashToast(selected.length > 1 ? `✅ 已複製 ${selected.length} 個物件` : '✅ 已複製物件');
   }
 
-  // 調整物件圖層順序 (Item 5)
+  // 調整物件圖層順序；上移與下移以畫面上有重疊的物件為準，按一次就看得出變化
   function reorderSelectedLayers(action) {
-    if (!state.selectedObjIds || state.selectedObjIds.length === 0) return;
-    const objs = state.selectedObjIds.map(id => state.objects[id]).filter(Boolean);
-    if (objs.length === 0) return;
+    const selected = (state.selectedObjIds || []).map(id => state.objects[id]).filter(obj => obj && canModifyObject(obj));
+    if (!selected.length) return;
+    const objs = selected.filter(obj => !obj.tpl).sort(compareStack);
+    if (!objs.length) {
+      flashToast('範本固定在最下層，無法調整圖層');
+      return;
+    }
+    const ids = new Set(objs.map(obj => obj.id));
+    const before = new Map(objs.map(obj => [obj.id, JSON.parse(JSON.stringify(obj))]));
+    const stack = () => Object.values(state.objects).filter(obj => obj && !obj.tpl).sort(compareStack);
+    const z = obj => stackKey(obj).z;
+    const overlaps = (a, b) => {
+      const p = getObjBounds(a), q = getObjBounds(b);
+      return p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height;
+    };
 
-    const beforeList = objs.map(o => JSON.parse(JSON.stringify(o)));
-
-    objs.forEach(obj => {
-      if (!canModifyObject(obj)) return;
-      const htmlEl = document.getElementById(`html_obj_${obj.id}`);
-      const svgEl = document.getElementById(`svg_obj_${obj.id}`);
-      const el = htmlEl || svgEl;
-      if (!el || !el.parentElement) return;
-
-      const parent = el.parentElement;
-      if (action === 'front') {
-        parent.appendChild(el);
-      } else if (action === 'back') {
-        parent.insertBefore(el, parent.firstChild);
-      } else if (action === 'forward') {
-        if (el.nextSibling) {
-          parent.insertBefore(el.nextSibling, el);
-        }
-      } else if (action === 'backward') {
-        if (el.previousSibling) {
-          parent.insertBefore(el, el.previousSibling);
-        }
+    const up = action === 'front' || action === 'forward';
+    if (action === 'front' || action === 'back') {
+      const others = stack().filter(obj => !ids.has(obj.id));
+      const edge = others[up ? others.length - 1 : 0];
+      const moved = edge && objs.some(obj => (up ? compareStack(obj, edge) < 0 : compareStack(obj, edge) > 0));
+      if (moved) objs.forEach((obj, index) => { obj.z = up ? z(edge) + 1 + index : z(edge) - objs.length + index; });
+    } else {
+      for (const obj of up ? [...objs].reverse() : objs) {
+        const list = stack(), at = list.indexOf(obj), step = up ? 1 : -1;
+        let target = at + step;
+        while (list[target] && (ids.has(list[target].id) || !overlaps(obj, list[target]))) target += step;
+        if (!list[target]) continue;
+        const beyond = list[target + step];
+        const middle = beyond ? (z(list[target]) + z(beyond)) / 2 : z(list[target]) + step;
+        obj.z = middle === z(list[target]) ? middle + step * 0.001 : middle;
       }
+    }
 
-      const allChildren = Array.from(parent.children);
-      obj.order = allChildren.indexOf(el);
-      pushObjectUpdate(obj, beforeList.find(item => item.id === obj.id));
+    const changed = objs.filter(obj => obj.z !== before.get(obj.id).z);
+    if (!changed.length) {
+      flashToast(up ? '已經在最上層' : '已經在最下層');
+      return;
+    }
+    changed.forEach(obj => {
+      renderObject(obj);
+      pushObjectUpdate(obj, before.get(obj.id));
     });
+    pushHistoryAction({ type: 'update', before: changed.map(obj => before.get(obj.id)), after: JSON.parse(JSON.stringify(changed)) });
 
-    const afterList = objs.map(o => JSON.parse(JSON.stringify(o)));
-    pushHistoryAction({ type: 'update', before: beforeList, after: afterList });
-
-    flashToast(`已調整圖層順序`);
+    flashToast('已調整圖層順序');
     updateSelectionActionBar();
   }
 
@@ -3190,6 +3232,7 @@
         d: `M ${pos.x.toFixed(1)} ${pos.y.toFixed(1)}`,
         points: [pos]
       };
+      stackOnTop(state.activeDrawing);
       state.objects[objId] = state.activeDrawing;
       renderSvgElement(state.activeDrawing);
     }
@@ -3209,6 +3252,7 @@
         startX: pos.x,
         startY: pos.y
       };
+      stackOnTop(state.activeDrawing);
       state.objects[objId] = state.activeDrawing;
       renderSvgElement(state.activeDrawing);
     }
@@ -3228,6 +3272,7 @@
         startX: pos.x,
         startY: pos.y
       };
+      stackOnTop(state.activeDrawing);
       state.objects[objId] = state.activeDrawing;
       renderSvgElement(state.activeDrawing);
     }
@@ -3245,6 +3290,7 @@
         x2: pos.x,
         y2: pos.y
       };
+      stackOnTop(state.activeDrawing);
       state.objects[objId] = state.activeDrawing;
       renderSvgElement(state.activeDrawing);
     }
@@ -3601,6 +3647,7 @@
       text: text,
       bg: '#fef08a'
     };
+    stackOnTop(stickyObj);
     state.objects[objId] = stickyObj;
     renderStickyNoteDOM(stickyObj);
     pushObjectUpdate(stickyObj);
@@ -3659,6 +3706,7 @@
         height: h,
         src: src
       };
+      stackOnTop(imgObj);
       state.objects[objId] = imgObj;
       renderImageDOM(imgObj);
       pushObjectUpdate(imgObj);
@@ -4393,7 +4441,7 @@
     ctx.fillStyle = themeBg;
     ctx.fillRect(0, 0, cw, ch);
 
-    const objs = Object.values(state.objects || {});
+    const objs = Object.values(state.objects || {}).sort(compareStack);
     const vpRect = els.canvasViewport.getBoundingClientRect();
     const vpWorldTL = screenToWorld(vpRect.left, vpRect.top);
     const vpWorldBR = screenToWorld(vpRect.right, vpRect.bottom);
@@ -5256,8 +5304,7 @@
       ctx.drawImage(sheet, 0, 0);
     }
 
-    const all = Object.values(pageObjects || {});
-    const objs = [...all.filter(obj => obj.tpl).sort((a, b) => (a.id < b.id ? -1 : 1)), ...all.filter(obj => !obj.tpl)];
+    const objs = Object.values(pageObjects || {}).sort(compareStack);
     // 預載圖片
     const imgPromises = [];
     objs.forEach(obj => {

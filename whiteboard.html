@@ -773,7 +773,7 @@
       color: #ffffff;
     }
 
-    /* SVG 繪圖層 (筆劃、形狀、箭頭) */
+    /* 老師書寫中的即時筆跡，疊在所有物件上方 */
     #svgLayer {
       position: absolute;
       top: 0;
@@ -782,7 +782,22 @@
       pointer-events: none;
     }
 
-    #svgLayer * {
+    /* 筆跡、形狀與箭頭：每個物件各自一層，與圖片、文字依序疊放 */
+    .svg-object,
+    .svg-object > svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    .svg-object > svg {
+      width: 1px;
+      height: 1px;
+      overflow: visible;
+    }
+
+    .svg-object > svg > * {
       pointer-events: auto;
     }
 
@@ -2114,16 +2129,10 @@
         <div id="canvasWorld">
           <!-- 頁面範本 (墊在最下層，不可選取與擦除) -->
           <div id="templateLayer" aria-hidden="true"></div>
-          <!-- 向量繪圖層 (SVG) -->
-          <svg id="svgLayer" width="10000" height="10000">
-            <defs>
-              <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                <polygon points="0 0, 10 3.5, 0 7" fill="#f97316"/>
-              </marker>
-            </defs>
-          </svg>
-          <!-- HTML 互動層 (便利貼、圖片、作者標籤) -->
+          <!-- 物件層：筆跡、圖形、圖片、文字與便利貼依圖層順序疊放 -->
           <div id="htmlLayer"></div>
+          <!-- 老師書寫中的即時筆跡 -->
+          <svg id="svgLayer" width="10000" height="10000"></svg>
           <!-- 拖曳框選虛線框 (Item 9) -->
           <div id="selectionMarquee" class="selection-marquee" style="display:none;"></div>
           <!-- 物件變形與控制點覆蓋層 (8 個控制點 + 旋轉把手 + 裁切) -->
@@ -2623,6 +2632,6 @@
   </div>
 
   <script type="application/x-board-script" data-src="js/whiteboard_templates.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c18"></script>
+  <script type="application/x-board-script" data-src="js/whiteboard_core.js?v=c19"></script>
 </body>
 </html>

@@ -2887,30 +2887,37 @@
 
       if (shouldIncludeBg) {
         // 包含簡報畫面底圖：合成投影片內容與手繪筆劃
+        // 手機畫面較小，底圖至少輸出 1280 像素寬，老師才看得清楚文字
         const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = studentDrawCanvas.width;
-        exportCanvas.height = studentDrawCanvas.height;
+        const scale = Math.max(1, 1280 / studentDrawCanvas.width);
+        exportCanvas.width = Math.round(studentDrawCanvas.width * scale);
+        exportCanvas.height = Math.round(studentDrawCanvas.height * scale);
         const ctx = exportCanvas.getContext('2d');
 
         if (slide.type === 'image' && slide.bgUrl) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
           img.onload = () => {
-            ctx.drawImage(img, 0, 0, exportCanvas.width, exportCanvas.height);
-            ctx.drawImage(studentDrawCanvas, 0, 0);
+            // 與簡報畫面相同：維持圖片原有比例置中，空白處填底色
+            const fit = Math.min(exportCanvas.width / img.naturalWidth, exportCanvas.height / img.naturalHeight);
+            const width = img.naturalWidth * fit, height = img.naturalHeight * fit;
+            ctx.fillStyle = slide.bgColor || '#0f172a';
+            ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            ctx.drawImage(img, (exportCanvas.width - width) / 2, (exportCanvas.height - height) / 2, width, height);
+            ctx.drawImage(studentDrawCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
             doSubmit(exportCanvas.toDataURL('image/webp', 0.8));
           };
           img.onerror = () => {
             ctx.fillStyle = slide.bgColor || '#0f172a';
             ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-            ctx.drawImage(studentDrawCanvas, 0, 0);
+            ctx.drawImage(studentDrawCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
             doSubmit(exportCanvas.toDataURL('image/webp', 0.8));
           };
           img.src = slide.bgUrl;
         } else {
           ctx.fillStyle = slide.bgColor || '#1e293b';
           ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-          ctx.drawImage(studentDrawCanvas, 0, 0);
+          ctx.drawImage(studentDrawCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
           doSubmit(exportCanvas.toDataURL('image/webp', 0.8));
         }
       } else {
