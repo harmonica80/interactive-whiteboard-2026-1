@@ -66,6 +66,7 @@
     grid.style.height = 'auto';
     grid.style.minHeight = 'auto';
     grid.style.overflow = 'visible';
+    const numberGridContainer = document.getElementById('focusNumberGridContainer');
     if (numberGridContainer) {
       numberGridContainer.style.maxHeight = 'none';
       numberGridContainer.style.height = 'auto';
@@ -510,6 +511,7 @@
 
     const game = this.focusGame;
     const userId = this.getUserId();
+    const userName = this.getCurrentUserName?.() || '同學';
     const now = Date.now();
     const start = this.focusStartTimeLocal || (game && game.startTime) || now;
     const rawElapsed = (now - start) / 1000 + (this.focusHelpPenaltySeconds || 0);
