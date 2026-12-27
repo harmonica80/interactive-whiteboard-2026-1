@@ -22093,8 +22093,8 @@ class App {
     if (this._rewardingFocusGame) return;
     this._rewardingFocusGame = true;
     try {
-      // 數字方格、記憶翻牌、位置序列、一字千金三項與聽歌搶答：給點時同時停止測驗，老師不必再按一次停止
-      if ((isCharGame || ['numberGrid', 'memoryMatch', 'memoryPosition', 'songQuiz'].includes(gameType)) && this.focusGame.status !== 'idle') {
+      // 數字方格、記憶翻牌、位置序列、一字千金三項、成語佳句與聽歌搶答：給點時同時停止測驗，老師不必再按一次停止
+      if ((isCharGame || ['numberGrid', 'memoryMatch', 'memoryPosition', 'classicsQuiz', 'songQuiz'].includes(gameType)) && this.focusGame.status !== 'idle') {
         try { await this.stopFocusGameNow(); } catch (error) { return; }
       }
       await this.rewardBatchTargets(selected, reason);
