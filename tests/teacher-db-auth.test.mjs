@@ -148,7 +148,7 @@ test('裝置登記：只能登記自己的裝置；班級其他資料照常讀�
     await assert.rejects(phone.rawRef(`${base}/phone-a`).set({ uid: 'r1', at: 123 }))
     await assert.rejects(server.device(null).rawRef(`${base}/x`).set({ uid: 'r1', at: TIMESTAMP }))
   }
-  await other.rawRef('classes/A/classroom/r1').set([1])
+  await assert.rejects(other.rawRef('classes/A/classroom/r1').set([1]))
   await assert.rejects(other.rawRef('classes/A').remove(), /permission_denied/)
 })
 

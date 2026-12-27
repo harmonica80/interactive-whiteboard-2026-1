@@ -36,17 +36,6 @@ class App {
     this.selectedQuestionAttachment = null;
     this.selectedShareAttachments = [];
     this.isProcessingAttachment = false;
-    this.quotaStats = {
-      storageBytes: 0,
-      monthlyTrafficBytes: 0,
-      monthKey: '',
-      manualStorageOffsetBytes: 0,
-      manualTrafficOffsetBytes: 0,
-      classStorageMap: {},
-      attachmentStorageBytes: 0
-    };
-    this._pendingTrafficBytes = 0;
-    this._trafficFlushTimer = null;
     this.currentQuiz = null;
     this.quizAnswers = {};
     this.isAdmin = false;
@@ -173,7 +162,8 @@ class App {
     this.bindTeacherShareEvents();
     this.setupRealtimeSync();
     this.initQuestionAttachmentSettingListener();
-    this.initFirebaseQuotaMonitor();
+    this._attachmentCache = {};
+    this.renderFirebaseQuotaBanners();
     this.setupConnectionStatus();
     this.initModals();
     this.initImageZoom();
@@ -3863,17 +3853,15 @@ class App {
     this._imageSyncQuery = this.imageRef.limitToLast(this.getSyncLimit('image'));
     this._onImageValueChange = (snapshot) => {
       const rawVal = snapshot.val();
-      if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
       const images = [];
       snapshot.forEach(child => {
-        images.push({ id: child.key, ...child.val() });
+        images.push({ ...child.val(), id: child.key });
       });
       images.sort((a, b) => b.timestamp - a.timestamp);
       this.images = images;
       this.renderImages();
       this.renderAdminImages();
       this.updateLoadMoreBars('image');
-      this.scheduleCurrentClassStorageSync();
     };
     this._imageSyncQuery.on('value', this._onImageValueChange);
   }
@@ -3892,10 +3880,9 @@ class App {
     this._videoSyncQuery = this.videoRef.limitToLast(this.getSyncLimit('video'));
     this._onVideoValueChange = (snapshot) => {
       const rawVal = snapshot.val();
-      if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
       const videos = [];
       snapshot.forEach(child => {
-        videos.push({ id: child.key, ...child.val() });
+        videos.push({ ...child.val(), id: child.key });
       });
       videos.sort((a, b) => b.timestamp - a.timestamp);
       this.videos = videos;
@@ -3903,7 +3890,6 @@ class App {
       this.renderAdminVideos();
       this.updateLoadMoreBars('video');
       this.updateActiveVideoModal();
-      this.scheduleCurrentClassStorageSync();
     };
     this._videoSyncQuery.on('value', this._onVideoValueChange);
   }
@@ -3962,7 +3948,6 @@ class App {
           });
 
           await Promise.all(deletePromises);
-          this.scheduleCurrentClassStorageSync();
           this.showNotification('🧹 清理完成', `已清理 ${deletedCount} 個孤立附件，釋放約 ${this.formatQuotaBytes(freedBytes)} 空間！`);
         } catch (err) {
           this.showNotification('錯誤', '清理附件失敗：' + err.message);
@@ -4017,16 +4002,14 @@ class App {
     // 監聽問題資料庫
     db.ref('questions').on('value', (snapshot) => {
       const rawVal = snapshot.val();
-      if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
       const questions = [];
       snapshot.forEach(child => {
-        questions.push({ id: child.key, ...child.val() });
+        questions.push({ ...child.val(), id: child.key });
       });
       questions.sort((a, b) => b.timestamp - a.timestamp);
       this.questions = questions;
       this.renderQuestions();
       this.renderAdminQuestions();
-      this.scheduleCurrentClassStorageSync();
     });
 
     // 圖片資料庫改為按需監聽 (Lazy Listen)，首頁啟動時不下載全量圖片，大幅節省平時流量
@@ -4061,7 +4044,7 @@ class App {
     db.ref('quiz/questionFolders').on('value', (snapshot) => {
       const folders = [];
       snapshot.forEach(child => {
-        folders.push({ id: child.key, ...child.val() });
+        folders.push({ ...child.val(), id: child.key });
       });
       folders.sort((a, b) => this.sortFoldersTopPriority(a, b));
       this.questionFolders = folders;
@@ -4074,7 +4057,7 @@ class App {
     db.ref('quiz/imageFolders').on('value', (snapshot) => {
       const folders = [];
       snapshot.forEach(child => {
-        folders.push({ id: child.key, ...child.val() });
+        folders.push({ ...child.val(), id: child.key });
       });
       folders.sort((a, b) => this.sortFoldersTopPriority(a, b));
       this.imageFolders = folders;
@@ -4093,7 +4076,7 @@ class App {
     db.ref('quiz/videoFolders').on('value', (snapshot) => {
       const folders = [];
       snapshot.forEach(child => {
-        folders.push({ id: child.key, ...child.val() });
+        folders.push({ ...child.val(), id: child.key });
       });
       folders.sort((a, b) => this.sortFoldersTopPriority(a, b));
       this.videoFolders = folders;
@@ -4112,17 +4095,15 @@ class App {
     // 監聽教師分享資料庫
     this.sharesRef.on('value', (snapshot) => {
       const rawVal = snapshot.val();
-      if (rawVal) this.recordFirebaseTraffic(this.estimateJsonBytes(rawVal));
       const shares = [];
       snapshot.forEach(child => {
-        shares.push({ id: child.key, ...child.val() });
+        shares.push({ ...child.val(), id: child.key });
       });
       shares.sort((a, b) => b.timestamp - a.timestamp);
       this.shares = shares;
       this.renderTeacherShares();
       this.renderAdminShares();
       this.updateLoginSharesBadge();
-      this.scheduleCurrentClassStorageSync();
       if (!this.hasShownLoginSharesOnEntry && !this.isAdmin && this.getCurrentUserName()) {
         setTimeout(() => {
           this.checkAndShowLoginSharesModal();
@@ -4134,7 +4115,7 @@ class App {
     this.shareFoldersRef.on('value', (snapshot) => {
       const folders = [];
       snapshot.forEach(child => {
-        folders.push({ id: child.key, ...child.val() });
+        folders.push({ ...child.val(), id: child.key });
       });
       folders.sort((a, b) => this.sortFoldersTopPriority(a, b));
       this.shareFolders = folders;
@@ -5427,7 +5408,7 @@ class App {
           </div>
         </div>
         <div class="preview-item video-item" style="cursor: pointer; margin: 0; position: relative;">
-          <img src="${getThumbnailUrl(vid)}" onclick="window.app.showVideoModal('${vid.id}')" alt="${vid.filename}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
+          <img src="${this.escapeHtml(getThumbnailUrl(vid))}" onclick="window.app.showVideoModal('${vid.id}')" alt="${this.escapeHtml(vid.filename)}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
           <button onclick="deleteVideo('${vid.id}')" title="刪除影片" style="
             position: absolute; top: -6px; right: -6px;
             width: 20px; height: 20px; border: none;
@@ -5581,7 +5562,7 @@ class App {
       let html = '';
       const comments = [];
       snapshot.forEach((child) => {
-        comments.push({ id: child.key, ...child.val() });
+        comments.push({ ...child.val(), id: child.key });
       });
 
       if (comments.length === 0) {
@@ -5982,7 +5963,6 @@ class App {
               modalDownloadBtn.download = img.filename;
             }
           }
-          this.recordFirebaseTraffic(this.estimateJsonBytes(fullUrl));
         } else {
           this.showNotification('提示', '原尺寸大圖已不存在，顯示預覽縮圖');
         }
@@ -6162,7 +6142,7 @@ class App {
           playerContainer.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--danger-color);font-size:14px;background:var(--bg-primary);">❌ 載入失敗：${err.message}</div>`;
         });
       } else {
-        playerContainer.innerHTML = `<video src="${vid.url}" controls autoplay playsinline style="width: 100%; height: 100%; object-fit: contain;"></video>`;
+        playerContainer.innerHTML = `<video src="${this.escapeHtml(vid.url)}" controls autoplay playsinline style="width: 100%; height: 100%; object-fit: contain;"></video>`;
       }
     }
 
@@ -6720,7 +6700,6 @@ class App {
     if (featureKey === 'qaMgmt' || featureKey === 'shareNews' || featureKey === 'shareMaterials') {
       this.updateQuestionAttachmentUI();
       this.renderFirebaseQuotaBanners();
-      this.scheduleCurrentClassStorageSync();
     }
 
     // 捲動至後台頂部
@@ -7371,6 +7350,7 @@ class App {
   }
 
   quickStopWheelBroadcast() {
+    if (!this.isAdmin) return;
     db.ref('quiz/luckyWheel/active').set({ active: false, timestamp: Date.now() }).then(() => {
       this.wheelActive = false;
       this.showNotification('已停止', '抽人轉盤廣播已結束！');
@@ -7379,15 +7359,8 @@ class App {
   }
   
   // =========================================================================
-  // 📎 提問區與教師分享附件系統（主表與附件分離 Lazy Load）+ 📊 Firebase 空間與流量監測
+  // 📎 提問區與教師分享附件系統（主表與附件分離 Lazy Load）+ 📊 Firebase 額度說明
   // =========================================================================
-
-  getCurrentMonthKey() {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    return `${yyyy}-${mm}`;
-  }
 
   estimateJsonBytes(obj) {
     if (!obj) return 0;
@@ -7405,275 +7378,6 @@ class App {
     if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
     if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
     return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-  }
-
-  initFirebaseQuotaMonitor() {
-    this._attachmentCache = {};
-    this.quotaStatsRef = db.ref('system/quotaStats');
-    const currentMonth = this.getCurrentMonthKey();
-
-    this.quotaStatsRef.on('value', (snapshot) => {
-      const data = snapshot.val() || {};
-      if (data.monthKey && data.monthKey !== currentMonth) {
-        // 跨月自動歸零本月流量
-        if (this.isAdmin) {
-          this.quotaStatsRef.update({
-            monthKey: currentMonth,
-            monthlyTrafficBytes: 0,
-            manualTrafficOffsetBytes: 0
-          }).catch(() => {});
-        }
-        data.monthKey = currentMonth;
-        data.monthlyTrafficBytes = 0;
-        data.manualTrafficOffsetBytes = 0;
-      }
-      this.quotaStats = {
-        storageBytes: Number(data.storageBytes) || 0,
-        monthlyTrafficBytes: Number(data.monthlyTrafficBytes) || 0,
-        monthKey: data.monthKey || currentMonth,
-        manualStorageOffsetBytes: Number(data.manualStorageOffsetBytes) || 0,
-        manualTrafficOffsetBytes: Number(data.manualTrafficOffsetBytes) || 0,
-        classStorageMap: data.classStorageMap || {},
-        attachmentStorageBytes: Number(data.attachmentStorageBytes) || 0,
-        lastScannedAt: data.lastScannedAt || 0
-      };
-      this.renderFirebaseQuotaBanners();
-    });
-
-    window.addEventListener('beforeunload', () => {
-      this.flushPendingTraffic();
-    });
-  }
-
-  recordFirebaseTraffic(bytes, immediate = false) {
-    const addBytes = Math.max(0, Math.round(Number(bytes) || 0));
-    if (addBytes <= 0) return;
-    this._pendingTrafficBytes = (this._pendingTrafficBytes || 0) + addBytes;
-
-    if (immediate) {
-      this.flushPendingTraffic();
-      return;
-    }
-    if (!this._trafficFlushTimer) {
-      this._trafficFlushTimer = setTimeout(() => {
-        this._trafficFlushTimer = null;
-        this.flushPendingTraffic();
-      }, 6000);
-    }
-  }
-
-  flushPendingTraffic() {
-    const delta = Math.max(0, Math.round(this._pendingTrafficBytes || 0));
-    if (delta <= 0 || !this.quotaStatsRef) return;
-    this._pendingTrafficBytes = 0;
-    const currentMonth = this.getCurrentMonthKey();
-
-    this.quotaStatsRef.transaction((current) => {
-      const obj = current || {};
-      if (obj.monthKey !== currentMonth) {
-        obj.monthKey = currentMonth;
-        obj.monthlyTrafficBytes = delta;
-        obj.manualTrafficOffsetBytes = 0;
-      } else {
-        obj.monthlyTrafficBytes = (Number(obj.monthlyTrafficBytes) || 0) + delta;
-      }
-      return obj;
-    }).catch(() => {});
-  }
-
-  scheduleCurrentClassStorageSync() {
-    if (!this.isAdmin) return;
-    if (this._storageSyncTimer) clearTimeout(this._storageSyncTimer);
-    this._storageSyncTimer = setTimeout(() => {
-      this._storageSyncTimer = null;
-      this.scanAndSyncCurrentClassStorage();
-    }, 1800);
-  }
-
-  scanAndSyncCurrentClassStorage() {
-    if (!this.quotaStatsRef) return;
-    const classKey = window.currentClassCode ? `class_${window.currentClassCode}` : 'one_off_root';
-    const baseBytes =
-      this.estimateJsonBytes(this.questions) +
-      this.estimateJsonBytes(this.images) +
-      this.estimateJsonBytes(this.videos) +
-      this.estimateJsonBytes(this.shares);
-
-    // 計算目前課堂內所有提問與教師分享附檔的總 Base64 空間
-    let classAttBytes = 0;
-    (this.questions || []).forEach(q => {
-      if (Array.isArray(q.attachments)) {
-        q.attachments.forEach(a => {
-          classAttBytes += (Number(a.base64Size) || Number(a.size) || 0);
-        });
-      }
-    });
-    (this.shares || []).forEach(s => {
-      if (Array.isArray(s.attachments)) {
-        s.attachments.forEach(a => {
-          classAttBytes += (Number(a.base64Size) || Number(a.size) || 0);
-        });
-      }
-    });
-
-    const totalForThisClass = baseBytes + classAttBytes;
-    this.quotaStatsRef.child('classStorageMap').child(classKey).set(totalForThisClass).catch(() => {});
-  }
-
-  async recalculateAllFirebaseStorage(showToast = true) {
-    if (!this.isAdmin) return;
-    if (!this.quotaStatsRef) return;
-    if (showToast) {
-      this.showNotification('📊 掃描中', '正在全庫深度掃描白板歷程、簡報教材與附件之實際空間...');
-    }
-
-    try {
-      const [
-        wbSnap, presMatSnap, presLiveSnap, attSnap,
-        regSnap, rootQSnap, rootImgSnap, rootVidSnap,
-        rootSharesSnap, rootQuizSnap, wbV2Snap
-      ] = await Promise.all([
-        db.ref('whiteboard_archives').once('value').catch(() => null),
-        db.ref('presentation_materials').once('value').catch(() => null),
-        db.ref('presentation').once('value').catch(() => null),
-        db.ref('attachments').once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('registered_classes') : db.ref('registered_classes')).once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('questions') : db.ref('questions')).once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('images') : db.ref('images')).once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('videos') : db.ref('videos')).once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('teacherShares') : db.ref('teacherShares')).once('value').catch(() => null),
-        (typeof rawRef === 'function' ? rawRef('quiz') : db.ref('quiz')).once('value').catch(() => null),
-        db.ref('whiteboard_v2').once('value').catch(() => null)
-      ]);
-
-      const wbBytes = wbSnap ? this.estimateJsonBytes(wbSnap.val()) + Object.values(wbSnap.val() || {}).reduce((n, item) => n + (Number(item?.contentBytes) || 0), 0) : 0;
-      const presMatBytes = presMatSnap ? this.estimateJsonBytes(presMatSnap.val()) + Object.values(presMatSnap.val() || {}).reduce((n, item) => n + (Number(item?.contentBytes) || 0), 0) : 0;
-      const presLiveBytes = presLiveSnap ? this.estimateJsonBytes(presLiveSnap.val()) : 0;
-      const attBytes = attSnap ? this.estimateJsonBytes(attSnap.val()) : 0;
-      
-      let classesBytes = 0;
-      if (regSnap && regSnap.val()) {
-        const cCodes = Object.keys(regSnap.val());
-        for (const cCode of cCodes) {
-          try {
-            const cSnap = await (typeof rawRef === 'function' ? rawRef(`classes/${cCode}`) : db.ref(`classes/${cCode}`)).once('value').catch(() => null);
-            if (cSnap && cSnap.val()) {
-              classesBytes += this.estimateJsonBytes(cSnap.val());
-            }
-          } catch (e) {}
-        }
-      }
-      const rootQBytes = rootQSnap ? this.estimateJsonBytes(rootQSnap.val()) : 0;
-      const rootImgBytes = rootImgSnap ? this.estimateJsonBytes(rootImgSnap.val()) : 0;
-      const rootVidBytes = rootVidSnap ? this.estimateJsonBytes(rootVidSnap.val()) : 0;
-      const rootSharesBytes = rootSharesSnap ? this.estimateJsonBytes(rootSharesSnap.val()) : 0;
-      const rootQuizBytes = rootQuizSnap ? this.estimateJsonBytes(rootQuizSnap.val()) : 0;
-      const wbV2Bytes = wbV2Snap ? this.estimateJsonBytes(wbV2Snap.val()) : 0;
-
-      // 班級資料已包含於 classesBytes；另讀取公開課堂的模組以避免重複或遺漏。
-      let rootModuleBytes = wbBytes + presMatBytes + presLiveBytes + attBytes + wbV2Bytes;
-      if (window.currentClassCode && typeof rawRef === 'function') {
-        const roots = await Promise.all(['whiteboard_archives', 'presentation_materials', 'presentation', 'attachments', 'whiteboard_v2'].map(path => rawRef(path).once('value').catch(() => null)));
-        rootModuleBytes = roots.reduce((sum, snap, index) => {
-          const value = snap && snap.val();
-          const contentBytes = index < 2 ? Object.values(value || {}).reduce((n, item) => n + (Number(item?.contentBytes) || 0), 0) : 0;
-          return sum + (value ? this.estimateJsonBytes(value) + contentBytes : 0);
-        }, 0);
-      }
-      const totalScannedBytes = rootModuleBytes + classesBytes + rootQBytes + rootImgBytes + rootVidBytes +
-                                rootSharesBytes + rootQuizBytes;
-
-      const classKey = window.currentClassCode ? `class_${window.currentClassCode}` : 'one_off_root';
-      const curClassBase = this.estimateJsonBytes(this.questions) +
-                           this.estimateJsonBytes(this.images) +
-                           this.estimateJsonBytes(this.videos) +
-                           this.estimateJsonBytes(this.shares);
-
-      await this.quotaStatsRef.update({
-        totalScannedStorageBytes: totalScannedBytes,
-        [`classStorageMap/${classKey}`]: curClassBase,
-        [`classStorageMap/system_shared_modules`]: wbBytes + presMatBytes + presLiveBytes + attBytes + wbV2Bytes,
-        lastScannedAt: Date.now()
-      });
-
-      if (showToast) {
-        this.showNotification('✅ 掃描完成', `已全庫完成深度掃描！目前總使用空間約為 ${this.formatQuotaBytes(totalScannedBytes)}。`);
-      }
-    } catch (err) {
-      console.warn('重新掃描空間失敗:', err);
-      if (showToast) {
-        this.showNotification('提示', '掃描時發生錯誤：' + (err.message || '網路逾時'));
-      }
-    }
-  }
-
-  async promptCalibrateFirebaseQuota() {
-    const { totalStorageBytes, totalTrafficBytes } = this.getCalculatedQuotaTotals();
-    const curStorageMB = (totalStorageBytes / (1024 * 1024)).toFixed(2);
-    const curTrafficMB = (totalTrafficBytes / (1024 * 1024)).toFixed(2);
-
-    const storageInput = await window.boardDialog.prompt(
-      `您可對照 Firebase Console > Realtime Database > Usage 顯示的實際容量進行微調。\n\n請輸入目前總使用空間（單位：MB，上限 1024 MB = 1 GB）：`,
-      curStorageMB,
-      { title: '校準 Firebase 已使用空間', icon: '📊' }
-    );
-    if (storageInput === null) return;
-
-    const trafficInput = await window.boardDialog.prompt(
-      `請輸入本月目前已使用流量（單位：MB，上限 10240 MB = 10 GB）：`,
-      curTrafficMB,
-      { title: '校準本月 Firebase 已使用下載流量', icon: '📊' }
-    );
-    if (trafficInput === null) return;
-
-    const targetStorageBytes = Math.max(0, (parseFloat(storageInput) || 0) * 1024 * 1024);
-    const targetTrafficBytes = Math.max(0, (parseFloat(trafficInput) || 0) * 1024 * 1024);
-
-    const autoStorageBytes = this.getAutoTrackedStorageBytes();
-    const autoTrafficBytes = Number(this.quotaStats?.monthlyTrafficBytes) || 0;
-
-    const manualStorageOffsetBytes = Math.round(targetStorageBytes - autoStorageBytes);
-    const manualTrafficOffsetBytes = Math.round(targetTrafficBytes - autoTrafficBytes);
-
-    this.quotaStatsRef.update({
-      manualStorageOffsetBytes,
-      manualTrafficOffsetBytes,
-      monthKey: this.getCurrentMonthKey(),
-      lastScannedAt: Date.now()
-    }).then(() => {
-      this.showNotification('✅ 校準完成', '已同步更新 Firebase 空間與本月流量基準值！');
-    }).catch(err => {
-      this.showNotification('錯誤', '校準失敗：' + err.message);
-    });
-  }
-
-  getAutoTrackedStorageBytes() {
-    if (this.quotaStats && typeof this.quotaStats.totalScannedStorageBytes === 'number' && this.quotaStats.totalScannedStorageBytes > 0) {
-      return this.quotaStats.totalScannedStorageBytes;
-    }
-    const map = (this.quotaStats && this.quotaStats.classStorageMap) || {};
-    const keys = Object.keys(map);
-    if (keys.length > 0) {
-      return keys.reduce((sum, k) => sum + (Number(map[k]) || 0), 0);
-    }
-    return (
-      this.estimateJsonBytes(this.questions) +
-      this.estimateJsonBytes(this.images) +
-      this.estimateJsonBytes(this.videos) +
-      this.estimateJsonBytes(this.shares)
-    );
-  }
-
-  getCalculatedQuotaTotals() {
-    const autoStorage = this.getAutoTrackedStorageBytes();
-    const manualStorageOffset = Number(this.quotaStats?.manualStorageOffsetBytes) || 0;
-    const totalStorageBytes = Math.max(0, autoStorage + manualStorageOffset);
-
-    const autoTraffic = Number(this.quotaStats?.monthlyTrafficBytes) || 0;
-    const manualTrafficOffset = Number(this.quotaStats?.manualTrafficOffsetBytes) || 0;
-    const totalTrafficBytes = Math.max(0, autoTraffic + manualTrafficOffset);
-
-    return { totalStorageBytes, totalTrafficBytes };
   }
 
   toggleFirebaseQuotaBlock(e) {
@@ -8306,7 +8010,6 @@ class App {
             this.showNotification('ℹ️ 尚無圖片', '目前圖片分享區尚無任何圖片，無需進行縮圖轉換。');
           }
 
-          this.scheduleCurrentClassStorageSync();
         } catch (err) {
           console.error('migrateLegacyImagesToThumbnails error:', err);
           this.showNotification('錯誤', '圖片優化失敗：' + err.message);
@@ -8393,7 +8096,6 @@ class App {
             this.showNotification('ℹ️ 尚無影片', '目前影片分享區尚無任何影片，無需進行縮圖轉換。');
           }
 
-          this.scheduleCurrentClassStorageSync();
         } catch (err) {
           console.error('migrateLegacyVideosToBlobs error:', err);
           this.showNotification('錯誤', '影片優化失敗：' + err.message);
@@ -8736,7 +8438,6 @@ class App {
     await attRef.set(payload);
 
     // 同步更新當前課堂空間統計
-    this.scheduleCurrentClassStorageSync();
 
     return {
       id: attId,
@@ -8759,7 +8460,6 @@ class App {
         delete this._attachmentCache[att.id];
       }
     });
-    this.scheduleCurrentClassStorageSync();
   }
 
   // ===== 渲染附件膠囊卡片（0 流量預載，點擊才下載或預覽） =====
@@ -8828,10 +8528,6 @@ class App {
         if (!dataObj || !dataObj.dataUrl) {
           throw new Error('找不到此附件內容，可能已被刪除');
         }
-
-        // 記錄本次按需下載所產生的實際 Firebase 流量
-        const downloadedBytes = Number(dataObj.base64Size) || this.estimateJsonBytes(dataObj.dataUrl);
-        this.recordFirebaseTraffic(downloadedBytes, true);
 
         this._attachmentCache = this._attachmentCache || {};
         this._attachmentCache[attId] = dataObj;
@@ -10019,7 +9715,6 @@ class App {
         this.updateLoginSharesBadge();
         this.renderAdminShares();
         this.renderTeacherShares();
-        this.scheduleCurrentClassStorageSync();
       }
     };
 
@@ -10626,11 +10321,6 @@ class App {
           img.src = src;
         });
     }
-  }
-
-  escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   escapeQuote(str) {
@@ -11307,7 +10997,6 @@ class App {
         this.sharesRef.child(id).remove()
           .then(() => {
             this.showNotification('成功', '已刪除分享項目');
-            this.scheduleCurrentClassStorageSync();
           })
           .catch(err => {
             this.showNotification('錯誤', '刪除失敗: ' + err.message);
@@ -11354,7 +11043,6 @@ class App {
             const selectAll = document.getElementById('selectAllShares');
             if (selectAll) selectAll.checked = false;
             this.updateBatchShareSelectCount();
-            this.scheduleCurrentClassStorageSync();
           })
           .catch(err => {
             this.showNotification('錯誤', '刪除失敗: ' + err.message);
@@ -11380,11 +11068,11 @@ class App {
       const authorName = img.user || '同學';
       return `
         <div class="preview-item-wrapper" style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 12px; background: rgba(0,0,0,0.02); padding: 8px; border-radius: 12px; border: 1px solid var(--border-color);">
-          <div class="preview-item" data-id="${img.id}" data-url="${img.thumbnail || img.url || ''}" data-user="${this.escapeHtml(authorName)}" data-filename="${this.escapeHtml(img.filename)}" style="cursor: pointer; margin: 0; position: relative;">
+          <div class="preview-item" data-id="${img.id}" data-url="${this.escapeHtml(img.thumbnail || img.url || '')}" data-user="${this.escapeHtml(authorName)}" data-filename="${this.escapeHtml(img.filename)}" style="cursor: pointer; margin: 0; position: relative;">
             ${commentCount > 0 ? `
               <div class="card-comment-badge" onclick="event.stopPropagation(); window.app && window.app.showImageModal ? window.app.showImageModal('${img.id}') : null;" title="${commentCount} 則留言回饋">${commentCount > 99 ? '99+' : commentCount}</div>
             ` : ''}
-            <img src="${img.thumbnail || img.url || ''}" alt="${img.filename}">
+            <img src="${this.escapeHtml(img.thumbnail || img.url || '')}" alt="${this.escapeHtml(img.filename)}">
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;">
             ${this.renderAvatarHtml(this.getUserAvatar(img.userId, authorName, img.avatar), 16)}
@@ -11502,7 +11190,7 @@ class App {
             ${commentCount > 0 ? `
               <div class="card-comment-badge" onclick="event.stopPropagation(); window.app && window.app.showVideoModal ? window.app.showVideoModal('${vid.id}') : null;" title="${commentCount} 則留言回饋">${commentCount > 99 ? '99+' : commentCount}</div>
             ` : ''}
-            <img src="${getThumbnailUrl(vid)}" alt="${vid.filename}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
+            <img src="${this.escapeHtml(getThumbnailUrl(vid))}" alt="${this.escapeHtml(vid.filename)}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
             <div style="position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.6); color: white; font-size: 10px; padding: 2px 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;">
               ${this.escapeHtml(vid.filename)}
             </div>
@@ -11734,7 +11422,7 @@ class App {
     const renderImageItemHtml = (img) => `
       <div class="preview-item-wrapper" style="display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--bg-card); padding: 8px; border-radius: 12px; border: 1px solid var(--border-color); position: relative; margin-bottom: 12px;">
         <div class="preview-item" style="position: relative; margin: 0;">
-          <img src="${img.thumbnail || img.url || ''}" alt="${img.filename}">
+          <img src="${this.escapeHtml(img.thumbnail || img.url || '')}" alt="${this.escapeHtml(img.filename)}">
           <button onclick="window.app.openSingleItemCopyModal('images', '${img.id}')" title="複製此圖片至其他班級" style="
             position: absolute; top: -6px; left: -6px;
             width: 24px; height: 24px; border: none;
@@ -12518,6 +12206,7 @@ class App {
   }
 
   adminStartTimer() {
+    if (!this.isAdmin) return;
     try {
       if (this.ytPlayersReady && this.playerCanon) {
         if (typeof this.playerCanon.unMute === 'function') this.playerCanon.unMute();
@@ -12562,6 +12251,7 @@ class App {
   }
 
   adminPauseTimer() {
+    if (!this.isAdmin) return;
     try {
       this.timerRef.once('value', (snapshot) => {
         const data = snapshot.val();
@@ -12582,6 +12272,7 @@ class App {
   }
 
   adminResumeTimer() {
+    if (!this.isAdmin) return;
     try {
       this.timerRef.once('value', (snapshot) => {
         const data = snapshot.val();
@@ -12623,7 +12314,7 @@ class App {
       this.updateAdminActiveActivitiesUI();
 
       // 5. 非同步寫入 Firebase
-      if (this.timerRef) {
+      if (this.isAdmin && this.timerRef) {
         return this.timerRef.update({
           isActive: false,
           updatedAt: Date.now()
@@ -13205,10 +12896,14 @@ class App {
     });
   }
   
+  // 文字放進 HTML 或屬性前使用；引號也要處理，否則姓名中的引號可在屬性中插入程式
   escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  // 放進 onclick="fn('…')" 這類屬性中的字串參數
+  jsAttr(value) {
+    return this.escapeHtml(String(value ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]+/g, ' '));
   }
 
   linkify(text) {
@@ -15489,8 +15184,8 @@ class App {
       const userAvatar = this.renderAvatarHtml(this.getUserAvatar(res.uid, rawName, res.avatar), 18);
       const groupBadgeHtml = typeof this.renderStudentGroupBadgeHtml === 'function' ? this.renderStudentGroupBadgeHtml(res.uid, rawName) : '';
       const isTeacherAdminList = (listContainerId === 'adminBuzzGameRankList' || this.isAdmin);
-      const safeUid = String(res.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const safeNameAttr = String(rawName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(res.uid || '');
+      const safeNameAttr = this.jsAttr(rawName || '');
       const rewardBtnHtml = isTeacherAdminList ? `
         <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardSingleActivityStudent('${safeUid}', '${safeNameAttr}', '搶答表現優異')" style="padding: 2px 8px; height: 26px; font-size: 14px; border-radius: 6px; margin-left: 6px;" title="依計分模式給予此同學或所屬小組獎勵點數">⭐ 加分</button>
       ` : '';
@@ -16077,8 +15772,8 @@ class App {
       const userAvatar = this.renderAvatarHtml(this.getUserAvatar(res.uid, rawName, res.avatar), 20);
       const groupBadgeHtml = typeof this.renderStudentGroupBadgeHtml === 'function' ? this.renderStudentGroupBadgeHtml(res.uid, rawName) : '';
       const isTeacherAdminList = (listContainerId === 'adminFocusGameRankList' || this.isAdmin);
-      const safeUid = String(res.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const safeNameAttr = String(rawName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(res.uid || '');
+      const safeNameAttr = this.jsAttr(rawName || '');
       const rewardBtnHtml = isTeacherAdminList ? `
         <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardSingleActivityStudent('${safeUid}', '${safeNameAttr}', '專注力測驗表現優異')" style="padding: 2px 8px; height: 26px; font-size: 14px; border-radius: 6px; margin-left: 6px;" title="依計分模式給予此同學或所屬小組獎勵點數">⭐ 加分</button>
       ` : '';
@@ -16872,8 +16567,8 @@ class App {
       
       const helpNote = res.helpCount ? `（提示 ${res.helpCount} 次）` : '';
       const groupBadgeHtml = typeof this.renderStudentGroupBadgeHtml === 'function' ? this.renderStudentGroupBadgeHtml(res.uid, res.name) : '';
-      const safeUid = String(res.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const safeNameAttr = String(res.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(res.uid || '');
+      const safeNameAttr = this.jsAttr(res.name || '');
       return `
         <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg-input, #f8f9fa); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 8px; box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
@@ -17263,6 +16958,7 @@ class App {
         
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
+          if (!this.isAdmin) return;
           db.ref('quiz/luckyWheel/originalNames').set(newNames);
           db.ref('quiz/luckyWheel/names').set(newNames);
         }, 600);
@@ -17302,6 +16998,7 @@ class App {
 
         clearTimeout(adminDebounceTimer);
         adminDebounceTimer = setTimeout(() => {
+          if (!this.isAdmin) return;
           db.ref('quiz/luckyWheel/originalNames').set(newNames);
           db.ref('quiz/luckyWheel/names').set(newNames);
         }, 600);
@@ -17606,6 +17303,7 @@ class App {
 
   clearWheelNamesAdmin() {
     if (!this.isAdmin) return;
+    if (!this.isAdmin) return;
     const adminTxt = document.getElementById('adminWheelNamesInput');
     if (adminTxt) adminTxt.value = '';
     const txt = document.getElementById('wheelNamesInput');
@@ -17627,6 +17325,7 @@ class App {
   }
 
   broadcastWheelToClass() {
+    if (!this.isAdmin) return;
     const activeRef = db.ref('quiz/luckyWheel/active');
     activeRef.set({ active: true, timestamp: Date.now() });
     activeRef.onDisconnect().set({ active: false, timestamp: Date.now() });
@@ -17666,6 +17365,7 @@ class App {
   }
 
   importOnlineUsersToWheel() {
+    if (!this.isAdmin) return;
     if (!this.isAdmin) return;
     const presenceData = this.onlinePresence || {};
     const now = Date.now();
@@ -18277,7 +17977,7 @@ class App {
       const item = document.createElement('div');
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const groupBadgeHtml = typeof this.renderStudentGroupBadgeHtml === 'function' ? this.renderStudentGroupBadgeHtml(null, winnerName) : '';
-      const safeWinnerAttr = String(winnerName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeWinnerAttr = this.jsAttr(winnerName || '');
       item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 6px;';
       item.innerHTML = `
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -18922,6 +18622,7 @@ class App {
   }
 
   async saveSoundSettings() {
+    if (!this.isAdmin) return;
     const s = this.soundSettings || { correctSound: 'correct_1', wrongSound: 'wrong_1', volume: 0.8 };
     const payload = {
       correctSound: s.correctSound || 'correct_1',
@@ -20588,9 +20289,9 @@ class App {
       container.innerHTML = filtered.map(s => {
         const timeObj = this.formatFullDateTime(s.lastLoginAt);
         const avatarHtml = this.renderAvatarHtml(s.avatar, 36);
-        const safeUid = String(s.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeUid = this.jsAttr(s.uid || '');
         const safeName = this.escapeHtml(s.name);
-        const safeNameAttr = String(s.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeNameAttr = this.jsAttr(s.name || '');
         const isSelected = Boolean(this.adminSelectedStudentUids && this.adminSelectedStudentUids.has(s.uid));
 
         return `
@@ -20654,9 +20355,9 @@ class App {
       container.innerHTML = filtered.map(s => {
         const timeObj = this.formatFullDateTime(s.lastLoginAt);
         const avatarHtml = this.renderAvatarHtml(s.avatar, 44);
-        const safeUid = String(s.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeUid = this.jsAttr(s.uid || '');
         const safeName = this.escapeHtml(s.name);
-        const safeNameAttr = String(s.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeNameAttr = this.jsAttr(s.name || '');
         const isSelected = Boolean(this.adminSelectedStudentUids && this.adminSelectedStudentUids.has(s.uid));
 
         return `
@@ -20977,8 +20678,8 @@ class App {
       else if (a.type === 'point') badgeClass = 'badge-point';
 
       const targetUid = a.studentUid || (this.currentHistoryStudent ? this.currentHistoryStudent.uid : '');
-      const safeUid = String(targetUid).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const safeLogId = String(a.logId || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(targetUid);
+      const safeLogId = this.jsAttr(a.logId || '');
 
       const pointActionHtml = (a.type === 'point' && a.logId) ? `
         <div style="display: inline-flex; align-items: center; gap: 6px; margin-left: auto;">
@@ -21233,7 +20934,7 @@ class App {
         for (const opt of avatarOptions) {
           const isSelected = (String(opt.id) === String(this.editingStudentAvatarId));
           const avatarHtml = this.renderAvatarHtml(opt.id, 36);
-          const safeIdAttr = String(opt.id).replace(/'/g, "\\'");
+          const safeIdAttr = this.jsAttr(opt.id);
           html += `
             <div class="edit-student-avatar-item ${isSelected ? 'active' : ''}" 
                  data-avatar-id="${opt.id}" 
@@ -21467,14 +21168,12 @@ class App {
     const uid = this.getUserId();
     const userName = this.getCurrentUserName() || '未設定名稱的同學';
     const userAvatar = this.getCurrentUserAvatar();
-    const now = Date.now();
-
     const msgData = {
       uid,
       name: userName,
       avatar: userAvatar,
-      content: text,
-      createdAt: now,
+      content: text.slice(0, 500),
+      createdAt: Date.now(),
       read: false
     };
 
@@ -21482,7 +21181,8 @@ class App {
       const newRef = db.ref('quiz/whispers/items').push();
       await newRef.set({
         id: newRef.key,
-        ...msgData
+        ...msgData,
+        createdAt: firebase.database.ServerValue.TIMESTAMP
       });
 
       // 儲存一份至學生端本機記錄（避免學生端監聽全班悄悄話造成權限與流量問題）
@@ -21497,7 +21197,8 @@ class App {
       this.renderStudentSentWhispers();
       this.showNotification('傳送成功', '🤫 您的悄悄話已私密傳送給老師！');
     } catch (err) {
-      this.showNotification('錯誤', '傳送失敗：' + err.message);
+      console.warn('悄悄話傳送失敗:', err);
+      this.showNotification('傳送失敗', '悄悄話沒有送出，請檢查網路並確認已登入姓名後再試一次。');
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -21585,7 +21286,7 @@ class App {
 
     const itemsObj = this.adminWhispersData || {};
     const allItems = Object.entries(itemsObj)
-      .map(([key, val]) => (val && typeof val === 'object' ? { ...val, id: val.id || key } : null))
+      .map(([key, val]) => (val && typeof val === 'object' ? { ...val, id: key } : null))
       .filter(Boolean)
       .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 
@@ -21620,10 +21321,10 @@ class App {
     }
 
     container.innerHTML = filtered.map(item => {
-      const safeId = String(item.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const safeUid = String(item.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeId = this.jsAttr(item.id || '');
+      const safeUid = this.jsAttr(item.uid || '');
       const rawName = item.name || '匿名同學';
-      const safeNameAttr = String(rawName).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeNameAttr = this.jsAttr(rawName);
       const avatarHtml = this.renderAvatarHtml(this.getUserAvatar(item.uid, rawName, item.avatar), 32);
       const timeObj = this.formatFullDateTime(item.createdAt);
 
@@ -22984,7 +22685,7 @@ class App {
       const isChecked = this.mergeSelectedSourceUids && this.mergeSelectedSourceUids.has(s.uid);
       const act = this.getStudentActivityHistory(s.uid, s.name);
       const avatarHtml = this.renderAvatarHtml(s.avatar, 30);
-      const safeUid = String(s.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(s.uid || '');
       const safeName = this.escapeHtml(s.name);
       const prevNames = (s.previousNames && s.previousNames.length > 0)
         ? `<span style="font-size: 14px; color: var(--text-muted);">(曾用名: ${this.escapeHtml(s.previousNames.join(','))})</span>`
@@ -23405,9 +23106,10 @@ class App {
   }
 
   toggleStudentPointsVisibility(show) {
+    if (!this.isAdmin) return;
     this.showStudentPointsToStudents = Boolean(show);
     if (!this.db) return;
-    this.db.ref('settings/points').set({
+    this.db.ref('settings/points').update({
       showStudentPoints: Boolean(show),
       updatedAt: firebase.database.ServerValue.TIMESTAMP
     }).then(() => {
@@ -23743,7 +23445,7 @@ class App {
     const selectedSet = this.adminSelectedStudentUids || new Set();
 
     listContainer.innerHTML = filtered.map(s => {
-      const safeUid = String(s.uid || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(s.uid || '');
       const safeName = this.escapeHtml(s.name);
       const avHtml = this.renderAvatarHtml(s.avatar, 34);
       const isChecked = selectedSet.has(s.uid);
@@ -24061,7 +23763,7 @@ class App {
     }
 
     listContainer.innerHTML = entries.map(([uid, r]) => {
-      const safeUid = String(uid).replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(uid);
       const safeName = this.escapeHtml(r.name);
       const avHtml = this.renderAvatarHtml(r.avatar !== undefined ? r.avatar : 0, 32);
       const isOnline = Boolean(r.isOnline);
@@ -25145,7 +24847,7 @@ class App {
         const timeObj = this.formatFullDateTime(sess.timestamp);
         const stats = sess.stats || {};
         const safeTitle = this.escapeHtml(sess.title);
-        const safeId = String(sess.id || '').replace(/'/g, "\\'");
+        const safeId = this.jsAttr(sess.id || '');
 
         return `
           <div style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;">
@@ -25356,7 +25058,7 @@ class App {
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px; max-height: 180px; overflow-y: auto; padding: 6px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;">
             ${students.map(s => {
               const isChecked = selectedSet.has(s.uid);
-              const safeUid = String(s.uid).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              const safeUid = this.jsAttr(s.uid);
               const av = this.renderAvatarHtml(s.avatar, 24);
               return `
                 <label style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; background: ${isChecked ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-input)'}; border: 1px solid ${isChecked ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-color)'}; cursor: pointer; user-select: none; margin: 0; transition: all 0.15s;">
@@ -25458,7 +25160,7 @@ class App {
       ]);
 
     container.innerHTML = reasons.map(r => {
-      const safeReason = this.escapeHtml(r).replace(/'/g, "\\'");
+      const safeReason = this.jsAttr(r);
       return `
         <button type="button" class="btn btn-sm" onclick="window.app && window.app.adminSetPointsReason('${safeReason}')" style="padding: 4px 10px; font-size: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--text-primary); transition: all 0.2s;">
           ${this.escapeHtml(r)}
@@ -25593,6 +25295,7 @@ class App {
   }
 
   async adminSavePresetPointReasons() {
+    if (!this.isAdmin) return;
     const list = Array.isArray(this.presetPointReasons) ? this.presetPointReasons : [];
     try {
       window.boardStorage.local.setItem('custom_point_reasons', JSON.stringify(list));
@@ -25772,7 +25475,7 @@ class App {
   renderStudentPointsHistoryList(uid) {
     if (!uid) return;
     const student = (this.registeredStudents || {})[uid] || (this.lastAdminStudentsList || []).find(s => s.uid === uid) || { uid, name: '同學', points: 0 };
-    const safeUid = String(uid).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const safeUid = this.jsAttr(uid);
     const safeName = this.escapeHtml(student.name || '同學');
     const curPts = parseInt(student.points, 10) || 0;
 
@@ -25820,7 +25523,7 @@ class App {
     container.innerHTML = logs.map(log => {
       const timeObj = this.formatFullDateTime(log.timestamp);
       const isPositive = log.amount >= 0;
-      const safeLogId = String(log.logId).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeLogId = this.jsAttr(log.logId);
 
       const isSettlement = log.isSettlement || (log.reason && log.reason.startsWith('【結算】'));
       const badgeHtml = isSettlement
@@ -26923,7 +26626,7 @@ class App {
     }
 
     container.innerHTML = entries.map(([uid, r]) => {
-      const safeUid = String(uid).replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(uid);
       const safeName = this.escapeHtml(r.name);
       const avHtml = this.renderAvatarHtml(r.avatar !== undefined ? r.avatar : 0, 32);
       const isOnline = Boolean(r.isOnline);
@@ -27063,7 +26766,7 @@ class App {
         const timeObj = this.formatFullDateTime(sess.timestamp);
         const stats = sess.stats || {};
         const safeTitle = this.escapeHtml(sess.title);
-        const safeId = String(sess.id || '').replace(/'/g, "\\'");
+        const safeId = this.jsAttr(sess.id || '');
 
         return `
           <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;">
@@ -27394,7 +27097,7 @@ class App {
     }
 
     container.innerHTML = list.map(item => {
-      const safeUid = String(item.uid).replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(item.uid);
       const avHtml = this.renderAvatarHtml(item.avatar, 34);
 
       return `
@@ -30370,6 +30073,7 @@ class App {
   }
 
   async saveFloatingButtonPosition() {
+    if (!this.isAdmin) return;
     const posRadio = document.querySelector('input[name="floatingBtnPosRadio"]:checked');
     const scopeRadio = document.querySelector('input[name="floatingBtnScopeRadio"]:checked');
     const pos = posRadio ? posRadio.value : (this.floatingButtonPosition || 'right');
@@ -30544,6 +30248,7 @@ class App {
   }
 
   async saveWhiteboardFeaturesSettings() {
+    if (!this.isAdmin) return;
     if (!this.whiteboardFeatures) return;
     this.whiteboardFeatures['panel-questions'] = true; // 提問區固定開啟
     delete this.whiteboardFeatures['panel-guide'];
@@ -31961,7 +31666,6 @@ function resetAll(options = {}) {
     : !window.currentClassCode;
 
   const classCode = window.currentClassCode;
-  const classKey = classCode ? `class_${classCode}` : 'one_off_root';
 
   // 所有路徑皆經由 db.ref 透明分流：專屬班級自動導向 classes/{班級代碼}/...，
   // 一次性課堂則為根目錄路徑，因此只會清除「目前所在班級」的資料，不影響其他班級。
@@ -32054,7 +31758,6 @@ function resetAll(options = {}) {
 
   const removePaths = includeLibrary ? classDataPaths.concat(libraryPaths) : classDataPaths;
   const tasks = removePaths.map(path => ({ path, promise: db.ref(path).remove() }));
-  tasks.push({ path: 'system/quotaStats/classStorageMap', promise: db.ref('system/quotaStats/classStorageMap').child(classKey).set(0) });
   tasks.push({ path: 'quiz/resetTimestamp', promise: db.ref('quiz/resetTimestamp').set(Date.now()) }); // 廣播重設事件至所有線上學生端
 
   if (isOneOff) {
@@ -32186,7 +31889,6 @@ async function verifyAdminPasswordInput() {
     window.app.applyFloatingButtonPosition();
   }
       window.app.renderFirebaseQuotaBanners();
-      window.app.scheduleCurrentClassStorageSync();
       if (typeof window.app.applyFloatingButtonPosition === 'function') {
         window.app.applyFloatingButtonPosition();
       }
@@ -32472,7 +32174,6 @@ function deleteQuestion(id) {
       db.ref('questions').child(id).remove()
         .then(() => {
           window.app.showNotification('成功', '已刪除問題！');
-          window.app.scheduleCurrentClassStorageSync();
         })
         .catch(err => window.app.showNotification('錯誤', '刪除失敗: ' + err.message));
     }

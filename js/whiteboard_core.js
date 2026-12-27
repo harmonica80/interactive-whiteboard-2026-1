@@ -1757,11 +1757,11 @@
       const imgTop = -fullImgH * ((crop.top || 0) / 100);
       imgHtml = `
         <div class="board-image-crop-wrap" style="width: 100%; height: 100%; overflow: hidden; position: relative; border-radius: 6px;">
-          <img src="${obj.src}" alt="${escapeHtml(obj.title || '圖片')}" loading="lazy" style="position: absolute; width: ${Math.round(fullImgW)}px; height: ${Math.round(fullImgH)}px; left: ${Math.round(imgLeft)}px; top: ${Math.round(imgTop)}px; max-width: none; max-height: none; pointer-events: none;" />
+          <img src="${escapeHtml(obj.src)}" alt="${escapeHtml(obj.title || '圖片')}" loading="lazy" style="position: absolute; width: ${Math.round(fullImgW)}px; height: ${Math.round(fullImgH)}px; left: ${Math.round(imgLeft)}px; top: ${Math.round(imgTop)}px; max-width: none; max-height: none; pointer-events: none;" />
         </div>
       `;
     } else {
-      imgHtml = `<img src="${obj.src}" alt="${escapeHtml(obj.title || '圖片')}" loading="lazy" style="width: 100%; height: 100%; border-radius: 6px; pointer-events: none; display: block;" />`;
+      imgHtml = `<img src="${escapeHtml(obj.src)}" alt="${escapeHtml(obj.title || '圖片')}" loading="lazy" style="width: 100%; height: 100%; border-radius: 6px; pointer-events: none; display: block;" />`;
     }
 
     el.innerHTML = `
@@ -5503,8 +5503,7 @@
   }
 
   function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   }
 
   // ===== 浮動工具列：往左收合 / 展開 & 按住自由拖曳移動 (電腦版與行動裝置通用) =====

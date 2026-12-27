@@ -1013,7 +1013,7 @@
 
     // 渲染單一小組卡片
     renderSingleGroupCard(group, studentsMap, onlineSet) {
-      const safeGid = String(group.id).replace(/'/g, "\\'");
+      const safeGid = this.jsAttr(group.id);
       const safeName = this.escapeHtml(group.name);
       const color = group.color || '#3B82F6';
       const members = group.memberUids || [];
@@ -1085,7 +1085,7 @@
 
     // 渲染學生標籤晶片 (支援 HTML5 拖曳 + 點擊快捷換組)
     renderStudentChip(uid, studentData, isOnline, currentGroupId, isCaptain = false) {
-      const safeUid = String(uid).replace(/'/g, "\\'");
+      const safeUid = this.jsAttr(uid);
       const safeName = this.escapeHtml((studentData && studentData.name) || uid);
       const avatarId = studentData ? studentData.avatar : 0;
       const avatarHtml = this.app && typeof this.app.renderAvatarHtml === 'function'
@@ -1332,7 +1332,7 @@
       }
 
       container.innerHTML = this.historyGroupSets.map((set) => {
-        const safeId = String(set.id).replace(/'/g, "\\'");
+        const safeId = this.jsAttr(set.id);
         const safeName = this.escapeHtml(set.name);
         const timeStr = set.createdAt ? new Date(set.createdAt).toLocaleString('zh-TW') : '';
 
@@ -1478,7 +1478,7 @@
             `;
           }
 
-          const safeGid = String(group.id).replace(/'/g, "\\'");
+          const safeGid = this.jsAttr(group.id);
           const color = group.color || '#3B82F6';
           const points = parseInt(group.points, 10) || 0;
           const members = group.memberUids || [];
@@ -1528,7 +1528,7 @@
       if (listEl) {
         listEl.innerHTML = groups.map((g, idx) => {
           const rank = idx + 1;
-          const safeGid = String(g.id).replace(/'/g, "\\'");
+          const safeGid = this.jsAttr(g.id);
           const color = g.color || '#3B82F6';
           const points = parseInt(g.points, 10) || 0;
           const members = g.memberUids || [];
@@ -1652,7 +1652,7 @@
       const groups = Object.values(this.activeGroupSet.groups);
 
       listEl.innerHTML = groups.map(g => {
-        const safeGid = String(g.id).replace(/'/g, "\\'");
+        const safeGid = this.jsAttr(g.id);
         const isChecked = this.batchSelectedGroupIds.has(g.id);
         const color = g.color || '#3B82F6';
         const members = g.memberUids || [];
@@ -1846,6 +1846,11 @@
         reason,
         resetGroupPoints
       });
+    }
+
+    // 放進 onclick="fn('…')" 這類屬性中的字串參數
+    jsAttr(value) {
+      return this.escapeHtml(String(value ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     }
 
     escapeHtml(str) {

@@ -1,5 +1,5 @@
 // 產生安全模式的新版資料庫規則：node scripts/build-secure-rules.mjs
-// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲、同步簡報、互動白板；其他資料依「安全模式修正清單」逐步加入。
+// 目前保護老師密碼、老師登入、同學裝置登記、班級登記、同學資料與名冊、簽到與點數、提問分享與留言、選擇題與影片測驗、專注力與破冰活動、文字雲、同步簡報、互動白板、悄悄話、即時回饋與各項設定；沒有列出的資料一律限老師。
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -92,6 +92,8 @@ const roomRules = ({ room, teacher, strictName }) => {
   const editsTemplate = `${board}.child('pages').child($page).child('template').child('editable').val() === true`
   const movesOthers = boardSetting('canMoveOthers', true)
   const same = field => `newData.child('${field}').val() === data.child('${field}').val()`
+  const safeId = '$id.matches(/^[-A-Za-z0-9_]{1,60}$/)'
+  const shortText = (field, max) => `newData.child('${field}').isString() && newData.child('${field}').val().length <= ${max}`
   const checkIn = `${room}.child('attendance').child('activeCheckIn')`
   const linkedUid = "newData.child('uid').val()"
   const isNewIdentity = `(!${room}.child('quiz').child('students').child(${linkedUid}).exists() && !${room}.child('student_real_names').child(${linkedUid}).exists())`
@@ -231,7 +233,18 @@ const roomRules = ({ room, teacher, strictName }) => {
         '.write': teacher,
         $session: { '.write': `${signedIn} && $session.beginsWith(auth.uid)` }
       },
-      $node: { '.read': signedIn, '.write': signedIn }
+      // 計時器、抽籤、影片廣播、自訂頭像與重設通知
+      ...Object.fromEntries(['timer', 'luckyWheel', 'broadcastVideo', 'customAvatars', 'resetTimestamp'].map(path => [path, teacherOnly])),
+      // 悄悄話：同學只能送出，內容只有老師能讀
+      whispers: {
+        ...teacherPrivate,
+        items: { $id: { '.write': `${canPost} && !data.exists() && ${safeId} && newData.child('id').val() === $id && newData.child('uid').val() === ${me}.val() && newData.child('createdAt').val() === now && newData.child('read').val() === false && ${shortText('content', 500)} && ${shortText('name', 60)}` } }
+      },
+      // 即時回饋：只能新增自己的，並由送出的人收回
+      liveReactions: {
+        ...teacherOnly,
+        $id: { '.write': `(${canPost} && !data.exists() && ${safeId} && newData.child('uid').val() === ${me}.val() && newData.child('timestamp').val() === now && ${room}.child('settings').child('liveReactions').child('enabled').val() !== false && ${shortText('emoji', 16)} && ${shortText('userName', 60)} && ${shortText('floatBadge', 24)}) || (${signedIn} && data.child('uid').val() === ${me}.val() && !newData.exists())` }
+      }
     },
     // 互動白板：開關、鎖定、召集、筆跡預覽與結束白板限老師
     whiteboard_v2: {
@@ -264,6 +277,16 @@ const roomRules = ({ room, teacher, strictName }) => {
       }
     },
     whiteboard: teacherOnly,
+    // 顯示設定、常見問題、音效、按鈕位置、功能模組與切換分頁廣播限老師
+    ...Object.fromEntries(['settings', 'classroom', 'floatingButtonPosition', 'whiteboardFeatures'].map(path => [path, teacherOnly])),
+    // 即時回饋次數：每次只能替自己加 1
+    student_reaction_counts: {
+      ...teacherPrivate,
+      $uid: {
+        count: { '.write': `${isSelf} && ((!data.exists() && newData.val() === 1) || (data.isNumber() && newData.val() === data.val() + 1))` },
+        updatedAt: { '.write': `${isSelf} && newData.val() === now` }
+      }
+    },
     whiteboard_archives: teacherPrivate,
     whiteboard_archive_data: teacherPrivate,
     // 同步簡報：換頁、標註、雷射指標與投影片限老師；作答只有老師與本人能讀取；公佈統計後該頁停止作答
@@ -284,7 +307,8 @@ const roomRules = ({ room, teacher, strictName }) => {
     presentation_draft: teacherPrivate,
     presentation_materials: teacherPrivate,
     presentation_material_data: teacherPrivate,
-    $node: { '.read': signedIn, '.write': signedIn }
+    // 其他沒有列出的資料一律限老師
+    $node: teacherPrivate
   }
 }
 
