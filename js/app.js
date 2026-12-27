@@ -7290,26 +7290,30 @@ class App {
       '⏹️',
       '確定停止專注力測驗？',
       '這會立即停止全班目前的專注力測驗並清除暫存畫面。',
-      () => {
-        // 先在本地立即無延遲終止歌曲播放並切換狀態，讓按鈕與介面即刻更新
-        if (typeof this.stopSongQuizAudio === 'function') {
-          try { this.stopSongQuizAudio(); } catch (e) {}
-        }
-        if (this.focusGame) {
-          this.focusGame.status = 'idle';
-        }
-        this.resetFocusGameLocalState();
-        this.updateAdminActiveActivitiesUI();
-        db.ref('quiz/focusGame/status').set('idle').then(() => {
-          if (this.focusGame) {
-            this.focusGame.status = 'idle';
-          }
-          this.resetFocusGameLocalState();
-          this.showNotification('已停止', '專注力測驗已停止！');
-          this.updateAdminActiveActivitiesUI();
-        });
-      }
+      () => this.stopFocusGameNow().then(() => this.showNotification('已停止', '專注力測驗已停止！')).catch(() => {})
     );
+  }
+
+  // 停止全班的專注力測驗；成績保留在排行榜
+  async stopFocusGameNow() {
+    if (!this.isAdmin) return;
+    const applyIdle = () => {
+      if (this.focusGame) this.focusGame.status = 'idle';
+      this.resetFocusGameLocalState();
+      this.updateAdminActiveActivitiesUI();
+    };
+    // 先更新本地狀態並停止歌曲播放，讓按鈕與介面即刻反應
+    if (typeof this.stopSongQuizAudio === 'function') {
+      try { this.stopSongQuizAudio(); } catch (e) {}
+    }
+    applyIdle();
+    try {
+      await db.ref('quiz/focusGame/status').set('idle');
+    } catch (error) {
+      this.showNotification('停止失敗', '請確認教師授權及網路連線後重試。');
+      throw error;
+    }
+    applyIdle();
   }
 
   quickStopQuiz() {
@@ -14457,25 +14461,7 @@ class App {
       '🧠',
       '確定要結束專注力測驗嗎？',
       '這會關閉所有學生的測驗畫面。',
-      () => {
-        // 先在本地立即無延遲終止歌曲播放並切換狀態，讓按鈕與介面即刻更新
-        if (typeof this.stopSongQuizAudio === 'function') {
-          try { this.stopSongQuizAudio(); } catch (e) {}
-        }
-        if (this.focusGame) {
-          this.focusGame.status = 'idle';
-        }
-        this.resetFocusGameLocalState();
-        this.updateAdminActiveActivitiesUI();
-        db.ref('quiz/focusGame/status').set('idle').then(() => {
-          if (this.focusGame) {
-            this.focusGame.status = 'idle';
-          }
-          this.resetFocusGameLocalState();
-          this.updateAdminActiveActivitiesUI();
-          this.showNotification('成功', '遊戲已結束！');
-        });
-      }
+      () => this.stopFocusGameNow().then(() => this.showNotification('成功', '遊戲已結束！')).catch(() => {})
     );
   }
 
@@ -22091,7 +22077,18 @@ class App {
 
     const selected = targetType === 'top3' ? (gameType==='dilemma' && qualified.length>3 ? qualified.filter(e=>e.score>=qualified[2].score) : qualified.slice(0, 3)) : qualified;
     const reason = targetType === 'top3' ? '專注力測驗前三名獎勵' : '專注力測驗完賽/答對獎勵';
-    await this.rewardBatchTargets(selected, reason);
+    // 停止測驗期間避免連按造成重複給點
+    if (this._rewardingFocusGame) return;
+    this._rewardingFocusGame = true;
+    try {
+      // 數字方格、記憶翻牌與位置序列：給點時同時停止測驗，老師不必再按一次停止
+      if (['numberGrid', 'memoryMatch', 'memoryPosition'].includes(gameType) && this.focusGame.status !== 'idle') {
+        try { await this.stopFocusGameNow(); } catch (error) { return; }
+      }
+      await this.rewardBatchTargets(selected, reason);
+    } finally {
+      this._rewardingFocusGame = false;
+    }
   }
 
   async rewardBuzzGameBatch(targetType = 'top1') {
