@@ -2448,7 +2448,7 @@
       const content = document.getElementById('vqQuestionOverlayContent');
       if (!overlay || !content) return;
 
-      const typeBadge = question.type === 'single' ? '🔘 單選題'
+      const typeBadge = this.isPollQuestion(question) ? (question.type === 'single' ? '🗳️ 投票題・單選' : '🗳️ 投票題・複選') : question.type === 'single' ? '🔘 單選題'
         : (question.type === 'multiple' ? '☑️ 複選題'
         : (question.type === 'matching' ? '🔗 配對題 (連連看)' : '✍️ 問答題'));
       const points = question.points || 10;
@@ -2518,11 +2518,11 @@
             <span style="font-weight: bold; color: var(--accent-color); font-size: 14px;">${typeBadge}（${points} 分）</span>
             <span style="font-size: 14px; color: var(--text-secondary);">時間點：${question.timeFormatted || '00:00'}</span>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; ${isTeacherOrAdmin ? 'flex: 1 1 auto;' : ''}">
             ${isTeacherOrAdmin ? `
               <button type="button" class="presentation-tool-btn active" onclick="window.videoQuiz.showCurrentQuestionAnalytics()" style="font-size: 14px; padding: 4px 10px;" title="查看全班答題分佈與排行榜">📊 查看本題統計</button>
-              <button type="button" class="presentation-tool-btn danger" onclick="window.videoQuiz.stopSyncQuiz()" style="font-size: 14px; padding: 4px 10px;" title="立即停止全班測驗廣播">⏹️ 結束測驗</button>
               <button type="button" class="presentation-tool-btn" onclick="window.videoQuiz.returnToQuizVideo()" style="background: var(--accent-color); color: white; border-color: var(--accent-color); font-size: 14px; padding: 4px 10px;" title="關閉題目彈窗，返回測驗影片播放介面">🎬 返回測驗影片</button>
+              <button type="button" class="presentation-tool-btn danger" onclick="window.videoQuiz.stopSyncQuiz()" style="font-size: 14px; padding: 4px 10px; margin-left: auto;" title="立即停止全班測驗廣播">⏹️ 結束測驗</button>
             ` : `
               <button type="button" class="presentation-tool-btn active" onclick="window.videoQuiz.showCurrentQuestionAnalytics()" style="font-size: 14px; padding: 4px 10px;" title="查看全班答題分佈與排行榜">📊 查看本題統計</button>
               <button type="button" class="presentation-tool-btn desktop-only" onclick="window.app.switchToTab('panel-admin')" style="font-size: 14px; padding: 4px 10px;" title="若您是老師，點此登入管理後台">⚙️ 後台登入</button>
@@ -2675,6 +2675,13 @@
             <div style="font-weight: bold; color: var(--accent-color); margin-bottom: 4px;">✅ 問答已提交！</div>
             <div style="font-size: 13px; color: var(--text-secondary);">💡 參考解析：${this.escapeHtml(q.explanation || q.correctAnswer || '感謝您的回答！')}</div>
           `;
+        } else if (this.isPollQuestion(q)) {
+          feedbackArea.style.background = 'var(--bg-input)';
+          feedbackArea.style.border = '1px solid var(--accent-color)';
+          feedbackArea.innerHTML = `
+            <div style="font-weight: bold; color: var(--accent-color); font-size: 14px;">🗳️ 投票已送出！（+${score} 分）</div>
+            <div style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">${this.escapeHtml(q.explanation || '本題沒有標準答案，感謝您的參與。')}</div>
+          `;
         } else if (isCorrect) {
           feedbackArea.style.background = 'rgba(52, 199, 89, 0.1)';
           feedbackArea.style.border = '1px solid var(--success-color)';
@@ -2751,6 +2758,11 @@
       this.showCurrentQuestionAnalytics();
     }
 
+    // 投票題：單選或複選題沒有設定正確答案，作答即得分
+    isPollQuestion(question) {
+      return ['single', 'multiple'].includes(question?.type) && [].concat(question.correctAnswer ?? []).filter(item => item !== '' && item != null).length === 0;
+    }
+
     // 批改一題；同學端用於立即回饋，老師端用於統計與加分
     gradeAnswer(question, answer) {
       const points = question.points || 10;
@@ -2763,6 +2775,10 @@
         const pairs = question.pairs || (question.options || []).map((option, index) => ({ left: option, right: question.matchOptions?.[index] || '' }));
         const correct = pairs.filter((pair, index) => answer && typeof answer === 'object' && answer[keyOf(pair.left, String(index + 1))] === keyOf(pair.right, String(index + 1))).length;
         return { isCorrect: pairs.length > 0 && correct === pairs.length, score: pairs.length ? Math.round((correct / pairs.length) * points) : 0 };
+      }
+      if (this.isPollQuestion(question)) {
+        const voted = [].concat(answer ?? []).some(value => String(value).trim() !== '');
+        return { isCorrect: voted, score: voted ? points : 0 };
       }
       const expected = (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer]).map(item => typeof item === 'object' && item !== null ? item.key || item.text : String(item));
       const chosen = [...new Set(Array.isArray(answer) ? answer : [answer])];
@@ -2791,7 +2807,7 @@
       const keyOf = (item, fallback) => window.MatchingQuizEngine ? window.MatchingQuizEngine.getItemKey(item, fallback) : (typeof item === 'object' && item !== null ? item.key || item.text : item);
       const board = users.map(user => {
         const correct = questions.filter(question => user.answers?.[question.id]?.isCorrect);
-        return { uid: user.studentUid || user.userId || '', name: user.userName || '匿名同學', correct: correct.length, score: correct.reduce((sum, question) => sum + (user.answers[question.id].score || 10), 0) };
+        return { uid: user.studentUid || user.userId || '', name: user.userName || '匿名同學', correct: correct.filter(question => !this.isPollQuestion(question)).length, score: correct.reduce((sum, question) => sum + (user.answers[question.id].score || 10), 0) };
       }).sort((a, b) => b.score - a.score);
       const stats = questions.map(question => {
         const entries = users.map(user => ({ name: user.userName || '匿名同學', entry: user.answers?.[question.id] })).filter(({ entry }) => entry);
@@ -3029,7 +3045,12 @@
       totalClassScore = leaderboard.reduce((sum, item) => sum + item.score, 0);
 
       const avgScore = totalParticipants > 0 ? (totalClassScore / totalParticipants).toFixed(1) : 0;
-      const avgRate = maxPossibleScore > 0 ? Math.round((avgScore / maxPossibleScore) * 100) : 0;
+      // 投票題沒有對錯，不列入平均答對率
+      const polls = targetQuestions.filter(q => this.isPollQuestion(q));
+      const pollMax = polls.reduce((sum, q) => sum + (q.points || 10), 0);
+      const pollScore = polls.reduce((sum, q) => sum + (statsById.get(q.id)?.answered || 0) * (q.points || 10), 0);
+      const gradedMax = maxPossibleScore - pollMax;
+      const avgRate = totalParticipants > 0 && gradedMax > 0 ? Math.round(((totalClassScore - pollScore) / totalParticipants / gradedMax) * 100) : 0;
 
       // 渲染單題選項統計 (支援多影片分段顯示)
       let questionsHtml = '';
@@ -3058,7 +3079,9 @@
             const accuracy = totalParticipants > 0 ? Math.round((correctTotal / totalParticipants) * 100) : 0;
 
             let qAccuracyHeader = '';
-            if (canShowAnswer) {
+            if (this.isPollQuestion(q)) {
+              qAccuracyHeader = `<div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">🗳️ 投票題，沒有標準答案（全班共 ${answeredRespondentCount} 人投票）</div>`;
+            } else if (canShowAnswer) {
               qAccuracyHeader = `
                 <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
                   全班答對率：<strong style="color: ${accuracy >= 60 ? 'var(--success-color)' : 'var(--danger-color)'};">${accuracy}%</strong> (${correctTotal}/${totalParticipants} 人答對)
@@ -3085,7 +3108,7 @@
 
                     const cnt = stat.counts?.[optIdx] || 0;
                     const pct = totalParticipants > 0 ? Math.round((cnt / totalParticipants) * 100) : 0;
-                    const isCorrectOpt = canShowAnswer && (Array.isArray(q.correctAnswer)
+                    const isCorrectOpt = canShowAnswer && !this.isPollQuestion(q) && (Array.isArray(q.correctAnswer)
                       ? (q.correctAnswer.includes(optKey) || q.correctAnswer.includes(optText))
                       : (q.correctAnswer === optKey || q.correctAnswer === optText));
 
@@ -3215,7 +3238,7 @@
           );
           const cardBorder = isCurrentQ ? 'border: 2px solid #5856d6; box-shadow: 0 4px 16px rgba(88,86,214,0.18);' : 'border: 1px solid var(--border-color);';
 
-          const qTypeLabel = q.type === 'single' ? '單選題' : (q.type === 'multiple' ? '複選題' : (q.type === 'matching' ? '配對題' : '問答題'));
+          const qTypeLabel = this.isPollQuestion(q) ? (q.type === 'single' ? '投票題・單選' : '投票題・複選') : q.type === 'single' ? '單選題' : (q.type === 'multiple' ? '複選題' : (q.type === 'matching' ? '配對題' : '問答題'));
 
           questionsHtml += `
             <div id="vq-stats-q-${q.id}" style="background: var(--bg-card); ${cardBorder} border-radius: 12px; padding: 14px; margin-bottom: 12px; transition: all 0.3s;">
@@ -3234,7 +3257,7 @@
         });
       });
 
-      const hasAnswerKeys = targetQuestions.some(q => q.type !== 'text');
+      const hasAnswerKeys = targetQuestions.some(q => q.type !== 'text' && !this.isPollQuestion(q));
       const answerControlsHtml = (isTeacherForControls => (isTeacherForControls && hasAnswerKeys) ? `
         <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
           ${this._vqAnswerRevealed ? '' : `
@@ -3268,7 +3291,7 @@
           </div>
           <div style="background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center;">
             <div style="font-size: 12px; color: var(--text-secondary);">平均答對率</div>
-            <div style="font-size: 24px; font-weight: bold; color: #5856d6;">${avgRate}%</div>
+            <div style="font-size: 24px; font-weight: bold; color: #5856d6;">${gradedMax > 0 ? `${avgRate}%` : '—'}</div>
           </div>
         </div>
 
@@ -3303,7 +3326,7 @@
                     ${this.escapeHtml(item.name)}
                     ${meBadge}
                   </td>
-                  <td style="padding: 8px; text-align: center;">${item.correct} / ${targetQuestions.length}</td>
+                  <td style="padding: 8px; text-align: center;">${polls.length < targetQuestions.length ? `${item.correct} / ${targetQuestions.length - polls.length}` : '—'}</td>
                   <td style="padding: 8px; text-align: right; font-weight: bold; color: var(--success-color);">${item.score} 分</td>
                 </tr>
               `;}).join('') : '<tr><td colspan="4" style="text-align: center; padding: 16px; color: var(--text-muted);">尚無作答數據</td></tr>'}
@@ -3364,7 +3387,7 @@
           const a = answers[q.id];
           if (a && a.isCorrect) {
             totalScore += (a.score || 10);
-            correctCount++;
+            if (!this.isPollQuestion(q)) correctCount++;
           }
           const isAnsweredByMe = !!(this.userAnswers && this.userAnswers[q.id]);
           const canShowQ = isTeacherOrAdmin || isAnsweredByMe;
@@ -4397,6 +4420,7 @@
       document.getElementById('vqQuestionExplanationInput').value = '';
       document.getElementById('vqQuestionPointsInput').value = '10';
 
+      this.setPollMode(false);
       this.renderQuestionOptionsEditor('single', ['選項A', '選項B', '選項C', '選項D'], '選項A');
 
       const hintEl = document.getElementById('vqQuestionTimeHint');
@@ -4421,6 +4445,7 @@
       document.getElementById('vqQuestionPointsInput').value = q.points || 10;
 
       this.renderQuestionOptionsEditor(q.type || 'single', q.options, q.correctAnswer, q.pairs, q.matchOptions);
+      this.setPollMode(this.isPollQuestion(q));
 
       const modal = document.getElementById('vqQuestionEditModal');
       if (modal) modal.style.display = 'flex';
@@ -4444,6 +4469,24 @@
     updateQuestionEditorTypeFields() {
       const type = document.getElementById('vqQuestionTypeSelect')?.value || 'single';
       this.renderQuestionOptionsEditor(type);
+      this.setPollMode(!!document.getElementById('vqPollCheckbox')?.checked);
+    }
+
+    // 投票題：隱藏「設正解」按鈕，儲存時不記錄正確答案；取消勾選時保留原本點選的正解
+    setPollMode(enabled) {
+      const type = document.getElementById('vqQuestionTypeSelect')?.value || 'single';
+      const isChoice = type === 'single' || type === 'multiple';
+      const checkbox = document.getElementById('vqPollCheckbox'), field = document.getElementById('vqPollField');
+      if (field) field.style.display = isChoice ? 'flex' : 'none';
+      if (checkbox) checkbox.checked = !!enabled;
+      const isPoll = isChoice && !!enabled;
+      document.getElementById('vqInteractiveOptionsList')?.classList.toggle('is-poll', isPoll);
+      if (!isChoice) return;
+      const label = document.getElementById('vqOptionsLabel'), hint = document.getElementById('vqOptionsHelpHint');
+      if (label) label.textContent = isPoll ? (type === 'single' ? '🗳️ 投票選項（每人選一項）：' : '🗳️ 投票選項（每人可選多項）：')
+        : type === 'single' ? '🔘 單選題選項（點選「正解」按鈕設定標準答案）：' : '☑️ 複選題選項（點選「正解」按鈕可複選多個正確答案）：';
+      if (hint) hint.textContent = isPoll ? '💡 投票題沒有對錯，同學送出即可獲得設定的配分；點選「🖼️ 圖片」可上傳圖檔或從剪貼簿貼上圖片。'
+        : '💡 點選綠色按鈕即可設定為正確答案；點選「🖼️ 圖片」即可上傳圖檔或從剪貼簿貼上圖片。';
     }
 
     // 渲染出題細節彈窗之視覺化選項編輯列表 (支援單選、複選、配對題的文字與圖片)
@@ -4771,6 +4814,7 @@
       let matchOptions = [];
       let pairs = [];
       let correctAnswer = null;
+      const isPoll = (type === 'single' || type === 'multiple') && !!document.getElementById('vqPollCheckbox')?.checked;
 
       const interactiveRows = document.querySelectorAll('#vqInteractiveOptionsList .vq-option-row-item');
 
@@ -4876,12 +4920,16 @@
             return;
           }
 
-          if (correctList.length === 0) {
-            if (window.app) window.app.showNotification('提示', '請至少點選一個選項設為正確答案！');
+          if (isPoll) {
+            correctList.length = 0;
+          } else if (correctList.length === 0) {
+            if (window.app) window.app.showNotification('提示', '請至少點選一個選項設為正確答案，或勾選「投票題」。');
             return;
           }
 
-          if (type === 'single') {
+          if (isPoll) {
+            correctAnswer = null;
+          } else if (type === 'single') {
             correctAnswer = correctList[0];
           } else {
             correctAnswer = correctList;
@@ -4900,7 +4948,7 @@
 
         // 同步文字版至相容 textarea
         const optsText = options.map(o => typeof o === 'object' ? (o.text || o.key) : o).join('\n');
-        const ansText = Array.isArray(correctAnswer) ? correctAnswer.join('\n') : correctAnswer;
+        const ansText = Array.isArray(correctAnswer) ? correctAnswer.join('\n') : (correctAnswer ?? '');
         if (document.getElementById('vqQuestionOptionsInput')) document.getElementById('vqQuestionOptionsInput').value = optsText;
         if (document.getElementById('vqQuestionAnswerInput')) document.getElementById('vqQuestionAnswerInput').value = ansText;
       } else {
@@ -5386,6 +5434,7 @@
           if (type === 'multiple' && typeof correctAnswer === 'string') {
             correctAnswer = correctAnswer.split(';').map(s => s.trim()).filter(Boolean);
           }
+          if (this.isPollQuestion({ type, correctAnswer })) correctAnswer = null; // 答案留空即為投票題
           return {
             id: q.id || 'q_' + qIdx + '_' + Date.now(),
             time,
@@ -5457,6 +5506,7 @@
         if (type === 'multiple') {
           correctAnswer = ansStr.split(/[\;\；\n]/).map(s => s.trim()).filter(Boolean);
         }
+        if (this.isPollQuestion({ type, correctAnswer })) correctAnswer = null; // 答案留空即為投票題
 
         groups[groupKey].questions.push({
           id: 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),

@@ -11189,3 +11189,8 @@ body.is-admin-logged-in .floating-student-avatar-container {
 .duplicate-presence.is-online .duplicate-presence-badge::before {
   background: var(--success-color);
 }
+
+/* 影片測驗：投票題不顯示「設正解」按鈕 */
+#vqInteractiveOptionsList.is-poll .vq-correct-toggle-btn {
+  display: none;
+}

@@ -165,3 +165,15 @@ test('影片測驗（新版規則）：同學只能寫入目前場次自己的�
   await teacher.db.ref('quiz').update({ videoQuizSettings: { mode: 'self', answerRound: { key: 'v', id: 'round1' } } })
   await b.db.ref(`${run}/${other}`).update({ userId: other })
 })
+
+test('影片測驗的投票題：沒有正確答案，作答即得分，不計入答對題數', async () => {
+  const { teacher } = await classroom()
+  const video = videoOf(teacher)
+  const quiz = { id: 'p', questions: [{ id: 'one', type: 'single', options: ['A', 'B'], points: 5 }, { id: 'many', type: 'multiple', options: ['A', 'B', 'C'], correctAnswer: [], points: 5 }, { id: 'real', type: 'single', options: ['A', 'B'], correctAnswer: 'A', points: 10 }] }
+  assert.deepEqual(quiz.questions.map(q => video.isPollQuestion(q)), [true, true, false])
+  const answers = { u: { studentUid: 'u', userName: '小明', answers: { one: { answer: 'B', score: 99 }, many: { answer: ['A', 'C'] }, real: { answer: 'B', isCorrect: true, score: 10 } } } }
+  const summary = JSON.parse(JSON.stringify(video.summarizeAnswers(quiz, video.gradeAnswers(quiz, answers))))
+  assert.deepEqual(summary.board, [{ uid: 'u', name: '小明', correct: 0, score: 10 }])
+  assert.deepEqual(summary.questions.map(q => q.counts), [[0, 1], [1, 0, 1], [0, 1]])
+  assert.equal(video.gradeAnswer(quiz.questions[0], '').score, 0); assert.equal(video.gradeAnswer(quiz.questions[1], []).score, 0)
+})

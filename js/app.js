@@ -22276,7 +22276,7 @@ class App {
       for (const [key, student] of Object.entries(answers)) {
         if (!student || !questions.some(question => {
           const answer = student.answers?.[question.id];
-          return answer && (targetType === 'all' || (question.type !== 'text' && answer.isCorrect === true));
+          return answer && (targetType === 'all' || (question.type !== 'text' && !quizManager.isPollQuestion(question) && answer.isCorrect === true));
         })) continue;
         let uid = [student.studentUid, student.userId, key].find(id => id && roster[id] && !roster[id].deletedAt);
         if (!uid && student.userName) {
