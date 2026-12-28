@@ -96,5 +96,7 @@ test('新版規則下忘記密碼：刪除 teacher_secrets 後可重新設定，
 test('規則檔與產生程式一致，且建立白板頁面與介紹頁都提供新版規則', () => {
   assert.deepEqual(JSON.parse(readFileSync(new URL('../firebase-rules.secure.json', import.meta.url), 'utf8')), plain(secureRules))
   const flag = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').match(/NEW_RULES_READY = (true|false)/)[1]
-  assert.deepEqual([flag('js/board-connection.js'), flag('whiteboard-intro.html')], ['true', 'true'])
+  assert.equal(flag('js/board-connection.js'), 'true')
+  const intro = readFileSync(new URL('../whiteboard-intro.html', import.meta.url), 'utf8')
+  assert.match(intro, /firebase-rules\.secure\.json/); assert.doesNotMatch(intro, /auth != null|兩種模式的資料庫都不區分/)
 })

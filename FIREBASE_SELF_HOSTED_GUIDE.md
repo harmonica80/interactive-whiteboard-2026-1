@@ -101,4 +101,4 @@ startClassroom(database);
 | 忘記密碼 | 在 Firebase 刪除 `teacher_secrets` 節點，重新整理後輸入 `1234`，立即設定新密碼。 |
 | 簡易模式 | 不受影響。 |
 
-需要暫停提供時，把 `js/board-connection.js` 與 `whiteboard-intro.html` 的 `NEW_RULES_READY` 都改為 `false`，並更新引用檔案的 `?v=` 版本；網址加上 `?rules=new` 仍可測試。
+需要暫停提供時，把 `js/board-connection.js` 的 `NEW_RULES_READY` 改為 `false`、還原 `whiteboard-intro.html` 的安全模式說明，並更新引用檔案的 `?v=` 版本；網址加上 `?rules=new` 仍可測試。
