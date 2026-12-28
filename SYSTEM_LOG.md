@@ -1,3 +1,10 @@
+## 2026-12-29 忘記密碼：依模式更換刪除節點的示意圖
+
+- 原本的圖片只標示簡易模式的 `teachers`，安全模式的老師會刪錯節點。改為兩張模擬圖：安全模式刪除 `teacher_secrets` 並保留 `teachers`；簡易模式刪除 `teachers` 底下自己的老師代碼。
+- 套用位置：主頁與教師指南的「密碼自救」、後台「教師身分與密碼安全設定」（新版規則）、介紹網頁。文字說明也依模式分開列出。
+- 新增 `images/guide/recover_password_secure.svg`、`recover_password_simple.svg`，移除 `board-teacher-node-recovery.webp`。
+- 快取版本：board-setup.css `?v=c21`（index、teacher-guide）。
+
 ## 2026-12-29 介紹網頁與 README：更新安全模式說明
 
 - `whiteboard-intro.html`：安全模式改為由資料庫檢查老師密碼的說明，步驟改為 6 步（新增「設定老師密碼，再把連結提供給同學」）；新增兩種模式比較表；密碼提醒依模式切換；可直接複製安全模式規則；常見問題更新 3 題、新增 3 題。

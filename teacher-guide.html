@@ -179,7 +179,7 @@
       margin-right: auto;
     }
   </style>
-  <link rel="stylesheet" href="css/board-setup.css?v=c18">
+  <link rel="stylesheet" href="css/board-setup.css?v=c21">
 </head>
 <body>
   <div class="guide-container">
@@ -271,13 +271,20 @@
       </ol>
 
       <div style="margin-left: 42px; background: rgba(52, 199, 89, 0.08); border: 1.5px solid rgba(52, 199, 89, 0.3); border-radius: 10px; padding: 14px 18px; font-size: 16px; color: var(--text-primary); line-height: 1.6;">
-        <strong style="color: #16a34a; font-size: 13.5px; display: block; margin-bottom: 6px;">💡 密碼自救與自主架設安全保障（各自獨立，自給自足）：</strong>
+        <strong style="color: #16a34a; font-size: 16px; display: block; margin-bottom: 6px;">💡 密碼自救與自主架設安全保障（各自獨立，自給自足）：</strong>
         <div style="margin-bottom: 6px;">本白板採「完全獨立與去中心化」架構，您的白板資料與 Firebase 完全由您自主掌控，系統無任何全域萬能鑰匙或後門。若遺忘密碼時的自救途徑如下：</div>
-        <ul style="margin: 0; padding-left: 20px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.65;">
+        <ul style="margin: 0; padding-left: 20px; font-size: 16px; color: var(--text-secondary); line-height: 1.65;">
           <li><strong>第一線自救（密碼提示）</strong>：在登入畫面點選「❓ 忘記密碼？」，即可查看您在後台設定的「密碼提示」，協助回想密碼。</li>
-          <li><strong>終極自救（Firebase 控制台）</strong>：若看了提示仍想不起來，由於您是資料庫的擁有者，您只需登入自己的 Firebase 控制台，在 <code>teachers/</code> 節點下刪除密碼欄位（或直接刪除該教師節點），重新整理白板網頁即可直接重新設定密碼！<span data-rules-version="new" hidden><br>使用安全模式時，請改為刪除 <code>teacher_secrets</code> 節點，重新整理後輸入 <code>1234</code>，並立即設定新密碼。班級與學生資料都會保留。</span></li>
+          <li><strong>終極自救（Firebase 控制台）</strong>：若看了提示仍想不起來，由於您是資料庫的擁有者，只要登入自己的 Firebase 控制台，在 Realtime Database 的「資料」頁籤刪除密碼節點，重新整理白板後輸入 <code>1234</code>，並立即設定新密碼。班級與學生資料都會保留。兩種模式要刪除的節點不同：
+            <ul style="margin: 4px 0 0; padding-left: 20px;">
+              <li><strong>安全模式</strong>：刪除 <code>teacher_secrets</code> 節點，請保留 <code>teachers</code>。</li>
+              <li><strong>簡易模式</strong>：展開 <code>teachers</code>，刪除自己的老師代碼節點。</li>
+            </ul></li>
         </ul>
-              <figure class="board-recovery-illustration"><img src="images/guide/board-teacher-node-recovery.webp" alt="Firebase 資料庫的 teachers 節點下，選擇並刪除該教師節點的示意圖" loading="lazy"></figure>
+              <div class="board-recovery-illustrations">
+                <figure class="board-recovery-illustration"><figcaption>安全模式：刪除 teacher_secrets</figcaption><img src="images/guide/recover_password_secure.svg" width="720" height="388" alt="安全模式示意圖：在 Realtime Database 的資料頁籤刪除 teacher_secrets 節點，保留 teachers" loading="lazy"></figure>
+                <figure class="board-recovery-illustration"><figcaption>簡易模式：刪除 teachers 底下的老師代碼</figcaption><img src="images/guide/recover_password_simple.svg" width="720" height="352" alt="簡易模式示意圖：在 Realtime Database 的資料頁籤展開 teachers，刪除自己的老師代碼節點" loading="lazy"></figure>
+              </div>
       </div>
     <div class="board-collapse-action"><button type="button" class="presentation-tool-btn board-collapse-btn" aria-label="收合步驟 3">▲ 收合</button></div>
             </details>

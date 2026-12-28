@@ -182,6 +182,9 @@
 .board-step-disclosure .step-content, .board-step-disclosure :is(p, li, label, figcaption) { font-size: 16px; }
 
 .board-recovery-illustration { margin: 14px 0 0; }
+.board-recovery-illustration[hidden] { display: none; }
+.board-recovery-illustration figcaption { margin-bottom: 6px; color: var(--text-primary); font-size: 16px; font-weight: bold; }
+.board-recovery-illustrations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 16px; align-items: start; }
 .board-recovery-illustration img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-color); border-radius: 8px; }
 
 /* 自建白板啟動狀態：進度代表載入階段，並非檔案大小。 */
