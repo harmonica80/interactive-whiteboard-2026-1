@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ROOM, open, classroom } from './secure-classroom.mjs'
+import { TIMESTAMP } from './secure-server.mjs'
 
 const PAGE = 'whiteboard_v2/pages/main_page_1'
 const denied = (promise, note) => assert.rejects(promise, undefined, `應該拒絕：${note}`)
@@ -41,14 +42,17 @@ test('互動白板：唯讀與個別鎖定後不能書寫，時間到或解除�
 })
 
 test('互動白板：開關、鎖定、召集、筆跡預覽與歷程限老師，同學不能自稱老師', async () => {
-  const { t, a, uid, other } = await room()
+  const { t, a, b, uid, other } = await room()
   for (const [path, value] of [['settings/studentCanEdit', true], ['settings/activePageId', 'page_9'], ['summon', { canvasId: 'main', pageId: 'page_1', ts: 1 }], ['lockedStudents/x', { until: -1 }], ['live/main_page_1/t_a', { i: 'x' }], ['canvases', { main: { id: 'main', pages: ['page_1'] } }], ['pages', null], ['canvases/main/name', '改名']]) {
     await denied(a.ref(`whiteboard_v2/${path}`).set(value), path); await t.ref(`whiteboard_v2/${path}`).set(value)
   }
   const me = role => ({ id: `u_${uid}`, uid, name: '小明', role, canvasId: 'main', pageId: 'page_1' })
   await a.ref(`whiteboard_v2/presence/u_${uid}`).set(me('student')); await a.ref(`whiteboard_v2/presence/u_${uid}/lastActive`).set(5)
   await denied(a.ref(`whiteboard_v2/presence/u_${uid}`).set(me('teacher')), '自稱老師'); await denied(a.ref(`whiteboard_v2/presence/u_${uid}/role`).set('teacher'), '改成老師'); await denied(a.ref(`whiteboard_v2/presence/u_${other}`).set(me('student')), '他人的線上狀態')
-  await a.ref(`whiteboard_v2/presence/u_${uid}`).remove(); await t.ref('whiteboard_v2/presence/u_t').set(me('teacher'))
+  // 同一台裝置換成另一位同學後，可以移除原本的線上記錄；別台裝置不行
+  await a.ref(`whiteboard_v2/presence/u_${uid}`).set({ ...me('student'), device: 'phoneA' }); await denied(b.ref(`whiteboard_v2/presence/u_${uid}`).remove(), '移除他人的線上記錄')
+  await a.ref('device_links/phoneA').set({ uid: other, at: TIMESTAMP }); await a.ref(`whiteboard_v2/presence/u_${uid}`).remove()
+  await t.ref('whiteboard_v2/presence/u_t').set(me('teacher'))
   for (const path of ['whiteboard_archives', 'whiteboard_archive_data']) { await denied(a.ref(path).once('value'), path); await denied(a.ref(path).set({ x: 1 }), path); await t.ref(path).set({ x: 1 }) }
 })
 

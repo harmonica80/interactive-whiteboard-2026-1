@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=535">
+  <link rel="stylesheet" href="css/style.css?v=536">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -40,7 +40,7 @@
   <div id="studentCheckInBanner" style="display: none; background: linear-gradient(90deg, #ec4899 0%, #8b5cf6 100%); color: #ffffff; padding: 10px 16px; font-size: 15px; font-weight: bold; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.2); z-index: 19999; position: sticky; top: 0; align-items: center; justify-content: center; gap: 12px; animation: slideDown 0.3s ease;">
     <span style="font-size: 18px;">⏱️</span>
     <span id="studentCheckInBannerTitle">老師已啟動課堂限時簽到！請看大螢幕輸入 4 位驗證碼：</span>
-    <span id="studentCheckInBannerCountdown" style="background: rgba(255,255,255,0.25); padding: 3px 12px; border-radius: 20px; font-size: 14px; font-weight: 900; letter-spacing: 0.5px;">剩餘 60 秒</span>
+    <span id="studentCheckInBannerCountdown" style="background: rgba(255,255,255,0.25); padding: 3px 12px; border-radius: 20px; font-size: 14px; font-weight: 900; letter-spacing: 0.5px;">不限時</span>
     <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.openStudentCheckInModal(window.app.studentCurrentCheckInStatus)" style="background: #ffffff; color: #7c3aed; font-weight: 900; font-size: 14px; padding: 5px 16px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
       👉 立即簽到
     </button>
@@ -6791,8 +6791,8 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/quiz.js?v=c21"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c111"></script>
+  <script type="application/x-board-script" data-src="js/quiz.js?v=c22"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c112"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c2"></script>
@@ -9716,7 +9716,7 @@ Python</pre>
       <!-- 倒數計時進度卡 -->
       <div style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px;">
         <div id="studentCheckInCountdownText" style="font-size: 26px; font-weight: bold; color: #ef4444; letter-spacing: 1px;">
-          剩餘 60 秒
+          不限時
         </div>
         <div id="studentCheckInRewardHint" style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">
           ✨ 簽到完成即可獲得出席獎勵點數！

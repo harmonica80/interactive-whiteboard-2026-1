@@ -64,7 +64,18 @@ const roomRules = ({ room, teacher, strictName }) => {
   const quizRoom = `${room}.child('quiz')`
   // 影片測驗：只能寫入目前進行中的場次
   const activeRound = `((${quizRoom}.child('videoQuizSession').child('answerRound').child('id').val() === $round && ${quizRoom}.child('videoQuizSession').child('status').val() !== 'idle') || (${quizRoom}.child('videoQuizSettings').child('mode').val() === 'self' && ${quizRoom}.child('videoQuizSettings').child('answerRound').child('id').val() === $round))`
-  const ownRun = active => ({ $uid: { '.read': isSelf, '.write': `${isSelf} && newData.exists() && newData.child('userId').val() === $uid && ${active}` } })
+  // 每題只能送出一次，老師開放「重播時重複作答」時才能改；逐欄開放，避免整筆覆寫
+  const ownRun = active => {
+    const own = `${isSelf} && ${active}`
+    return { $uid: {
+      '.read': isSelf,
+      userId: { '.write': `${own} && newData.val() === $uid` },
+      studentUid: { '.write': `${own} && newData.val() === $uid` },
+      userName: { '.write': `${own} && newData.isString() && newData.val().length <= 60` },
+      updatedAt: { '.write': `${own} && newData.isNumber()` },
+      answers: { $question: { '.write': `${own} && newData.exists() && (!data.exists() || ${quizRoom}.child('videoQuizSession').child('allowRepeat').val() === true)` } }
+    } }
+  }
   const teacherPrivate = { '.read': teacher, '.write': teacher }
   const teacherOnly = { '.read': signedIn, '.write': teacher }
   // 破冰活動：開始、結束與判定限老師，同學只能寫入自己的結果
@@ -189,7 +200,8 @@ const roomRules = ({ room, teacher, strictName }) => {
       focusAnswerKey: teacherPrivate,
       focusGame: {
         ...teacherOnly,
-        results: { $uid: { '.write': `${isSelf} && ${playing}` } },
+        // 成績送出後不能修改或刪除
+        results: { $uid: { '.write': `${isSelf} && !data.exists() && newData.exists() && ${playing}` } },
         buzzerRound: {
           // 搶答：播放中且尚無人搶到時才能登記，先寫入者取得作答權
           buzzedUser: { '.write': `${signedIn} && ${me}.isString() && !data.exists() && newData.child('uid').val() === ${me}.val() && ${buzzer}.child('status').val() === 'playing' && !${buzzer}.child('eliminatedUsers').child(${me}.val()).exists()` },
@@ -251,7 +263,7 @@ const roomRules = ({ room, teacher, strictName }) => {
       '.read': signedIn,
       '.write': teacher,
       // 線上名單：只能寫自己的，且不能自稱老師（同學的畫面會跟隨老師所在的頁面）
-      presence: { $key: { '.write': `${signedIn} && $key === 'u_' + ${me}.val() && (!newData.exists() || newData.child('role').val() === 'student')` } },
+      presence: { $key: { '.write': `${signedIn} && (($key === 'u_' + ${me}.val() && (!newData.exists() || newData.child('role').val() === 'student')) || (!newData.exists() && data.child('role').val() === 'student' && data.child('device').val() === auth.uid))` } },
       canvases: { '.write': `${managesPages} && newData.exists()` },
       pages: {
         $page: {

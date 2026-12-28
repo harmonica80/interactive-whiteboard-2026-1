@@ -156,14 +156,23 @@ test('影片測驗（新版規則）：同學只能寫入目前場次自己的�
   const run = 'quiz/videoQuizRuns/v/round1', mine = { userId: uid, studentUid: uid, userName: '小明', updatedAt: 1, 'answers/s': { answer: 'A' } }
   await teacher.db.ref('quiz').update({ videoQuizSession: { status: 'waiting', answerRound: { key: 'v', id: 'round1' } }, videoQuizSettings: { mode: 'sync' } })
   await a.db.ref(`${run}/${uid}`).update(mine)
-  await a.db.ref(`${run}/${uid}`).update({ ...mine, 'answers/m': { answer: ['A'] } })
+  await a.db.ref(`${run}/${uid}`).update({ userId: uid, updatedAt: 2, 'answers/m': { answer: ['A'] } })
   assert.equal((await a.db.ref(`${run}/${uid}/answers`).once('value')).val().s.answer, 'A')
+  // 已送出的題目不能改、不能刪；老師開放重複作答時才能改
+  const change = answer => a.db.ref(`${run}/${uid}`).update({ userId: uid, updatedAt: 3, 'answers/s': answer })
+  await assert.rejects(change({ answer: 'B' }), /permission_denied/); await assert.rejects(change(null), /permission_denied/)
+  await assert.rejects(a.db.ref(`${run}/${uid}/answers/s/answer`).set('B'), /permission_denied/); await assert.rejects(a.db.ref(`${run}/${uid}/answers`).remove(), /permission_denied/)
+  await assert.rejects(a.db.ref(`${run}/${uid}`).set({ userId: uid }), /permission_denied/); await assert.rejects(a.db.ref(`${run}/${uid}/score`).set(99), /permission_denied/)
+  await teacher.db.ref('quiz/videoQuizSession/allowRepeat').set(true); await change({ answer: 'B' })
+  assert.equal((await a.db.ref(`${run}/${uid}/answers`).once('value')).val().s.answer, 'B')
+  await teacher.db.ref('quiz/videoQuizSession/allowRepeat').set(false); await assert.rejects(change({ answer: 'A' }), /permission_denied/)
   for (const path of ['quiz/videoQuizRuns', run, `${run}/${uid}`]) await assert.rejects(b.db.ref(path).once('value'), /permission_denied/, path)
   for (const [path, item] of [[`${run}/${uid}`, null], [`${run}/${uid}`, { userId: uid }], [`quiz/videoQuizRuns/v/old/${other}`, { userId: other }], [run, null], ['quiz/videoQuizSession/status', 'idle'], ['quiz/videoQuizSettings', null], ['quiz/videoQuizzes', null], ['quiz/videoQuizCustomSets/x', { a: 1 }], ['quiz/videoQuizStats', { a: 1 }]]) await assert.rejects(item === null ? b.db.ref(path).remove() : b.db.ref(path).set(item), /permission_denied/, path)
   await teacher.db.ref('quiz').update({ videoQuizSession: { status: 'idle' } })
   await assert.rejects(b.db.ref(`${run}/${other}`).update({ userId: other }), /permission_denied/)
   await teacher.db.ref('quiz').update({ videoQuizSettings: { mode: 'self', answerRound: { key: 'v', id: 'round1' } } })
-  await b.db.ref(`${run}/${other}`).update({ userId: other })
+  await b.db.ref(`${run}/${other}`).update({ userId: other, 'answers/s': { answer: 'A' } })
+  await assert.rejects(b.db.ref(`${run}/${other}`).update({ userId: other, 'answers/s': { answer: 'B' } }), /permission_denied/)
 })
 
 test('影片測驗的投票題：沒有正確答案，作答即得分，不計入答對題數', async () => {

@@ -14177,7 +14177,31 @@ class App {
     return this.endFocusGame();
   }
 
+  // 活動視窗避開頁首：只計算與活動視窗左右重疊的頁首項目，寬螢幕不會因此縮小
+  scheduleActivityOverlayTop() {
+    if (this._overlayTopFrame || typeof requestAnimationFrame !== 'function') return;
+    if (!this._overlayTopWatching) {
+      this._overlayTopWatching = true;
+      for (const type of ['resize', 'scroll']) window.addEventListener(type, () => this.scheduleActivityOverlayTop(), { passive: true });
+    }
+    this._overlayTopFrame = requestAnimationFrame(() => {
+      this._overlayTopFrame = null;
+      for (const id of ['focusGameOverlay', 'buzzGameOverlay']) {
+        const overlay = document.getElementById(id), content = document.getElementById(id + 'Content');
+        if (!overlay || !content || !overlay.getClientRects().length) continue;
+        const box = content.getBoundingClientRect();
+        let bottom = 0;
+        document.querySelectorAll('.top-bar .header-title-container > *, .top-bar .header-subtitle, .top-bar .top-actions > *').forEach(item => {
+          const rect = item.getBoundingClientRect();
+          if (rect.width && rect.right > box.left && rect.left < box.right) bottom = Math.max(bottom, rect.bottom);
+        });
+        overlay.style.setProperty('--activity-top', `${Math.ceil(bottom)}px`);
+      }
+    });
+  }
+
   handleFocusGameSync(game) {
+    this.scheduleActivityOverlayTop();
     game = this.prepareFocusGame(game);
     // 不論老師停在哪個分頁，都由老師的裝置判定搶答與統計人數
     this.scheduleBuzzerJudge?.(game);
@@ -14804,6 +14828,7 @@ class App {
   }
 
   handleBuzzGameSync(game) {
+    this.scheduleActivityOverlayTop();
     const prevStatus = this.buzzPrevStatus;
     this.buzzPrevStatus = game ? game.status : null;
 
@@ -16020,9 +16045,9 @@ class App {
     this.focusTimerInterval = setInterval(() => {
       const now = Date.now();
       const start = game.startTime || this.focusStartTimeLocal;
-      const elapsed = (now - start) / 1000;
+      const elapsed = (now - start) / 1000 + (this.focusHelpPenaltySeconds || 0);
       if (timerEl) timerEl.textContent = elapsed.toFixed(2);
-    }, 10);
+    }, 50);
   }
 
   appendUnitedComponent(comp, qIdx) {
@@ -16210,7 +16235,7 @@ class App {
         this.showNotification('太棒了！', isCrossword?'恭喜答對！完成十字選字！':currentGameType==='characterTest'?'恭喜！字力測驗全部答對！':'恭喜答對！完成團結一詞！');
       } else if (autoStatus === 'incorrect') {
         this.playFocusSound('wrong');
-        this.showNotification('提示', isCrossword ? '答錯了' : '答案未完全吻合，可於上方查看並再次重試！');
+        this.showNotification('提示', isCrossword ? '答錯了' : '有答錯的題目，可查看每題的批改結果。');
       } else {
         this.showNotification('成功', '答案已送出！');
       }
@@ -16222,14 +16247,6 @@ class App {
     }).catch(err => {
       this.showNotification('錯誤', '送出失敗: ' + err.message);
     });
-  }
-
-  retryCharacterTest() {
-    const userId = this.getUserId();
-    db.ref(`quiz/focusGame/results/${userId}`).remove()
-      .then(() => {
-        this.showNotification('提示', '已重設，可以重新作答！');
-      });
   }
 
   showGeneralCharacterHint() {
@@ -16294,13 +16311,6 @@ class App {
       if (hintBtn) {
         hintBtn.disabled = true;
         hintBtn.style.opacity = '0.6';
-      }
-
-      // 立即在前端畫面上累加秒數
-      const timerEl = document.getElementById('focusTimer');
-      if (timerEl) {
-        const current = parseFloat(timerEl.textContent) || 0;
-        timerEl.textContent = (current + penaltyAmount).toFixed(2);
       }
 
       // 2 秒後還原原始輸入內容，並解鎖輸入框和提示按鈕
@@ -19233,8 +19243,10 @@ class App {
     const realNameUids = this._realNameMatch?.value === value ? this._realNameMatch.uids : {};
     if (!value) return [];
     const students = Object.entries(this.registeredStudents || {}).filter(([, student]) => !student?.deletedAt);
-    // 座號／學號優先精確比對，避免與其他同學的暱稱混淆。
-    const numbers = students.filter(([, student]) => student?.studentNumber && this.normalizeStudentRosterName(student.studentNumber) === value);
+    // 座號／學號優先精確比對，避免與其他同學的暱稱混淆；找不到時，純數字忽略開頭的 0 再比對一次（1 與 01 視為相同）。
+    const withNumber = students.filter(([, student]) => student?.studentNumber);
+    let numbers = withNumber.filter(([, student]) => this.normalizeStudentRosterName(student.studentNumber) === value);
+    if (!numbers.length && this.plainStudentNumber(value)) numbers = withNumber.filter(([, student]) => this.plainStudentNumber(student.studentNumber) === this.plainStudentNumber(value));
     const matches = numbers.length ? numbers : students.filter(([uid, student]) => this.normalizeStudentRosterName(student?.name) === value || (student?.studentNumber && (realNameUids[uid] || this.normalizeStudentRosterName(student.note) === value)));
     return matches.map(([uid, student]) => ({ uid, ...student }));
   }
@@ -19410,6 +19422,12 @@ class App {
       this.studentProfileSettings = { ...this.studentProfileSettings, [key]: field.checked };
     } catch(e) { field.checked = !field.checked; this.showNotification('儲存失敗', '修改權限未儲存，請檢查網路後重試。'); }
     finally { field.disabled = false; this.syncRealNamePermission('roster'); }
+  }
+
+  // 純數字的座號去掉開頭的 0；含英文字的學號不處理
+  plainStudentNumber(number) {
+    const text = String(number ?? '').trim().normalize('NFKC');
+    return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, '') : '';
   }
 
   studentRosterKey(number) {
@@ -19726,7 +19744,11 @@ class App {
     if (!value) { if (!this.allowsOutsideStudentRoster()) this.studentRosterError('請輸入座號或學號。'); return null; }
     const classCode = window.currentClassCode || '';
     try {
-      const snap = await db.ref('student_roster').child(this.studentRosterKey(value)).once('value'), entry = snap.val();
+      let entry = (await db.ref('student_roster').child(this.studentRosterKey(value)).once('value')).val();
+      if (!entry?.uid && this.plainStudentNumber(value)) {
+        const similar = Object.values(this.registeredStudents || {}).filter(student => !student?.deletedAt && student?.studentNumber && this.plainStudentNumber(student.studentNumber) === this.plainStudentNumber(value));
+        if (similar.length === 1) entry = (await db.ref('student_roster').child(this.studentRosterKey(similar[0].studentNumber)).once('value')).val();
+      }
       if (input.value.trim() !== value || classCode !== (window.currentClassCode || '')) return null;
       if (!entry?.uid) throw Error('查無此座號或學號，請確認輸入內容或詢問老師。');
       // 只有需要由瀏覽器核對姓名時才讀取真實姓名；新版規則改由資料庫比對
@@ -24638,17 +24660,17 @@ class App {
     banner.innerHTML = `
       <span style="font-size: 18px;">⏱️</span>
       <span id="studentCheckInBannerTitle">老師已啟動課堂限時簽到${modeBadge}！請看大螢幕輸入 4 位驗證碼：</span>
-      <span id="studentCheckInBannerCountdown" style="background: rgba(255,255,255,0.25); padding: 3px 12px; border-radius: 20px; font-size: 14px; font-weight: 900; letter-spacing: 0.5px;">剩餘 60 秒</span>
+      <span id="studentCheckInBannerCountdown" style="background: rgba(255,255,255,0.25); padding: 3px 12px; border-radius: 20px; font-size: 14px; font-weight: 900; letter-spacing: 0.5px;">${this.checkInTimeLabel(status)}</span>
       <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.openStudentCheckInModal(window.app.studentCurrentCheckInStatus)" style="background: #ffffff; color: #7c3aed; font-weight: 900; font-size: 14px; padding: 5px 16px; border-radius: 20px; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
         👉 立即簽到
       </button>
     `;
+  }
 
-    const countdownEl = document.getElementById('studentCheckInBannerCountdown');
-    if (countdownEl && status.expireAt > 0) {
-      const sec = Math.max(0, Math.ceil((status.expireAt - Date.now()) / 1000));
-      countdownEl.textContent = `剩餘 ${sec} 秒`;
-    }
+  // 簽到剩餘時間的文字；老師選「不限時」時 expireAt 為 0
+  checkInTimeLabel(status) {
+    if (!(status?.expireAt > 0)) return '不限時';
+    return `剩餘 ${Math.max(0, Math.ceil((status.expireAt - Date.now()) / 1000))} 秒`;
   }
 
   hideStudentCheckInBanner() {
@@ -24712,6 +24734,11 @@ class App {
 
     // 啟動學生端本地倒數計時
     if (this.studentCheckInTimerId) clearInterval(this.studentCheckInTimerId);
+    const timeText = document.getElementById('studentCheckInCountdownText');
+    if (timeText) {
+      timeText.textContent = this.checkInTimeLabel(status);
+      timeText.style.color = 'var(--text-primary)';
+    }
     if (status.expireAt > 0) {
       this.studentCheckInTimerId = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((status.expireAt - Date.now()) / 1000));

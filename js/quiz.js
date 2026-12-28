@@ -910,9 +910,8 @@ class Quiz {
                   ${showCorrectBadge ? `<span class="quiz-correct-badge" style="color: var(--success-color); font-weight: bold; font-size: 14px;" title="標準答案">✅ 正解</span>` : ''}
                 </div>
                 <div class="result-progress" style="flex: 1;">
-                  <div class="result-fill" style="width: ${pct}%; background: ${color};">
-                    ${it.count} (${displayPct}%)
-                  </div>
+                  <div class="result-fill" style="width: ${pct}%; background: ${color};">${pct < 45 ? '' : `${it.count} (${displayPct}%)`}</div>
+                  ${pct < 45 ? `<span class="result-count">${it.count} (${displayPct}%)</span>` : ''}
                 </div>
                 ${isTeacher && quizType !== 'matching' ? `
                   <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardChoiceQuizOption(${idx})" style="padding: 2px 10px; height: 28px; font-size: 14px; border-radius: 6px; flex-shrink: 0;" title="依目前計分模式（個人／小組），一鍵獎勵選擇此選項的同學">

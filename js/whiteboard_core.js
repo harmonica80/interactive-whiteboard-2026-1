@@ -320,6 +320,8 @@
       role: isTeacherUser() ? 'teacher' : 'student',
       canvasId: state.activeCanvasId,
       pageId: state.activePageId,
+      // 記下寫入的裝置：同一台裝置換成另一位同學時，才能移除原本的線上記錄
+      device: window.boardTarget?.mode === 'secure' ? window.firebaseAuth?.currentUser?.uid || null : null,
       lastActive: firebase.database.ServerValue.TIMESTAMP
     });
   }

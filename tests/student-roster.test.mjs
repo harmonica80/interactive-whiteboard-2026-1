@@ -231,3 +231,17 @@ test('指定匿名代號時可隨機帶入名稱，且提示不會讓同學直�
  const f=fixture();f.fields.studentDisplayNameLabel={};f.app.getCurrentUserName=()=>'';f.app.studentProfileSettings={displayNameLabel:'匿名代號'};f.app.syncDisplayNamePrompt();assert.equal(f.fields.inputStudentModalName.placeholder,'請輸入匿名代號');assert.equal(f.app.allowsAutoDisplayName(),true);
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert(!html.includes('value="匿名"'));assert(!html.includes('匿稱'));
 });
+
+test('座號 1 與 01 視為相同，學號含英文字時不處理；同時有 1 與 01 時以完全相同者優先',async()=>{
+ const f=fixture();f.app.registeredStudents={u1:{name:'甲',studentNumber:'1'},u10:{name:'乙',studentNumber:'10'},s:{name:'丙',studentNumber:'S01'}};
+ const find=value=>f.app.getStudentRosterNameMatches(value).map(match=>match.uid);
+ assert.deepEqual([find('01'),find('００1'),find('1'),find('010'),find('S1'),find('0')],[['u1'],['u1'],['u1'],['u10'],[],[]]);
+ f.app.registeredStudents.u01={name:'丁',studentNumber:'01'};assert.deepEqual([find('01'),find('1'),find('001')],[['u01'],['u1'],['u1','u01']]);
+});
+test('以座號欄位登入時，名冊寫 01、輸入 1 也能找到同一位',async()=>{
+ const f=fixture();roster(f);f.app.registeredStudents={u1:{name:'原暱稱',studentNumber:'01'}};f.fields.studentNumberInput.value='1';
+ assert.equal((await f.app.lookupStudentRoster()).entry.uid,'u1');
+});
+test('簽到時間文字：不限時不顯示秒數',()=>{
+ const f=fixture();assert.equal(f.app.checkInTimeLabel({expireAt:0}),'不限時');assert.equal(f.app.checkInTimeLabel({expireAt:Date.now()+29500}),'剩餘 30 秒');assert.equal(f.app.checkInTimeLabel({expireAt:1}),'剩餘 0 秒');
+});

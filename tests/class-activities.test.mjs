@@ -106,7 +106,10 @@ test('專注力測驗與搶答（新版規則）：同學只能寫自己的結�
   const deny = (path, item) => assert.rejects(a.db.ref(path).set(item), /permission_denied/, path)
   await deny('quiz/focusGame', { status: 'playing' }); await deny('quiz/buzzGame', { status: 'playing' }); await deny(`quiz/buzzGame/results/${uid}`, { timeSpent: 1 })
   await teacher.db.ref('quiz/focusGame').set({ status: 'playing', gameType: 'characterTest' })
-  await a.db.ref(`quiz/focusGame/results/${uid}`).set({ timeSpent: 3 }); await a.db.ref(`quiz/focusGame/results/${uid}`).remove(); await a.db.ref(`quiz/focusGame/results/${uid}`).set({ timeSpent: 3 })
+  await a.db.ref(`quiz/focusGame/results/${uid}`).set({ timeSpent: 3 })
+  // 成績送出後不能改秒數、刪除或重送；老師清空後才能再送
+  await deny(`quiz/focusGame/results/${uid}`, { timeSpent: 0.1 }); await deny(`quiz/focusGame/results/${uid}/timeSpent`, 0.1); await deny(`quiz/focusGame/results/${uid}`, null)
+  await teacher.db.ref('quiz/focusGame/results').set(null); await a.db.ref(`quiz/focusGame/results/${uid}`).set({ timeSpent: 3 })
   await deny(`quiz/focusGame/results/${other}`, { timeSpent: 1 }); await deny('quiz/focusGame/results', null); await deny('quiz/focusGame/status', 'idle')
   await teacher.db.ref('quiz/focusGame/status').set('idle'); await deny(`quiz/focusGame/results/${uid}`, { timeSpent: 1 })
   await teacher.db.ref('quiz/buzzGame').set({ status: 'playing' })
