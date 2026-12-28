@@ -79,7 +79,8 @@
             <p>在 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 主控台</a>開啟這個白板的專案${projectId ? `（專案 ID：<strong>${window.app.escapeHtml(projectId)}</strong>）` : ''}，從左側選單進入 Realtime Database，分別存成兩個檔案：</p>
             <details class="board-guide"><summary>匯出資料</summary><ol>
               <li>停在上方的「資料」頁籤，確認清單最上層是資料庫網址，沒有點進某個項目。</li>
-              <li>按清單右上角的「⋮」（三個點），選擇「匯出 JSON」。</li>
+              <li>按清單右上角的「⋮」（三個點），選擇「匯出 JSON」，位置如下圖。
+                <div class="board-guide-content"><img src="images/guide/board-setup-export-json.webp" width="670" height="250" loading="lazy" alt="Realtime Database 資料頁籤：先按右上角的三個點，再選擇選單第一項「匯出 JSON」"></div></li>
               <li>把下載的檔案改成好認的名稱，例如「白板資料備份」加上日期。</li></ol>
               <p>檔案內有同學的真實姓名，請存在自己的電腦，不要分享。只有資料遺失或損壞時才需要匯入，匯入會覆蓋整個資料庫。</p></details>
             <details class="board-guide"><summary>儲存目前的規則</summary><ol>

@@ -234,6 +234,7 @@
 .rules-upgrade details ol { margin: 6px 0 8px; padding-left: 24px; }
 .rules-upgrade details { margin-bottom: 8px; }
 .rules-upgrade a { color: var(--accent-color); }
+.rules-upgrade img { max-width: 100%; height: auto; margin: 8px 0; }
 .rules-upgrade > ol { margin: 0; padding-left: 24px; }
 .rules-upgrade > ol > li { margin-bottom: 18px; }
 .rules-upgrade ul { margin: 6px 0 10px; padding: 0; list-style: none; overflow-wrap: anywhere; }
