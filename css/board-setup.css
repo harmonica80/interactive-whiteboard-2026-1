@@ -231,6 +231,9 @@
 .rules-upgrade[hidden], .rules-upgrade [hidden] { display: none; }
 .rules-upgrade h4 { margin: 0 0 8px; font-size: 17px; }
 .rules-upgrade p { margin: 0 0 8px; }
+.rules-upgrade details ol { margin: 6px 0 8px; padding-left: 24px; }
+.rules-upgrade details { margin-bottom: 8px; }
+.rules-upgrade a { color: var(--accent-color); }
 .rules-upgrade > ol { margin: 0; padding-left: 24px; }
 .rules-upgrade > ol > li { margin-bottom: 18px; }
 .rules-upgrade ul { margin: 6px 0 10px; padding: 0; list-style: none; overflow-wrap: anywhere; }

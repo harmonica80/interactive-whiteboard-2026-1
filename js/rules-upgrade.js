@@ -66,6 +66,7 @@
       if (host.dataset.ready) return this.refresh(host);
       window.BoardConnection.loadSecureRules().catch(() => {}); // 先下載，按下複製時才能立即寫入剪貼簿
       host.dataset.ready = 'true';
+      const projectId = window.boardTarget?.config?.projectId || '';
       host.innerHTML = `
         <h4>🔒 更新資料庫規則</h4>
         <p>新版規則會由資料庫檢查老師密碼，同學只能新增或修改自己的內容。請在課後進行，約需 10 分鐘。</p>
@@ -75,14 +76,23 @@
             <button type="button" class="presentation-tool-btn" data-claim hidden></button>
             <button type="button" class="presentation-tool-btn" data-recheck>重新檢查</button></li>
           <li><strong>備份</strong>
-            <p>在 Firebase 主控台開啟 Realtime Database 的「資料」頁籤，從右上角選單選擇「匯出 JSON」。再到「規則」頁籤，把目前的規則複製到記事本存檔，需要還原時會用到。</p>
+            <p>在 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 主控台</a>開啟這個白板的專案${projectId ? `（專案 ID：<strong>${window.app.escapeHtml(projectId)}</strong>）` : ''}，從左側選單進入 Realtime Database，分別存成兩個檔案：</p>
+            <details class="board-guide"><summary>匯出資料</summary><ol>
+              <li>停在上方的「資料」頁籤，確認清單最上層是資料庫網址，沒有點進某個項目。</li>
+              <li>按清單右上角的「⋮」（三個點），選擇「匯出 JSON」。</li>
+              <li>把下載的檔案改成好認的名稱，例如「白板資料備份」加上日期。</li></ol>
+              <p>檔案內有同學的真實姓名，請存在自己的電腦，不要分享。只有資料遺失或損壞時才需要匯入，匯入會覆蓋整個資料庫。</p></details>
+            <details class="board-guide"><summary>儲存目前的規則</summary><ol>
+              <li>按上方的「規則」頁籤，在規則文字框內按一下。</li>
+              <li>按 Ctrl＋A 全選、Ctrl＋C 複製（Mac 請按 ⌘＋A、⌘＋C）。</li>
+              <li>開啟記事本，貼上後存檔。需要還原時，貼回這份規則即可。</li></ol></details>
             <label><input type="checkbox" data-backup> 已備份資料與目前的規則</label></li>
           <li><strong>整理資料</strong>
             <p>輸入目前的老師密碼。系統會準備新的密碼檢查方式，並把各班同學的真實姓名與備註移到只有老師能讀的位置，內容不會改變。</p>
             <form data-prepare><input type="password" class="question-input" autocomplete="current-password" aria-label="目前的老師密碼" placeholder="目前的老師密碼"><button type="submit" class="presentation-tool-btn active">開始整理</button></form>
             <p role="status" data-prepare-status></p></li>
           <li><strong>發布新版規則</strong>
-            <p>複製新版規則，到 Firebase「規則」頁籤刪除原本的內容，貼上後按「發布」。</p>
+            <p>複製新版規則，到 Firebase 的「規則」頁籤，按 Ctrl＋A 全選原本的內容，貼上新版規則後按「發布」。</p>
             <button type="button" class="presentation-tool-btn active" data-copy>📋 複製新版規則</button>
             <p role="status" data-copy-status></p></li>
           <li><strong>確認是否生效</strong>

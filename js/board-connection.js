@@ -9,8 +9,8 @@ window.BoardConnection = (() => {
     "projectId": "opencode-whiteboard-chatgpt",
     "appId": "1:224520227327:web:03384ca9b55d480b27ffca"
   };
-  // 安全模式的新版規則：正式測試通過前只在網址加上 ?rules=new 時提供，通過後改為 true
-  const NEW_RULES_READY = false;
+  // 安全模式的新版規則已正式提供；需要暫停提供時改為 false，網址加上 ?rules=new 仍可測試
+  const NEW_RULES_READY = true;
   const oldKeys = ['sid', 'b', 'dbKey', 'dbUrl'];
 
   function databaseUrl(value) {

@@ -91,7 +91,7 @@ startClassroom(database);
 
 `firebase-rules.secure.json` 由 `node scripts/build-secure-rules.mjs` 產生，請勿手動修改。新版規則由資料庫檢查老師密碼，同學只能新增或修改自己的內容。
 
-**目前狀態：尚未對外提供。** 完成正式測試前，只有在網址加上 `?rules=new` 時，建立白板頁面、教師指南、介紹頁與後台「更新資料庫規則」才會顯示新版內容。
+**目前狀態：115 年 12 月 28 日起正式提供。** 建立白板頁面、教師指南、介紹頁與後台「更新資料庫規則」都使用新版內容。已發布舊規則的白板不會自動改變，由老師在後台更新。
 
 | 情境 | 操作 |
 | --- | --- |
@@ -101,7 +101,4 @@ startClassroom(database);
 | 忘記密碼 | 在 Firebase 刪除 `teacher_secrets` 節點，重新整理後輸入 `1234`，立即設定新密碼。 |
 | 簡易模式 | 不受影響。 |
 
-正式開放時要一起修改：
-
-1. `js/board-connection.js` 與 `whiteboard-intro.html` 的 `NEW_RULES_READY` 改為 `true`，並更新引用檔案的 `?v=` 版本。
-2. `README.md`「安全模式」段落目前說明資料庫不區分老師與同學，改為新版規則的說明。
+需要暫停提供時，把 `js/board-connection.js` 與 `whiteboard-intro.html` 的 `NEW_RULES_READY` 都改為 `false`，並更新引用檔案的 `?v=` 版本；網址加上 `?rules=new` 仍可測試。

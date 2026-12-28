@@ -93,8 +93,8 @@ test('新版規則下忘記密碼：刪除 teacher_secrets 後可重新設定，
   assert.equal((await open(rescued, 'home2').window.auth.verifyPassword('BrandNew2027')).success, true)
 })
 
-test('規則檔與產生程式一致，且建立白板頁面在正式測試前預設提供舊規則', () => {
+test('規則檔與產生程式一致，且建立白板頁面與介紹頁都提供新版規則', () => {
   assert.deepEqual(JSON.parse(readFileSync(new URL('../firebase-rules.secure.json', import.meta.url), 'utf8')), plain(secureRules))
   const flag = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').match(/NEW_RULES_READY = (true|false)/)[1]
-  assert.equal(flag('js/board-connection.js'), flag('whiteboard-intro.html'))
+  assert.deepEqual([flag('js/board-connection.js'), flag('whiteboard-intro.html')], ['true', 'true'])
 })

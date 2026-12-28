@@ -1370,8 +1370,8 @@
     };
 
     let currentMode = 'simple';
-    // 新版安全模式規則：與 js/board-connection.js 的 NEW_RULES_READY 同步，正式測試通過後改為 true
-    const NEW_RULES_READY = false;
+    // 新版安全模式規則：與 js/board-connection.js 的 NEW_RULES_READY 同步
+    const NEW_RULES_READY = true;
     const newRules = NEW_RULES_READY || new URLSearchParams(location.search).get('rules') === 'new';
     if (newRules) {
       Object.assign(setupConfig.secure, {
