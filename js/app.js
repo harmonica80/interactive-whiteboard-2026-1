@@ -907,6 +907,8 @@ class App {
     if (!modal || !input) return;
 
     const currentName = this.getCurrentUserName();
+    const teacherBtn = document.getElementById('studentNameTeacherBtn');
+    if (teacherBtn) teacherBtn.hidden = this.isAdmin;
     const realRow=document.getElementById('studentRealNameRow'), realInput=document.getElementById('studentRealNameInput');
     if(realRow)realRow.hidden=!this.classRequiresRealName || this.isAdmin;
     if(realInput)realInput.value=this.classRequiresRealName && !this.isAdmin ? '' : window.boardStorage.local.getItem('real_name:'+window.currentClassCode) || '';
@@ -3738,7 +3740,23 @@ class App {
     if (vqOverlay) vqOverlay.style.display = 'none';
   }
   
-  closeAdminPasswordModal() {
+  // 從同學的名稱視窗登入老師：只開放名冊的班級，老師不必先以同學身分進入
+  openTeacherLoginFromNameModal() {
+    document.getElementById('studentNameModal')?.classList.remove('active');
+    this._nameModalWaiting = true;
+    this.openAdminPasswordModal();
+  }
+
+  // 沒有登入老師就取消時，回到名稱視窗
+  returnToNameModal() {
+    if (!this._nameModalWaiting) return;
+    this._nameModalWaiting = false;
+    if (!this.isAdmin) document.getElementById('studentNameModal')?.classList.add('active');
+  }
+
+  // continuing：接著開啟設定密碼或忘記密碼的視窗，先不回到名稱視窗
+  closeAdminPasswordModal(continuing = false) {
+    if (continuing !== true) this.returnToNameModal();
     this.pendingAdminFeature = null;
     const modal = document.getElementById('adminPasswordModal');
     if (modal) {
@@ -4438,8 +4456,8 @@ class App {
         if (videoModal) videoModal.classList.remove('active');
         customConfirmModal.classList.remove('active');
         notifyModal.classList.remove('active');
-        adminPasswordModal.classList.remove('active');
-        if (studentNameModal && studentNameModal.classList.contains('active')) this.closeStudentNameModal();
+        if (adminPasswordModal.classList.contains('active')) this.closeAdminPasswordModal();
+        else if (studentNameModal && studentNameModal.classList.contains('active')) this.closeStudentNameModal();
         if (itemEditModal) itemEditModal.classList.remove('active');
         const studentHistoryModal = document.getElementById('studentHistoryModal');
         if (studentHistoryModal && studentHistoryModal.classList.contains('active')) this.closeStudentHistoryModal();
@@ -32006,6 +32024,7 @@ function closeTeacherSetupModal() {
   document.getElementById('teacherSetupModal').classList.remove('active');
   document.getElementById('teacherSetupPassword').value = '';
   document.getElementById('teacherSetupConfirm').value = '';
+  window.app.returnToNameModal();
 }
 
 async function submitTeacherSetup() {

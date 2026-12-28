@@ -1070,7 +1070,7 @@
     async openRecoveryModal() {
       // 1. 先關閉或隱藏管理員密碼登入視窗，防止畫面重疊遮擋
       if (window.app && typeof window.app.closeAdminPasswordModal === 'function') {
-        window.app.closeAdminPasswordModal();
+        window.app.closeAdminPasswordModal(true);
       } else {
         const loginModal = document.getElementById('adminPasswordModal');
         if (loginModal) {
