@@ -1919,8 +1919,12 @@
           if (this.customMaskCanvas && this.customMaskCtx) {
             const sampleX = Math.max(0, Math.min(this.customMaskCanvas.width - 1, Math.floor((px / cw) * this.customMaskCanvas.width)));
             const sampleY = Math.max(0, Math.min(this.customMaskCanvas.height - 1, Math.floor((py / ch) * this.customMaskCanvas.height)));
-            const pixel = this.customMaskCtx.getImageData(sampleX, sampleY, 1, 1).data;
-            if (pixel[3] < 45) return false;
+            const maskWidth = this.customMaskCanvas.width;
+            if (this._maskSource !== this.customMaskCanvas) {
+              this._maskSource = this.customMaskCanvas;
+              this._maskPixels = this.customMaskCtx.getImageData(0, 0, maskWidth, this.customMaskCanvas.height).data;
+            }
+            if (this._maskPixels[(sampleY * maskWidth + sampleX) * 4 + 3] < 45) return false;
           }
         }
       }
@@ -2159,6 +2163,152 @@
       }
     }
 
+    // 計算詞彙在指定字級與角度下佔用的方框（焦點詞含外框）
+    measureWordBox(plan, fontSize, angle) {
+      const textWidth = Math.ceil(plan.unitWidth * fontSize) + 1;
+      const textHeight = Math.ceil(fontSize * 1.05);
+      const totalW = textWidth + (plan.item.isFocused ? Math.round(fontSize * 0.18) * 2 : 0);
+      const totalH = textHeight + (plan.item.isFocused ? Math.round(fontSize * 0.12) * 2 : 0);
+      const cos = Math.abs(Math.cos(angle));
+      const sin = Math.abs(Math.sin(angle));
+      return {
+        w: Math.ceil(totalW * cos + totalH * sin - 0.001),
+        h: Math.ceil(totalW * sin + totalH * cos - 0.001),
+        textWidth,
+        textHeight
+      };
+    }
+
+    // 排列全部詞彙：放不下時整體等比例縮小再重排，讓詞彙不重疊，也維持票數與字級的大小順序
+    layoutWords(plans, width, height) {
+      const minFont = 14;
+      // 先估計圖案內可用的面積，直接從接近的比例開始排，減少重排次數
+      let inside = 0;
+      for (let i = 0; i < 400; i++) {
+        if (this.isInsideCurrentShape((i % 20 + 0.5) * width / 20, (Math.floor(i / 20) + 0.5) * height / 20, 0, 0, width, height)) inside++;
+      }
+      const usableArea = width * height * (inside / 400) * 0.72;
+      const areaAt = ratio => plans.reduce((sum, plan) => {
+        const fontSize = Math.max(minFont, plan.fontSize * ratio);
+        const box = this.measureWordBox(plan, fontSize, plan.angle);
+        const padding = Math.max(2, Math.floor(fontSize * 0.08)) * 2;
+        return sum + (box.w + padding) * (box.h + padding);
+      }, 0);
+      let scale = 1;
+      while (areaAt(scale) > usableArea && plans.some(plan => plan.fontSize * scale > minFont)) scale *= 0.92;
+
+      for (let round = 0; round < 12; round++) {
+        const result = this.tryLayout(plans, width, height, scale, minFont, true);
+        if (result) return result;
+        if (plans.every(plan => plan.fontSize * scale <= minFont)) break;
+        scale *= 0.86;
+      }
+
+      // 詞彙非常多：最小字級仍放不下時，先使用圖案外的空間，再縮小字級，最後才允許重疊
+      for (const smallest of [14, 12, 10]) {
+        const result = this.tryLayout(plans, width, height, scale, smallest, false, smallest < 14);
+        if (result) return result;
+      }
+      return this.tryLayout(plans, width, height, scale, 10, false, true, true);
+    }
+
+    // 依指定比例排一次；有詞彙放不下就回傳 null（allowOverlap 時改放在重疊最少的位置）
+    tryLayout(plans, width, height, scale, minFont, useShape, allMinimum = false, allowOverlap = false) {
+      const occupied = [];
+      const result = [];
+      for (const plan of plans) {
+        const target = allMinimum ? minFont : Math.max(minFont, Math.round(plan.fontSize * scale));
+        const sizes = [target];
+        const smaller = Math.max(minFont, Math.round(target * 0.88));
+        if (smaller < target) sizes.push(smaller);
+        const angles = plan.angle !== 0 && this.wordOrientation !== 'vertical' ? [plan.angle, 0] : [plan.angle];
+
+        let found = null;
+        for (const fontSize of sizes) {
+          for (const angle of angles) {
+            const box = this.measureWordBox(plan, fontSize, angle);
+            const padding = Math.max(2, Math.floor(fontSize * 0.08));
+            const spot = this.findFreeSpot(plan.index, box, padding, occupied, width, height, useShape, allowOverlap && fontSize === sizes[sizes.length - 1] && angle === angles[angles.length - 1]);
+            if (!spot) continue;
+            occupied.push({ x: spot.x - padding, y: spot.y - padding, w: box.w + padding * 2, h: box.h + padding * 2 });
+            found = { plan, x: spot.x, y: spot.y, box, angle, fontSize };
+            break;
+          }
+          if (found) break;
+        }
+        if (!found) return null;
+        result.push(found);
+      }
+      return result;
+    }
+
+    // 尋找空位：先由中心向外螺旋搜尋，找不到再逐列掃描整張畫布，取最靠近中心的位置
+    findFreeSpot(index, box, padding, occupied, width, height, useShape, allowOverlap) {
+      const margin = 6;
+      const maxX = width - margin - box.w;
+      const maxY = height - margin - box.h;
+      if (maxX < margin || maxY < margin) {
+        return allowOverlap ? { x: Math.max(0, Math.round((width - box.w) / 2)), y: Math.max(0, Math.min(maxY, height / 2)) } : null;
+      }
+
+      const w = box.w + padding * 2;
+      const h = box.h + padding * 2;
+      let lastHit = null;
+      const hit = (x, y) => {
+        const left = x - padding;
+        const top = y - padding;
+        const blocks = ob => left < ob.x + ob.w && left + w > ob.x && top < ob.y + ob.h && top + h > ob.y;
+        if (lastHit && blocks(lastHit)) return lastHit;
+        for (let i = occupied.length - 1; i >= 0; i--) {
+          if (blocks(occupied[i])) return (lastHit = occupied[i]);
+        }
+        return null;
+      };
+      const inShape = (x, y) => !useShape || this.isInsideCurrentShape(x, y, box.w, box.h, width, height);
+
+      let angle = index * 2.39996;
+      for (let radius = 0; radius < Math.max(width, height) / 2; radius += 1.35) {
+        const x = Math.round(width / 2 + radius * Math.cos(angle) - box.w / 2);
+        const y = Math.round(height / 2 + radius * Math.sin(angle) - box.h / 2);
+        if (x >= margin && x <= maxX && y >= margin && y <= maxY && !hit(x, y) && inShape(x, y)) return { x, y };
+        angle += 0.22;
+      }
+
+      let best = null;
+      let bestDistance = Infinity;
+      const step = width > 900 ? 6 : 4;
+      for (let y = margin; y <= maxY; y += step) {
+        for (let x = margin; x <= maxX;) {
+          const blocker = hit(x, y);
+          if (blocker) {
+            x = Math.max(x + 1, Math.ceil(blocker.x + blocker.w + padding)); // 直接跳到擋住的詞彙右側
+            continue;
+          }
+          const distance = Math.hypot((x + box.w / 2 - width / 2) / width, (y + box.h / 2 - height / 2) / height);
+          if (distance < bestDistance && inShape(x, y)) {
+            best = { x, y };
+            bestDistance = distance;
+          }
+          x += step;
+        }
+      }
+      if (best || !allowOverlap) return best;
+
+      let leastOverlap = Infinity;
+      for (let y = margin; y <= maxY; y += 8) {
+        for (let x = margin; x <= maxX; x += 8) {
+          const overlap = occupied.reduce((sum, ob) => sum +
+            Math.max(0, Math.min(x + box.w, ob.x + ob.w) - Math.max(x, ob.x)) *
+            Math.max(0, Math.min(y + box.h, ob.y + ob.h) - Math.max(y, ob.y)), 0);
+          if (overlap < leastOverlap) {
+            leastOverlap = overlap;
+            best = { x, y };
+          }
+        }
+      }
+      return best;
+    }
+
     // 核心 Canvas 文字雲螺旋碰撞排版演算 (支援文字方向、圖案形狀與焦點加粗)
     renderCanvas() {
       const canvas = document.getElementById('wordCloudCanvas');
@@ -2216,163 +2366,57 @@
       const maxAllowedFont = Math.min(78, Math.floor(width / 8.5));
 
       const palette = CLOUD_PALETTES[this.currentPalette % CLOUD_PALETTES.length];
-      const centerX = width / 2;
-      const centerY = height / 2;
-
-      const occupiedBoxes = [];
-      const placedResults = [];
-
-      wordsForCanvas.forEach((item, index) => {
-        let initFontSize;
+      const fontFamily = '"Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      const orient = this.wordOrientation || 'mixed';
+      const plans = wordsForCanvas.map((item, index) => {
+        let fontSize;
         if (item.isFocused) {
           // 焦點詞彙：依星號焦點詞總數自適應調整大小，保持比一般詞突出且保證容得下全部
-          initFontSize = targetFocusFont;
+          fontSize = targetFocusFont;
+        } else if (maxCount <= 1) {
+          fontSize = baseSingleFont;
         } else {
-          if (maxCount <= 1) {
-            initFontSize = baseSingleFont;
-          } else {
-            const countBoost = (item.count - 1) * Math.max(9, Math.floor(width / 50));
-            const relativeRatio = (item.count - minCount) / countRange;
-            initFontSize = Math.round(baseSingleFont + countBoost + relativeRatio * 14);
-            initFontSize = Math.min(maxAllowedFont, Math.max(baseSingleFont, initFontSize));
-          }
+          const countBoost = (item.count - 1) * Math.max(9, Math.floor(width / 50));
+          const relativeRatio = (item.count - minCount) / countRange;
+          fontSize = Math.round(baseSingleFont + countBoost + relativeRatio * 14);
+          fontSize = Math.min(maxAllowedFont, Math.max(baseSingleFont, fontSize));
         }
 
         // 決定詞彙旋轉角度 (橫式 / 直式 / 直橫交錯 / ±30° / ±45°)
-        let itemAngle = 0;
-        const orient = this.wordOrientation || 'mixed';
-        if (orient === 'horizontal') {
-          itemAngle = 0;
-        } else if (orient === 'vertical') {
-          itemAngle = Math.PI / 2;
+        let angle = 0;
+        if (orient === 'vertical') {
+          angle = Math.PI / 2;
         } else if (orient === 'mixed') {
           // 當焦點詞較多 (>=4) 時，焦點詞也可適度交錯以完美鑲嵌在中央區域
-          if (item.isFocused) {
-            itemAngle = (numFocused >= 4 && index % 2 === 1) ? Math.PI / 2 : 0;
-          } else {
-            itemAngle = (index % 2 === 1 ? Math.PI / 2 : 0);
-          }
-        } else if (orient === 'tilt30') {
-          const angles30 = [0, -Math.PI / 6, Math.PI / 6];
-          itemAngle = item.isFocused ? 0 : angles30[index % angles30.length];
-        } else if (orient === 'tilt45') {
-          const angles45 = [0, -Math.PI / 4, Math.PI / 4];
-          itemAngle = item.isFocused ? 0 : angles45[index % angles45.length];
+          angle = index % 2 === 1 && (!item.isFocused || numFocused >= 4) ? Math.PI / 2 : 0;
+        } else if ((orient === 'tilt30' || orient === 'tilt45') && !item.isFocused) {
+          const tilt = orient === 'tilt30' ? Math.PI / 6 : Math.PI / 4;
+          angle = [0, -tilt, tilt][index % 3];
         }
 
-        // 自動搜尋空位與自適應降級重試機制 (最多重試 3 輪縮小，保證 100% 全部呈現！)
-        let placed = false;
-        let bestX = centerX;
-        let bestY = centerY;
-        let finalFontSize = initFontSize;
-        let finalBoundingW = 0;
-        let finalBoundingH = 0;
-        let finalTextWidth = 0;
-        let finalTextHeight = 0;
-
-        for (let attempt = 0; attempt < 3; attempt++) {
-          ctx.font = `bold ${finalFontSize}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
-          const metrics = ctx.measureText(item.word);
-          const tW = Math.ceil(metrics.width);
-          const tH = Math.ceil(finalFontSize * 1.05);
-
-          // 若為焦點詞，計算外框 padding 所需預留空間
-          const padX = item.isFocused ? Math.round(finalFontSize * 0.18) * 2 : 0;
-          const padY = item.isFocused ? Math.round(finalFontSize * 0.12) * 2 : 0;
-          const totalW = tW + padX;
-          const totalH = tH + padY;
-
-          const cos = Math.abs(Math.cos(itemAngle));
-          const sin = Math.abs(Math.sin(itemAngle));
-          const bW = Math.ceil(totalW * cos + totalH * sin);
-          const bH = Math.ceil(totalW * sin + totalH * cos);
-
-          let angle = (index * 2.39996) + attempt * 0.45;
-          let radius = 0;
-          const angleStep = 0.22;
-          const radiusStep = 1.35;
-          // 大幅擴大搜尋步數上限 (750 步)，半徑可覆蓋整張畫布
-          const maxSteps = item.isFocused ? 750 : 550;
-
-          for (let step = 0; step < maxSteps; step++) {
-            const testX = Math.round(centerX + radius * Math.cos(angle) - bW / 2);
-            const testY = Math.round(centerY + radius * Math.sin(angle) - bH / 2);
-
-            // 邊界檢查
-            if (testX >= 6 && testX + bW <= width - 6 && testY >= 6 && testY + bH <= height - 6) {
-              if (this.isInsideCurrentShape(testX, testY, bW, bH, width, height)) {
-                const padding = Math.max(2, Math.floor(finalFontSize * 0.08));
-                const box = {
-                  x: testX - padding,
-                  y: testY - padding,
-                  w: bW + padding * 2,
-                  h: bH + padding * 2
-                };
-
-                let collided = false;
-                for (let b = 0; b < occupiedBoxes.length; b++) {
-                  const ob = occupiedBoxes[b];
-                  if (box.x < ob.x + ob.w && box.x + box.w > ob.x &&
-                      box.y < ob.y + ob.h && box.y + box.h > ob.y) {
-                    collided = true;
-                    break;
-                  }
-                }
-
-                if (!collided) {
-                  bestX = testX;
-                  bestY = testY;
-                  occupiedBoxes.push(box);
-                  placed = true;
-                  finalBoundingW = bW;
-                  finalBoundingH = bH;
-                  finalTextWidth = tW;
-                  finalTextHeight = tH;
-                  break;
-                }
-              }
-            }
-
-            angle += angleStep;
-            radius += radiusStep;
-          }
-
-          if (placed) break;
-
-          // 若空間不足，微幅縮小字級 (82%) 再進行下一輪嘗試
-          finalFontSize = Math.max(14, Math.round(finalFontSize * 0.82));
-        }
-
-        // 保底機制：若空間極度擁擠仍未能放入，以安全坐標強制安置，絕不丟失任何詞彙
-        if (!placed) {
-          finalBoundingW = Math.ceil(ctx.measureText(item.word).width);
-          finalBoundingH = Math.ceil(finalFontSize * 1.05);
-          finalTextWidth = finalBoundingW;
-          finalTextHeight = finalBoundingH;
-          bestX = Math.max(8, Math.min(width - finalBoundingW - 8, centerX + (Math.random() - 0.5) * (width * 0.5)));
-          bestY = Math.max(8, Math.min(height - finalBoundingH - 8, centerY + (Math.random() - 0.5) * (height * 0.5)));
-          occupiedBoxes.push({ x: bestX, y: bestY, w: finalBoundingW, h: finalBoundingH });
-          placed = true;
-        }
-
-        if (placed) {
-          const color = item.isFocused ? '#2563eb' : palette[index % palette.length];
-          placedResults.push({
-            word: item.word,
-            count: item.count,
-            isFocused: item.isFocused,
-            x: bestX,
-            y: bestY,
-            boundingW: finalBoundingW,
-            boundingH: finalBoundingH,
-            textWidth: finalTextWidth,
-            textHeight: finalTextHeight,
-            fontSize: finalFontSize,
-            angle: itemAngle,
-            color: color
-          });
-        }
+        ctx.font = `bold 100px ${fontFamily}`;
+        const unitWidth = Math.max(0.1, ctx.measureText(item.word).width / 100);
+        // 長句直排會超出畫布高度時改為橫排，並先限制字級，避免一則長句讓全部詞彙跟著縮小
+        if (angle !== 0 && orient !== 'vertical' && unitWidth * fontSize > height * 0.7) angle = 0;
+        const room = (angle === 0 ? width : height) * 0.8;
+        fontSize = Math.max(14, Math.min(fontSize, Math.floor(room / unitWidth)));
+        return { item, index, fontSize, angle, unitWidth };
       });
+
+      const placedResults = this.layoutWords(plans, width, height).map(({ plan, x, y, box, angle, fontSize }) => ({
+        word: plan.item.word,
+        count: plan.item.count,
+        isFocused: plan.item.isFocused,
+        x,
+        y,
+        boundingW: box.w,
+        boundingH: box.h,
+        textWidth: box.textWidth,
+        textHeight: box.textHeight,
+        fontSize,
+        angle,
+        color: plan.item.isFocused ? '#2563eb' : palette[plan.index % palette.length]
+      }));
 
       this.placedWords = placedResults;
 
