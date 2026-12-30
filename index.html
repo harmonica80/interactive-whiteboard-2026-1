@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=539">
+  <link rel="stylesheet" href="css/style.css?v=540">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -6797,7 +6797,8 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/character_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/classics_quiz_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/song_quiz_pool.js?v=c1"></script>
-  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c5"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/option-sort.js?v=c1"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c6"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c24"></script>
@@ -6812,7 +6813,7 @@ Python</pre>
   <script type="application/x-board-script" data-src="js/video_quiz.js?v=c20"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c9"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c3"></script>
-  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c19"></script>
+  <script type="application/x-board-script" data-src="js/presentation_core.js?v=c20"></script>
   <script type="application/x-board-script" data-src="js/group_manager.js?v=c6"></script>
   
   <!-- 問題彈出視窗 -->
@@ -7619,7 +7620,7 @@ Python</pre>
           <div id="focusQbFormFields"></div>
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
             <button onclick="window.focusQB.closeQuestionEditForm()" style="padding: 8px 16px; font-size: 14px; font-weight: bold; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; cursor: pointer;">取消</button>
-            <button onclick="window.focusQB.handleSaveForm()" style="padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer;">💾 儲存題目</button>
+            <button onclick="window.focusQB.saveQuestionEditForm()" style="padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer;">💾 儲存題目</button>
           </div>
         </div>
 

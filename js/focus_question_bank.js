@@ -1235,21 +1235,21 @@
             <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">題目問句 *</label>
             <input type="text" id="qb_input_prompt" value="${prompt}" placeholder="例如：「但願人長久，千里共嬋娟。」出自哪一部作品？" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
+          <div class="option-sort-grid" data-id-prefix="qb_input_opt" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 1 (A)</span></label>
               <input type="text" id="qb_input_opt0" value="${opts[0] || ''}" placeholder="選項A" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 2 (B)</span></label>
               <input type="text" id="qb_input_opt1" value="${opts[1] || ''}" placeholder="選項B" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 3 (C)</span></label>
               <input type="text" id="qb_input_opt2" value="${opts[2] || ''}" placeholder="選項C" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 4 (D)</span></label>
               <input type="text" id="qb_input_opt3" value="${opts[3] || ''}" placeholder="選項D" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
@@ -1386,21 +1386,21 @@
               <input type="number" min="5" max="120" id="qb_input_duration" value="${duration}" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
+          <div class="option-sort-grid" data-id-prefix="qb_input_songOpt" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 1 (A)</span></label>
               <input type="text" id="qb_input_songOpt0" value="${opts[0] || ''}" placeholder="選項A" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 2 (B)</span></label>
               <input type="text" id="qb_input_songOpt1" value="${opts[1] || ''}" placeholder="選項B" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 3 (C)</span></label>
               <input type="text" id="qb_input_songOpt2" value="${opts[2] || ''}" placeholder="選項C" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
-            <div>
-              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
+            <div data-sort-row>
+              <label class="option-sort-label" style=" font-size:14px; font-weight:bold; margin-bottom:4px;"><span class="option-sort-no">選項 4 (D)</span></label>
               <input type="text" id="qb_input_songOpt3" value="${opts[3] || ''}" placeholder="選項D" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
@@ -1412,6 +1412,7 @@
       }
 
       fieldsContainer.innerHTML = fieldsHtml;
+      global.optionSort?.refresh(fieldsContainer.querySelector('.option-sort-grid'));
       formContainer.style.display = 'block';
       formContainer.scrollIntoView({ behavior: 'smooth' });
     }
@@ -1447,7 +1448,8 @@
           const options = [opt0, opt1, opt2, opt3].filter(Boolean);
           if (options.length < 4) throw new Error('請完整填寫 4 個選項！');
 
-          const answer = options[0];
+          const answer = document.getElementById('qb_input_answer')?.value.trim() || '';
+          if (!options.includes(answer)) throw new Error('標準解答必須與其中一個選項完全相同！');
           questionData = {
             title,
             work: title,

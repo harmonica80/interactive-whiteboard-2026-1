@@ -4550,6 +4550,9 @@
 
           ${q.type === 'choice' ? `
             <input type="text" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px dashed var(--border-color); border-radius: 6px; font-size: 14px; background: var(--bg-card);" placeholder="選項清單 (以逗號分隔，例如：選項A, 選項B, 選項C, 選項D)" value="${this.escapeHtml((q.options || ['A', 'B', 'C', 'D']).join(', '))}" onchange="window.presentationManager.updateQuestionOptions(${idx}, this.value)">
+            <div class="choice-sort-list" aria-label="調整選項順序">
+              ${this.getAnswerOptions(q).map(option => `<div data-sort-row data-value="${this.escapeHtml(option)}"><span>${this.escapeHtml(option)}</span></div>`).join('')}
+            </div>
             <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary);">
               <span style="white-space: nowrap;">正解：</span>
               <select style="flex: 1; min-width: 0; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 14px;" onchange="window.presentationManager.updateQuestionCorrectAnswer(${idx}, this.value)">
@@ -4559,6 +4562,17 @@
             </label>
           ` : ''}
         `;
+        const sortList = item.querySelector('.choice-sort-list');
+        if (sortList) {
+          window.optionSort?.refresh(sortList);
+          sortList.addEventListener('optionsort', () => {
+            const rows = [...sortList.children];
+            const focused = rows.findIndex(row => row.contains(document.activeElement));
+            this.tempQuestions[idx].options = rows.map(row => row.dataset.value);
+            this.renderQuestionsBuilderList();
+            if (focused >= 0) container.children[idx]?.querySelectorAll('.option-drag-handle')[focused]?.focus();
+          });
+        }
 
         container.appendChild(item);
       });
