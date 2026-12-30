@@ -1122,7 +1122,7 @@
       if (!banner) {
         banner = document.createElement('div');
         banner.id = 'vqAutoplayBlockedBanner';
-        banner.style.cssText = 'position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; border: 1.5px solid #38bdf8; padding: 10px 22px; border-radius: 30px; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 9999; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: bold; cursor: pointer;';
+        banner.style.cssText = 'position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; border: 1.5px solid #38bdf8; padding: 10px 22px; border-radius: 30px; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 9999; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; cursor: pointer;';
         banner.innerHTML = `<span>▶ 瀏覽器阻擋自動播放，點擊此處繼續播放影片</span>`;
         banner.onclick = () => {
           this.playVideo();
@@ -2063,11 +2063,11 @@
           <div style="font-size: 15px; font-weight: 600; color: var(--accent-color); margin-bottom: 12px; max-width: 520px; word-break: break-word;">
             《${this.escapeHtml(title)}》
           </div>
-          <div style="font-size: 13.5px; color: var(--text-secondary); max-width: 480px; line-height: 1.6; margin-bottom: 18px;">
+          <div style="font-size: 14px; color: var(--text-secondary); max-width: 480px; line-height: 1.6; margin-bottom: 18px;">
             📺 影片由老師在教室前方大螢幕統一引導播放，請專注觀看大螢幕！<br>
             ✨ 當影片播放至指定出題時間點時，互動題目將會<strong>自動同步在此彈出</strong>供您作答。
           </div>
-          <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(52, 199, 89, 0.15); color: #16a34a; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; border: 1px solid rgba(52, 199, 89, 0.3);">
+          <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(52, 199, 89, 0.15); color: #16a34a; padding: 6px 16px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 1px solid rgba(52, 199, 89, 0.3);">
             <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 6px #16a34a;"></span>
             全班同步連線中・等待出題...
           </div>
@@ -2255,8 +2255,8 @@
       const multiVideoHtml = isMultiVideoSet ? `
         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px dashed var(--border-color); flex-wrap: wrap; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 6px;">
-            <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 6px; font-size: 11px;">測驗組合</span>
-            <span style="font-weight: bold; color: var(--text-primary); font-size: 13px;">
+            <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 6px; font-size: 14px;">測驗組合</span>
+            <span style="font-weight: bold; color: var(--text-primary); font-size: 14px;">
               影片 ${this.currentSetQuizIndex + 1} / ${this.currentCustomSet.quizIds.length}：《${this.escapeHtml(this.activeQuiz?.title || '')}》
             </span>
           </div>
@@ -2270,7 +2270,7 @@
       // 圖3 紅色方框區域：出題時間與題目清單按鈕、重複出題控制開關
       const questionsListHtml = `
         <div id="vqTeacherQuestionsList" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; margin: 4px 8px;">
-          <span style="font-size: 12px; font-weight: bold; color: var(--text-secondary); white-space: nowrap;">出題時間軸：</span>
+          <span style="font-size: 14px; font-weight: bold; color: var(--text-secondary); white-space: nowrap;">出題時間軸：</span>
           ${(this.activeQuiz?.questions || []).map((q, idx) => {
             const isCurrent = this.currentActiveQuestion?.id === q.id;
             return `
@@ -2279,7 +2279,7 @@
               </button>
             `;
           }).join('')}
-          <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; color: var(--text-secondary); margin-left: 6px; white-space: nowrap;" title="勾選時，重播影片或跳題時學生端會再次跳出題目作答">
+          <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; color: var(--text-secondary); margin-left: 6px; white-space: nowrap;" title="勾選時，重播影片或跳題時學生端會再次跳出題目作答">
             <input type="checkbox" id="vqAllowRepeatCheckbox" onchange="window.videoQuiz.toggleAllowStudentRepeat(this.checked)" ${this.allowStudentRepeat && !this.answerRound?.resume ? 'checked' : ''} ${this.answerRound?.resume ? 'disabled' : ''}> 重播時學生重複出題
           </label>
         </div>
@@ -2658,14 +2658,14 @@
             feedbackArea.style.border = '1px solid var(--success-color)';
             feedbackArea.innerHTML = `
               <div style="font-weight: bold; color: var(--success-color); margin-bottom: 4px;">🎉 全部配對正確！（+${score} 分）</div>
-              <div style="font-size: 13px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '連線配對完全正確，非常厲害！')}</div>
+              <div style="font-size: 14px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '連線配對完全正確，非常厲害！')}</div>
             `;
           } else {
             feedbackArea.style.background = 'rgba(255, 149, 0, 0.1)';
             feedbackArea.style.border = '1px solid #ff9500';
             feedbackArea.innerHTML = `
               <div style="font-weight: bold; color: #ff9500; margin-bottom: 4px;">連線完成：答對 ${correctCount} / ${totalPairs} 組配對（+${score} 分）</div>
-              <div style="font-size: 13px; color: var(--text-secondary);">💡 綠色虛線為標準正確配對指引。解析：${this.escapeHtml(q.explanation || '請對照正確配對釐清觀念喔！')}</div>
+              <div style="font-size: 14px; color: var(--text-secondary);">💡 綠色虛線為標準正確配對指引。解析：${this.escapeHtml(q.explanation || '請對照正確配對釐清觀念喔！')}</div>
             `;
           }
         } else if (q.type === 'text') {
@@ -2673,7 +2673,7 @@
           feedbackArea.style.border = '1px solid var(--accent-color)';
           feedbackArea.innerHTML = `
             <div style="font-weight: bold; color: var(--accent-color); margin-bottom: 4px;">✅ 問答已提交！</div>
-            <div style="font-size: 13px; color: var(--text-secondary);">💡 參考解析：${this.escapeHtml(q.explanation || q.correctAnswer || '感謝您的回答！')}</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">💡 參考解析：${this.escapeHtml(q.explanation || q.correctAnswer || '感謝您的回答！')}</div>
           `;
         } else if (this.isPollQuestion(q)) {
           feedbackArea.style.background = 'var(--bg-input)';
@@ -2687,7 +2687,7 @@
           feedbackArea.style.border = '1px solid var(--success-color)';
           feedbackArea.innerHTML = `
             <div style="font-weight: bold; color: var(--success-color); margin-bottom: 4px;">🎉 答對了！（+${score} 分）</div>
-            <div style="font-size: 13px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '觀念非常正確！')}</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '觀念非常正確！')}</div>
           `;
         } else {
           feedbackArea.style.background = 'rgba(255, 59, 48, 0.1)';
@@ -2695,7 +2695,7 @@
           const correctText = Array.isArray(q.correctAnswer) ? q.correctAnswer.join('、') : q.correctAnswer;
           feedbackArea.innerHTML = `
             <div style="font-weight: bold; color: var(--danger-color); margin-bottom: 4px;">❌ 答錯了！正確解答為：${this.escapeHtml(correctText)}</div>
-            <div style="font-size: 13px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '請注意影片中提到的關鍵細節喔！')}</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">💡 解析：${this.escapeHtml(q.explanation || '請注意影片中提到的關鍵細節喔！')}</div>
           `;
         }
       }
@@ -3059,7 +3059,7 @@
           questionsHtml += `
             <div style="background: rgba(0,122,255,0.08); border-left: 4px solid var(--accent-color); padding: 8px 12px; border-radius: 6px; margin: 16px 0 10px 0; font-weight: bold; font-size: 14px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between;">
               <span>🎬 影片 ${sqIdx + 1}：《${this.escapeHtml(sq.title)}》</span>
-              <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px;">${sq.questions?.length || 0} 題</span>
+              <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 10px; font-size: 14px;">${sq.questions?.length || 0} 題</span>
             </div>
           `;
         }
@@ -3083,15 +3083,15 @@
               qAccuracyHeader = `<div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">🗳️ 投票題，沒有標準答案（全班共 ${answeredRespondentCount} 人投票）</div>`;
             } else if (canShowAnswer) {
               qAccuracyHeader = `
-                <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+                <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
                   全班答對率：<strong style="color: ${accuracy >= 60 ? 'var(--success-color)' : 'var(--danger-color)'};">${accuracy}%</strong> (${correctTotal}/${totalParticipants} 人答對)
                 </div>
               `;
             } else {
               qAccuracyHeader = `
-                <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+                <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
                   <span>各選項作答分佈統計（全班共 ${answeredRespondentCount} 人提交）</span>
-                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確答案與答對率'}</span>
+                  <span style="font-size: 14px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確答案與答對率'}</span>
                 </div>
               `;
             }
@@ -3113,7 +3113,7 @@
                       : (q.correctAnswer === optKey || q.correctAnswer === optText));
 
                     return `
-                      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px;">
                         <span style="width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: ${isCorrectOpt ? 'bold' : 'normal'}; color: ${isCorrectOpt ? 'var(--success-color)' : 'var(--text-primary)'}; display: inline-flex; align-items: center; gap: 4px;">
                           ${isCorrectOpt ? '✅ ' : ''}${String.fromCharCode(65 + optIdx)}.
                           ${isImg && imgSrc ? `<img src="${this.escapeHtml(imgSrc)}" style="max-height: 22px; max-width: 32px; object-fit: contain; border-radius: 3px; border: 1px solid var(--border-color); vertical-align: middle; cursor: pointer;" onclick="event.stopPropagation(); window.quiz && window.quiz.previewOptionImg ? window.quiz.previewOptionImg(this.src) : null" title="點擊放大預覽">` : ''}
@@ -3122,7 +3122,7 @@
                         <div style="flex: 1; height: 16px; background: rgba(0,0,0,0.06); border-radius: 8px; overflow: hidden; position: relative;">
                           <div style="width: ${pct}%; height: 100%; background: ${isCorrectOpt ? 'var(--success-color)' : 'var(--accent-color)'}; border-radius: 8px; transition: width 0.3s;"></div>
                         </div>
-                        <span style="width: 60px; text-align: right; font-size: 12px; color: var(--text-secondary);">${cnt}人 (${pct}%)</span>
+                        <span style="min-width: 88px; white-space: nowrap; text-align: right; font-size: 14px; color: var(--text-secondary);">${cnt}人 (${pct}%)</span>
                       </div>
                     `;
                   }).join('')}
@@ -3139,15 +3139,15 @@
             let qAccuracyHeader = '';
             if (canShowAnswer) {
               qAccuracyHeader = `
-                <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+                <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
                   全班全對率：<strong style="color: ${accuracy >= 60 ? 'var(--success-color)' : 'var(--danger-color)'};">${accuracy}%</strong> (${allCorrectTotal}/${totalParticipants} 人全部配對正確)
                 </div>
               `;
             } else {
               qAccuracyHeader = `
-                <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+                <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
                   <span>各配對項目連線分佈統計（全班共 ${answeredRespondentCount} 人提交）</span>
-                  <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確配對與答對率'}</span>
+                  <span style="font-size: 14px; color: var(--accent-color); font-weight: 500;">${isTeacherOrAdmin ? '🙈 答案隱藏中（可按住上方眼睛查看）' : '🔒 作答本題後揭曉正確配對與答對率'}</span>
                 </div>
               `;
             }
@@ -3181,14 +3181,14 @@
                       : `🔗 項目 ${pIdx + 1}：${leftDisplay} ➔ ？？？`;
 
                     return `
-                      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px;">
                         <span style="width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: ${canShowAnswer ? 'bold' : 'normal'}; color: ${canShowAnswer ? 'var(--success-color)' : 'var(--text-primary)'}; display: inline-flex; align-items: center; gap: 4px;">
                           ${label}
                         </span>
                         <div style="flex: 1; height: 16px; background: rgba(0,0,0,0.06); border-radius: 8px; overflow: hidden; position: relative;">
                           <div style="width: ${pct}%; height: 100%; background: ${canShowAnswer ? 'var(--success-color)' : '#5856d6'}; border-radius: 8px; transition: width 0.3s;"></div>
                         </div>
-                        <span style="width: 60px; text-align: right; font-size: 12px; color: var(--text-secondary);">${cnt}人 (${pct}%)</span>
+                        <span style="min-width: 88px; white-space: nowrap; text-align: right; font-size: 14px; color: var(--text-secondary);">${cnt}人 (${pct}%)</span>
                       </div>
                     `;
                   }).join('')}
@@ -3202,27 +3202,27 @@
             if (canShowAnswer) {
               qStatsHtml = `
                 <div style="margin-top: 10px;">
-                  <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+                  <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
                     已提交回答：<strong>${textAnswers.length}</strong> 則回饋
                   </div>
                   <div style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: var(--bg-input); border-radius: 8px; border: 1px solid var(--border-color);">
                     ${textAnswers.length > 0 ? textAnswers.map(item => `
-                      <div style="padding: 8px 12px; background: var(--bg-card); border-radius: 6px; border-left: 3px solid var(--accent-color); font-size: 13px; line-height: 1.4;">
+                      <div style="padding: 8px 12px; background: var(--bg-card); border-radius: 6px; border-left: 3px solid var(--accent-color); font-size: 14px; line-height: 1.4;">
                         <strong style="color: var(--accent-color);">${this.escapeHtml(item.name)}：</strong>
                         <span>${this.escapeHtml(item.text)}</span>
                       </div>
-                    `).join('') : '<div style="color: var(--text-muted); font-size: 12px; text-align: center; padding: 12px;">尚無學生提交問答</div>'}
+                    `).join('') : '<div style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 12px;">尚無學生提交問答</div>'}
                   </div>
                 </div>
               `;
             } else {
               qStatsHtml = `
                 <div style="margin-top: 10px;">
-                  <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+                  <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
                     <span>已提交回答：<strong>${textAnswers.length}</strong> 則回饋</span>
-                    <span style="font-size: 12px; color: var(--accent-color); font-weight: 500;">🔒 完成作答後揭曉同學回饋</span>
+                    <span style="font-size: 14px; color: var(--accent-color); font-weight: 500;">🔒 完成作答後揭曉同學回饋</span>
                   </div>
-                  <div style="padding: 16px; background: var(--bg-input); border-radius: 8px; border: 1px dashed var(--border-color); text-align: center; color: var(--text-muted); font-size: 13px;">
+                  <div style="padding: 16px; background: var(--bg-input); border-radius: 8px; border: 1px dashed var(--border-color); text-align: center; color: var(--text-muted); font-size: 14px;">
                     🔒 您尚未回答本題，請於作答本題後再來檢視全班同學的精采想法！
                   </div>
                 </div>
@@ -3231,10 +3231,10 @@
           }
 
           const isCurrentQ = !!(this.currentActiveQuestion && this.currentActiveQuestion.id === q.id);
-          const currentBadge = isCurrentQ ? `<span class="badge" style="background: #5856d6; color: white; padding: 2px 8px; border-radius: 6px; font-size: 11px; margin-left: 6px;">🎯 本題</span>` : '';
+          const currentBadge = isCurrentQ ? `<span class="badge" style="background: #5856d6; color: white; padding: 2px 8px; border-radius: 6px; font-size: 14px; margin-left: 6px;">🎯 本題</span>` : '';
           const answeredBadge = isTeacherOrAdmin ? '' : (isAnsweredByMe
-            ? `<span class="badge" style="background: rgba(52,199,89,0.12); color: var(--success-color); border: 1px solid rgba(52,199,89,0.3); padding: 1px 6px; border-radius: 6px; font-size: 11px; margin-left: 4px;">✓ 已作答</span>`
-            : `<span class="badge" style="background: rgba(142,142,147,0.15); color: var(--text-secondary); border: 1px solid rgba(142,142,147,0.3); padding: 1px 6px; border-radius: 6px; font-size: 11px; margin-left: 4px;">⏳ 尚未作答</span>`
+            ? `<span class="badge" style="background: rgba(52,199,89,0.12); color: var(--success-color); border: 1px solid rgba(52,199,89,0.3); padding: 1px 6px; border-radius: 6px; font-size: 14px; margin-left: 4px;">✓ 已作答</span>`
+            : `<span class="badge" style="background: rgba(142,142,147,0.15); color: var(--text-secondary); border: 1px solid rgba(142,142,147,0.3); padding: 1px 6px; border-radius: 6px; font-size: 14px; margin-left: 4px;">⏳ 尚未作答</span>`
           );
           const cardBorder = isCurrentQ ? 'border: 2px solid #5856d6; box-shadow: 0 4px 16px rgba(88,86,214,0.18);' : 'border: 1px solid var(--border-color);';
 
@@ -3248,7 +3248,7 @@
                   ${currentBadge}
                   ${answeredBadge}
                 </div>
-                <span style="font-size: 12px; color: var(--text-secondary);">${qTypeLabel}</span>
+                <span style="font-size: 14px; color: var(--text-secondary);">${qTypeLabel}</span>
               </div>
               <div style="font-size: 15px; font-weight: bold; margin: 6px 0; color: var(--text-primary);">${this.escapeHtml(q.prompt)}</div>
               ${qStatsHtml}
@@ -3282,15 +3282,15 @@
         <!-- 統計摘要卡片 -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px;">
           <div style="background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center;">
-            <div style="font-size: 12px; color: var(--text-secondary);">參與人數</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">參與人數</div>
             <div style="font-size: 24px; font-weight: bold; color: var(--accent-color);">${totalParticipants} 人</div>
           </div>
           <div style="background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center;">
-            <div style="font-size: 12px; color: var(--text-secondary);">全班平均得分</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">全班平均得分</div>
             <div style="font-size: 24px; font-weight: bold; color: var(--success-color);">${avgScore} / ${maxPossibleScore}</div>
           </div>
           <div style="background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center;">
-            <div style="font-size: 12px; color: var(--text-secondary);">平均答對率</div>
+            <div style="font-size: 14px; color: var(--text-secondary);">平均答對率</div>
             <div style="font-size: 24px; font-weight: bold; color: #5856d6;">${gradedMax > 0 ? `${avgRate}%` : '—'}</div>
           </div>
         </div>
@@ -3316,7 +3316,7 @@
               ${leaderboard.length > 0 ? leaderboard.map((item, idx) => {
                 const isMe = !!(myUserId && item.uid === myUserId);
                 const rowBg = isMe ? 'background: rgba(88,86,214,0.08); font-weight: bold;' : '';
-                const meBadge = isMe ? `<span class="badge" style="background: #5856d6; color: white; padding: 1px 6px; border-radius: 6px; font-size: 10px; margin-left: 6px;">我</span>` : '';
+                const meBadge = isMe ? `<span class="badge" style="background: #5856d6; color: white; padding: 1px 6px; border-radius: 6px; font-size: 14px; margin-left: 6px;">我</span>` : '';
                 return `
                 <tr style="border-bottom: 1px solid rgba(0,0,0,0.04); ${rowBg}">
                   <td style="padding: 8px; font-weight: bold; color: ${idx === 0 ? '#ffcc00' : (idx === 1 ? '#8e8e93' : (idx === 2 ? '#cd7f32' : 'var(--text-primary)'))};">
@@ -3426,7 +3426,7 @@
 
       if (!this.customSets || this.customSets.length === 0) {
         container.innerHTML = `
-          <div style="grid-column: 1 / -1; text-align: center; padding: 18px; background: var(--bg-card); border-radius: 10px; border: 1px dashed var(--border-color); color: var(--text-secondary); font-size: 13px;">
+          <div style="grid-column: 1 / -1; text-align: center; padding: 18px; background: var(--bg-card); border-radius: 10px; border: 1px dashed var(--border-color); color: var(--text-secondary); font-size: 14px;">
             💡 尚未建立任何測驗組合。<br>
             您可以在「單題測驗與題庫管理」頁籤中勾選單部或多部影片，點選「🌟 儲存為測驗組合」，即可建立專屬快速測驗組！
           </div>
@@ -3445,7 +3445,7 @@
         const titles = (resolvedQuizzes.length > 0
           ? resolvedQuizzes.map(q => q.title)
           : (set.quizTitles || [])
-        ).filter(Boolean).map(t => `<span style="background: var(--bg-input); border: 1px solid var(--border-color); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-top: 3px;">🎬 ${this.escapeHtml(t)}</span>`).join('');
+        ).filter(Boolean).map(t => `<span style="background: var(--bg-input); border: 1px solid var(--border-color); padding: 2px 6px; border-radius: 4px; font-size: 14px; margin-right: 4px; display: inline-block; margin-top: 3px;">🎬 ${this.escapeHtml(t)}</span>`).join('');
         return `
           <div class="draggable-custom-set" draggable="true" data-set-id="${set.id}" style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03); cursor: grab; transition: transform 0.15s, box-shadow 0.15s;">
             <div>
@@ -3456,11 +3456,11 @@
                   <button class="action-btn" onclick="window.videoQuiz.openEditCustomSetNameModal('${set.id}')" title="編輯組合內容與名稱" style="background: transparent; border: none; padding: 2px 4px; cursor: pointer; color: var(--accent-color); font-size: 14px; line-height: 1; flex-shrink: 0;">✏️</button>
                 </div>
                 <div style="display: flex; gap: 4px; flex-shrink: 0;">
-                  <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap;">${count} 部影片</span>
-                  <span class="badge" style="background: #34c759; color: white; padding: 2px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap;">${totalQ} 題</span>
+                  <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 6px; font-size: 14px; white-space: nowrap;">${count} 部影片</span>
+                  <span class="badge" style="background: #34c759; color: white; padding: 2px 6px; border-radius: 6px; font-size: 14px; white-space: nowrap;">${totalQ} 題</span>
                 </div>
               </div>
-              <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.4;">
+              <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.4;">
                 <div>建立日期：${new Date(set.createdAt || Date.now()).toLocaleDateString()}</div>
                 <div style="margin-top: 4px;">${titles}</div>
               </div>
@@ -3565,7 +3565,7 @@
       if (currentContainer) {
         if (totalCount === 0) {
           currentContainer.innerHTML = `
-            <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 13px; background: var(--bg-input); border-radius: 8px; border: 1px dashed var(--border-color);">
+            <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 14px; background: var(--bg-input); border-radius: 8px; border: 1px dashed var(--border-color);">
               尚未加入任何影片，請從下方搜尋並加入單題測驗！
             </div>
           `;
@@ -3573,13 +3573,13 @@
           currentContainer.innerHTML = currentQuizzes.map((quiz, idx) => `
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; gap: 8px; flex-wrap: wrap;">
               <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px;">
-                <span style="font-size: 12px; font-weight: bold; color: var(--text-muted); width: 20px; text-align: center; flex-shrink: 0;">${idx + 1}.</span>
+                <span style="font-size: 14px; font-weight: bold; color: var(--text-muted); width: 20px; text-align: center; flex-shrink: 0;">${idx + 1}.</span>
                 <span style="font-size: 15px; flex-shrink: 0;">${quiz.sourceType === 'mp4' ? '🎬' : '🌐'}</span>
                 <div style="min-width: 0; flex: 1;">
-                  <div style="font-size: 13px; font-weight: bold; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(quiz.title || '')}">
+                  <div style="font-size: 14px; font-weight: bold; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(quiz.title || '')}">
                     ${this.escapeHtml(quiz.title || '未命名測驗')}
                   </div>
-                  <div style="font-size: 11px; color: var(--text-secondary);">
+                  <div style="font-size: 14px; color: var(--text-secondary);">
                     ${quiz.subject || '全科'} · 共 ${quiz.questions?.length || 0} 題
                   </div>
                 </div>
@@ -3616,7 +3616,7 @@
 
       if (filtered.length === 0) {
         candidateContainer.innerHTML = `
-          <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 12.5px; background: var(--bg-input); border-radius: 8px;">
+          <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 14px; background: var(--bg-input); border-radius: 8px;">
             無符合「${this.escapeHtml(this.editingCustomSetSearchQuery)}」的單題測驗
           </div>
         `;
@@ -3630,17 +3630,17 @@
             <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
               <span style="font-size: 15px; flex-shrink: 0;">${quiz.sourceType === 'mp4' ? '🎬' : '🌐'}</span>
               <div style="min-width: 0; flex: 1;">
-                <div style="font-size: 13px; font-weight: bold; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(quiz.title || '')}">
+                <div style="font-size: 14px; font-weight: bold; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(quiz.title || '')}">
                   ${this.escapeHtml(quiz.title || '未命名測驗')}
                 </div>
-                <div style="font-size: 11px; color: var(--text-secondary);">
+                <div style="font-size: 14px; color: var(--text-secondary);">
                   ${quiz.subject || '全科'} · 共 ${quiz.questions?.length || 0} 題
                 </div>
               </div>
             </div>
             <div style="flex-shrink: 0;">
               ${isAdded ? `
-                <span style="font-size: 11.5px; color: var(--text-muted); background: var(--bg-card); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 3px;">
+                <span style="font-size: 14px; color: var(--text-muted); background: var(--bg-card); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 3px;">
                   ✓ 已在組合中
                 </span>
               ` : `
@@ -3792,16 +3792,16 @@
       const previewContainer = document.getElementById('vqCustomSetQuestionsPreview');
       if (previewContainer) {
         previewContainer.innerHTML = selectedQuizzes.map((q, idx) => `
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 13px; background: var(--bg-card); margin-bottom: 4px; border-radius: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 14px; background: var(--bg-card); margin-bottom: 4px; border-radius: 6px;">
             <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
-              <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px;">影片 ${idx + 1}</span>
+              <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 4px; font-size: 14px;">影片 ${idx + 1}</span>
               <span style="font-weight: bold; color: var(--text-primary);">${this.escapeHtml(q.title)}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="badge" style="background: ${q.enabled !== false ? 'rgba(52,199,89,0.15)' : 'rgba(142,142,147,0.15)'}; color: ${q.enabled !== false ? '#28a745' : 'var(--text-muted)'}; padding: 2px 6px; border-radius: 4px; font-size: 11px;">
+              <span class="badge" style="background: ${q.enabled !== false ? 'rgba(52,199,89,0.15)' : 'rgba(142,142,147,0.15)'}; color: ${q.enabled !== false ? '#28a745' : 'var(--text-muted)'}; padding: 2px 6px; border-radius: 4px; font-size: 14px;">
                 ${q.enabled !== false ? '🟢 前台開放' : '⚪ 前台隱藏'}
               </span>
-              <span style="font-size: 12px; color: var(--text-secondary); white-space: nowrap;">共 ${q.questions?.length || 0} 題</span>
+              <span style="font-size: 14px; color: var(--text-secondary); white-space: nowrap;">共 ${q.questions?.length || 0} 題</span>
             </div>
           </div>
         `).join('');
@@ -3950,7 +3950,7 @@
       if (this.selectedQuizIds.size > 0) {
         html += `
           <div style="background: rgba(0,122,255,0.08); border: 1.5px dashed var(--accent-color); border-radius: 10px; padding: 10px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span style="font-size: 13px; font-weight: bold; color: var(--accent-color);">
+            <span style="font-size: 14px; font-weight: bold; color: var(--accent-color);">
               ✨ 目前已核選 ${this.selectedQuizIds.size} 部影片
             </span>
             <div style="display: flex; gap: 8px;">
@@ -3984,15 +3984,15 @@
           const isChecked = this.selectedQuizIds.has(quiz.id);
 
           const questionsPreview = questions.length === 0 ? `
-            <div style="padding: 6px; color: var(--text-muted); font-size: 12px; text-align: center;">尚未設定任何題目</div>
+            <div style="padding: 6px; color: var(--text-muted); font-size: 14px; text-align: center;">尚未設定任何題目</div>
           ` : questions.map((q, idx) => `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; margin-bottom: 4px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; margin-bottom: 4px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 6px; flex: 1;">
-                <span class="badge" style="background: var(--accent-color); color: white; padding: 1px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap;">⏱️ ${q.timeFormatted || '00:00'}</span>
-                <span class="badge" style="background: var(--bg-input); border: 1px solid var(--border-color); padding: 1px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap;">${q.type === 'single' ? '單選' : (q.type === 'multiple' ? '複選' : '問答')}</span>
+                <span class="badge" style="background: var(--accent-color); color: white; padding: 1px 6px; border-radius: 4px; font-size: 14px; white-space: nowrap;">⏱️ ${q.timeFormatted || '00:00'}</span>
+                <span class="badge" style="background: var(--bg-input); border: 1px solid var(--border-color); padding: 1px 6px; border-radius: 4px; font-size: 14px; white-space: nowrap;">${q.type === 'single' ? '單選' : (q.type === 'multiple' ? '複選' : '問答')}</span>
                 <span style="color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px;">${this.escapeHtml(q.prompt)}</span>
               </div>
-              <span style="color: var(--text-secondary); font-size: 11px; white-space: nowrap;">${q.points || 10} 分</span>
+              <span style="color: var(--text-secondary); font-size: 14px; white-space: nowrap;">${q.points || 10} 分</span>
             </div>
           `).join('');
 
@@ -4009,9 +4009,9 @@
                   <div>
                     <div style="font-weight: bold; font-size: 16px; color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                       <span>🎬 ${this.escapeHtml(quiz.title)}</span>
-                      <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 8px; font-size: 11px;">共 ${questions.length} 題</span>
+                      <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 8px; border-radius: 8px; font-size: 14px;">共 ${questions.length} 題</span>
                     </div>
-                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px; word-break: break-all;">
+                    <div style="font-size: 14px; color: var(--text-secondary); margin-top: 4px; word-break: break-all;">
                       影片：<a href="${this.escapeHtml(quiz.videoUrl)}" target="_blank" style="color: var(--accent-color); text-decoration: none;">${this.escapeHtml(quiz.videoUrl)}</a> · 建立時間：${new Date(quiz.createdAt || Date.now()).toLocaleDateString()}
                     </div>
                   </div>
@@ -4035,14 +4035,14 @@
               <div style="background: var(--bg-input); border-radius: 10px; padding: 10px 14px; border: 1px solid var(--border-color); margin-top: 8px;">
                 <div onclick="window.videoQuiz.togglePreviewCollapse(this, event, '${quiz.id}')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none;">
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 13px; font-weight: bold; color: var(--text-secondary);">
+                    <span style="font-size: 14px; font-weight: bold; color: var(--text-secondary);">
                       📌 影片題目預覽（共 ${questions.length} 題）
                     </span>
-                    <span id="vqPreviewArrow_${quiz.id}" class="vq-preview-arrow" style="font-size: 11.5px; color: var(--accent-color); font-weight: bold; background: rgba(0,122,255,0.08); padding: 2px 8px; border-radius: 6px;">
+                    <span id="vqPreviewArrow_${quiz.id}" class="vq-preview-arrow" style="font-size: 14px; color: var(--accent-color); font-weight: bold; background: rgba(0,122,255,0.08); padding: 2px 8px; border-radius: 6px;">
                       ▼ 展開預覽
                     </span>
                   </div>
-                  <span style="font-size: 11px; color: var(--text-muted);">
+                  <span style="font-size: 14px; color: var(--text-muted);">
                     點擊右上角「✏️ 編輯題目」進入完整頁面出題與微調
                   </span>
                 </div>
@@ -4061,7 +4061,7 @@
       if (paginationContainer) {
         if (totalItems <= this.adminPageSize) {
           paginationContainer.innerHTML = `
-            <div style="font-size: 12px; color: var(--text-secondary);">
+            <div style="font-size: 14px; color: var(--text-secondary);">
               顯示全部 ${totalItems} 部測驗
             </div>
           `;
@@ -4076,7 +4076,7 @@
           }
 
           paginationContainer.innerHTML = `
-            <div style="font-size: 12px; color: var(--text-secondary);">
+            <div style="font-size: 14px; color: var(--text-secondary);">
               顯示第 ${startIndex + 1} - ${Math.min(startIndex + this.adminPageSize, totalItems)} 筆，共 ${totalItems} 部測驗
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
@@ -4378,15 +4378,15 @@
 
       const qList = this.editingQuiz.questions || [];
       if (qList.length === 0) {
-        container.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">目前尚未設定任何時間點題目，請播放影片至關鍵處點擊下方按鈕新增！</div>';
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 20px;">目前尚未設定任何時間點題目，請播放影片至關鍵處點擊下方按鈕新增！</div>';
         return;
       }
 
       container.innerHTML = qList.map((q, idx) => `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px;">
           <div>
-            <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 6px; font-size: 11px; margin-right: 6px;">⏱️ ${q.timeFormatted || '00:00'}</span>
-            <span class="badge" style="background: rgba(0,0,0,0.06); color: var(--text-primary); padding: 2px 6px; border-radius: 6px; font-size: 11px; margin-right: 6px;">${q.type === 'single' ? '單選' : (q.type === 'multiple' ? '複選' : (q.type === 'matching' ? '配對' : '問答'))}</span>
+            <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 6px; font-size: 14px; margin-right: 6px;">⏱️ ${q.timeFormatted || '00:00'}</span>
+            <span class="badge" style="background: rgba(0,0,0,0.06); color: var(--text-primary); padding: 2px 6px; border-radius: 6px; font-size: 14px; margin-right: 6px;">${q.type === 'single' ? '單選' : (q.type === 'multiple' ? '複選' : (q.type === 'matching' ? '配對' : '問答'))}</span>
             <strong style="font-size: 14px;">${this.escapeHtml(q.prompt)}</strong>
           </div>
           <div style="display: flex; gap: 6px;">
@@ -4563,11 +4563,11 @@
             <div class="vq-option-row-item option-matching-pair" style="display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;">
               <!-- 左側項目 -->
               <div class="option-matching-item matching-left-item" data-type="${isLeftImg ? 'image' : 'text'}" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-                <span style="font-weight: bold; font-size: 12px; color: var(--accent-color); flex-shrink: 0;">左${idx + 1}</span>
+                <span style="font-weight: bold; font-size: 14px; color: var(--accent-color); flex-shrink: 0;">左${idx + 1}</span>
                 <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isLeftImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
                   ${isLeftImg ? '🖼️ 圖片' : '📝 文字'}
                 </button>
-                <input type="text" class="option-field matching-left-field vq-option-text-field" value="${this.escapeHtml(leftText)}" placeholder="${isLeftImg ? '說明文字(選填)' : '題目 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+                <input type="text" class="option-field matching-left-field vq-option-text-field" value="${this.escapeHtml(leftText)}" placeholder="${isLeftImg ? '說明文字(選填)' : '題目 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
                 <input type="hidden" class="option-img-data" value="${this.escapeHtml(leftImg)}">
                 <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isLeftImg ? 'display: inline-flex;' : 'display: none;'} padding: 5px 8px; font-size: 14px; flex-shrink: 0;">
                   ${leftImg ? '🔄 更換' : '📁 選圖'}
@@ -4580,11 +4580,11 @@
 
               <!-- 右側項目 -->
               <div class="option-matching-item matching-right-item" data-type="${isRightImg ? 'image' : 'text'}" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-                <span style="font-weight: bold; font-size: 12px; color: #5856d6; flex-shrink: 0;">右${idx + 1}</span>
+                <span style="font-weight: bold; font-size: 14px; color: #5856d6; flex-shrink: 0;">右${idx + 1}</span>
                 <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isRightImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
                   ${isRightImg ? '🖼️ 圖片' : '📝 文字'}
                 </button>
-                <input type="text" class="option-field matching-right-field vq-option-text-field" value="${this.escapeHtml(rightText)}" placeholder="${isRightImg ? '說明文字(選填)' : '答案 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+                <input type="text" class="option-field matching-right-field vq-option-text-field" value="${this.escapeHtml(rightText)}" placeholder="${isRightImg ? '說明文字(選填)' : '答案 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
                 <input type="hidden" class="option-img-data" value="${this.escapeHtml(rightImg)}">
                 <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isRightImg ? 'display: inline-flex;' : 'display: none;'} padding: 5px 8px; font-size: 14px; flex-shrink: 0;">
                   ${rightImg ? '🔄 更換' : '📁 選圖'}
@@ -4639,7 +4639,7 @@
             </button>
 
             <!-- 序號標籤 -->
-            <span class="vq-option-label" style="font-weight: bold; font-size: 13px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + idx)}.</span>
+            <span class="vq-option-label" style="font-weight: bold; font-size: 14px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + idx)}.</span>
 
             <!-- 文字/圖片切換按鈕 -->
             <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
@@ -4647,7 +4647,7 @@
             </button>
 
             <!-- 文字輸入框 -->
-            <input type="text" class="option-field vq-option-text-field" value="${this.escapeHtml(optText)}" placeholder="${isImg ? '說明文字(選填)' : '選項文字內容'}" style="flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+            <input type="text" class="option-field vq-option-text-field" value="${this.escapeHtml(optText)}" placeholder="${isImg ? '說明文字(選填)' : '選項文字內容'}" style="flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
 
             <!-- 隱藏圖片資料 -->
             <input type="hidden" class="option-img-data" value="${this.escapeHtml(imgSrc)}">
@@ -4680,18 +4680,18 @@
         div.style.cssText = 'display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;';
         div.innerHTML = `
           <div class="option-matching-item matching-left-item" data-type="text" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-            <span style="font-weight: bold; font-size: 12px; color: var(--accent-color); flex-shrink: 0;">左${newIdx + 1}</span>
+            <span style="font-weight: bold; font-size: 14px; color: var(--accent-color); flex-shrink: 0;">左${newIdx + 1}</span>
             <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
-            <input type="text" class="option-field matching-left-field vq-option-text-field" placeholder="題目 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+            <input type="text" class="option-field matching-left-field vq-option-text-field" placeholder="題目 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
             <input type="hidden" class="option-img-data" value="">
             <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
             <img class="option-img-preview-thumb" src="" style="display: none; width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
           </div>
           <span class="matching-pair-link-icon" style="font-size: 14px; color: var(--text-muted); padding: 0 2px;">🔗</span>
           <div class="option-matching-item matching-right-item" data-type="text" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-            <span style="font-weight: bold; font-size: 12px; color: #5856d6; flex-shrink: 0;">右${newIdx + 1}</span>
+            <span style="font-weight: bold; font-size: 14px; color: #5856d6; flex-shrink: 0;">右${newIdx + 1}</span>
             <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
-            <input type="text" class="option-field matching-right-field vq-option-text-field" placeholder="答案 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+            <input type="text" class="option-field matching-right-field vq-option-text-field" placeholder="答案 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
             <input type="hidden" class="option-img-data" value="">
             <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
             <img class="option-img-preview-thumb" src="" style="display: none; width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
@@ -4710,9 +4710,9 @@
           <button type="button" class="vq-correct-toggle-btn" data-correct="false" onclick="window.videoQuiz.toggleCorrectAnswer(this)" style="padding: 5px 8px; font-size: 14px; font-weight: bold; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; flex-shrink: 0; min-width: 60px;">
             ○ 設正解
           </button>
-          <span class="vq-option-label" style="font-weight: bold; font-size: 13px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + newIdx)}.</span>
+          <span class="vq-option-label" style="font-weight: bold; font-size: 14px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + newIdx)}.</span>
           <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
-          <input type="text" class="option-field vq-option-text-field" placeholder="選項文字內容" style="flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
+          <input type="text" class="option-field vq-option-text-field" placeholder="選項文字內容" style="flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
           <input type="hidden" class="option-img-data" value="">
           <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
           <img class="option-img-preview-thumb" src="" style="display: none; width: 30px; height: 30px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">

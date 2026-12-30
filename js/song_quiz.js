@@ -188,15 +188,15 @@
             <div style="font-weight:900; color:${isCorrect ? '#167a31' : '#b26a00'}; font-size:16px;">
               ${isCorrect ? '🎉 答對了！太厲害了！' : '❌ 答錯了！'}
             </div>
-            <span style="font-size:13px; font-weight:bold; color:var(--text-secondary);">正解：【${escapeForSong(question.title)}】</span>
+            <span style="font-size:14px; font-weight:bold; color:var(--text-secondary);">正解：【${escapeForSong(question.title)}】</span>
           </div>
           <div style="font-size:14px; color:var(--text-primary); margin-top:6px; font-weight:bold;">
             🎤 演唱者：<span style="color:var(--accent-color);">${escapeForSong(question.artist || '未知')}</span>
           </div>
-          ${question.clue ? `<div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">💡 歌曲提示：${escapeForSong(question.clue)}</div>` : ''}
+          ${question.clue ? `<div style="font-size:14px; color:var(--text-secondary); margin-top:4px;">💡 歌曲提示：${escapeForSong(question.clue)}</div>` : ''}
           
           <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;">
-            <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:bold; text-decoration:none;">
+            <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:5px 12px; border-radius:6px; font-size:14px; font-weight:bold; text-decoration:none;">
               ▶️ 在 YouTube 聆聽完整歌曲
             </a>
           </div>
@@ -215,8 +215,8 @@
             ✂️ 刪除1個錯誤 (+5秒)
           </button>
         </div>
-        ${state.revealedSinger ? `<div style="background:rgba(99,102,241,0.1); border:1px solid #6366f1; padding:6px 10px; border-radius:8px; font-size:12px; color:#4f46e5; font-weight:bold; margin-top:6px; text-align:center;">🎤 提示歌手：${escapeForSong(question.artist || '無提供歌手資訊')}</div>` : ''}
-        <div style="font-size:11px; color:var(--text-muted); text-align:center; margin-top:6px;">
+        ${state.revealedSinger ? `<div style="background:rgba(99,102,241,0.1); border:1px solid #6366f1; padding:6px 10px; border-radius:8px; font-size:14px; color:#4f46e5; font-weight:bold; margin-top:6px; text-align:center;">🎤 提示歌手：${escapeForSong(question.artist || '無提供歌手資訊')}</div>` : ''}
+        <div style="font-size:14px; color:var(--text-muted); text-align:center; margin-top:6px;">
           累計使用提示懲罰：+${this.focusHelpPenaltySeconds || 0} 秒（已算入總耗時）
         </div>
       `;
@@ -227,10 +227,10 @@
     grid.innerHTML = `
       <div class="song-quiz-wrapper ${state.answered ? '' : 'answering-mode'}">
         <div class="song-quiz-header">
-          <span style="background:rgba(0,122,255,0.1); color:var(--accent-color); padding:4px 10px; border-radius:8px; font-size:13px; font-weight:bold;">
+          <span style="background:rgba(0,122,255,0.1); color:var(--accent-color); padding:4px 10px; border-radius:8px; font-size:14px; font-weight:bold;">
             🎵 第 ${state.index + 1} / ${game.questions.length} 題
           </span>
-          <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:4px 10px; border-radius:8px; font-size:13px; font-weight:bold;">
+          <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:4px 10px; border-radius:8px; font-size:14px; font-weight:bold;">
             🏷️ ${escapeForSong(tagBadge)}
           </span>
         </div>
@@ -247,7 +247,7 @@
           <div class="song-quiz-vinyl-title" style="font-size:15px; font-weight:bold; color:var(--text-primary); margin-bottom:3px;">
             ${isPlaying ? '🎧 歌曲片段播放中...' : (state.answered ? '✅ 歌曲已揭曉' : '⏸️ 試聽片段播放完畢')}
           </div>
-          <div class="song-quiz-vinyl-subtitle" style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
+          <div class="song-quiz-vinyl-subtitle" style="font-size:14px; color:var(--text-secondary); margin-bottom:8px;">
             ${isPlaying ? `剩餘播放時間：<strong>${state.audioRemainingSeconds}</strong> 秒` : (state.answered ? '請瀏覽解析或進入下一題' : '沒聽清楚嗎？可點擊下方重新播放！')}
           </div>
 
@@ -578,7 +578,7 @@
         <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">
           總耗時：<strong>${Number(result.timeSpent || 0).toFixed(2)}</strong> 秒（含提示加罰 ${result.penaltySeconds || 0} 秒）
         </div>
-        <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">
+        <div style="font-size:14px; color:var(--text-muted); margin-top:4px;">
           以下為本局歌曲清單與正解，可點擊在 YouTube 欣賞完整 MV！
         </div>
       </div>
@@ -590,7 +590,7 @@
         return `
           <div style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-color); width:100%; box-sizing:border-box;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span style="font-size:13px; color:var(--text-secondary); font-weight:bold;">第 ${index + 1} 題・${escapeForSong(question.tag || '歌曲')}</span>
+              <span style="font-size:14px; color:var(--text-secondary); font-weight:bold;">第 ${index + 1} 題・${escapeForSong(question.tag || '歌曲')}</span>
               <span style="font-size:14px;">${isCorrect ? '✅ 答對' : '❌ 答錯'}</span>
             </div>
             <div style="font-size:17px; font-weight:900; color:var(--text-primary); margin-bottom:4px;">
@@ -599,10 +599,10 @@
             <div style="font-size:14px; color:var(--accent-color); font-weight:bold; margin-bottom:6px;">
               🎤 演唱者：${escapeForSong(question.artist || '未知')}
             </div>
-            ${answer && !isCorrect ? `<div style="font-size:13px; color:#b42318; margin-bottom:4px;">你的答案：${escapeForSong(answer.selectedOption || '未作答')}</div>` : ''}
-            ${question.clue ? `<div style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px;">💡 ${escapeForSong(question.clue)}</div>` : ''}
+            ${answer && !isCorrect ? `<div style="font-size:14px; color:#b42318; margin-bottom:4px;">你的答案：${escapeForSong(answer.selectedOption || '未作答')}</div>` : ''}
+            ${question.clue ? `<div style="font-size:14px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px;">💡 ${escapeForSong(question.clue)}</div>` : ''}
             
-            <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; text-decoration:none;">
+            <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:14px; font-weight:bold; text-decoration:none;">
               ▶️ 在 YouTube 聆聽完整歌曲
             </a>
           </div>
@@ -743,10 +743,10 @@
     // 頂部題號與資訊
     const headerHtml = `
       <div class="song-quiz-header">
-        <span style="background:rgba(0,122,255,0.1); color:var(--accent-color); padding:4px 10px; border-radius:8px; font-size:13px; font-weight:bold;">
+        <span style="background:rgba(0,122,255,0.1); color:var(--accent-color); padding:4px 10px; border-radius:8px; font-size:14px; font-weight:bold;">
           ⚡ 全班搶答：第 ${qIndex + 1} / ${questions.length} 題
         </span>
-        <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:4px 10px; border-radius:8px; font-size:13px; font-weight:bold;">
+        <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:4px 10px; border-radius:8px; font-size:14px; font-weight:bold;">
           🏷️ ${escapeForSong(tagBadge)}
         </span>
       </div>
@@ -772,7 +772,7 @@
         <div class="song-quiz-vinyl-title" style="font-size:15px; font-weight:900; color:var(--text-primary); margin-bottom:3px;">
           ${vinylStatusText}
         </div>
-        <div class="song-quiz-vinyl-subtitle" style="font-size:12px; color:var(--text-secondary);">
+        <div class="song-quiz-vinyl-subtitle" style="font-size:14px; color:var(--text-secondary);">
           ${roundStatus === 'playing' ? '聽出歌名了嗎？手速要快！' : (roundStatus === 'buzzed' ? '歌曲暫停中，等待搶答同學回答' : '專注聆聽音樂辨識歌曲')}
         </div>
       </div>
@@ -790,7 +790,7 @@
         interactiveAreaHtml = `
           <div style="padding:24px; text-align:center; background:rgba(0,122,255,0.06); border:1.5px dashed var(--accent-color); border-radius:14px;">
             <div style="font-size:18px; font-weight:900; color:var(--accent-color);">🎧 歌曲播放中，全班搶答進行中...</div>
-            <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">等待同學按下搶答。若有同學搶到，音樂將自動暫停！</div>
+            <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">等待同學按下搶答。若有同學搶到，音樂將自動暫停！</div>
           </div>
         `;
       } else if (roundStatus === 'buzzed') {
@@ -810,7 +810,7 @@
             <div style="font-size:18px; font-weight:900; color:#b42318;">
               ❌ 【${escapeForSong(buzzedUser?.name || '同學')}】答錯了！
             </div>
-            <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
+            <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">
               音樂目前維持暫停。請由下方主控台點選【繼續播放 (開放其餘同學繼續搶)】或【跳至下一題】。
             </div>
           </div>
@@ -827,9 +827,9 @@
             <div style="font-size:14px; color:var(--accent-color); font-weight:bold; margin-top:4px;">
               🎤 演唱者：${escapeForSong(question.artist || '未知')}
             </div>
-            ${question.clue ? `<div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">💡 提示：${escapeForSong(question.clue)}</div>` : ''}
+            ${question.clue ? `<div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">💡 提示：${escapeForSong(question.clue)}</div>` : ''}
             <div style="margin-top:10px;">
-              <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; text-decoration:none;">
+              <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:14px; font-weight:bold; text-decoration:none;">
                 ▶️ 在 YouTube 聆聽完整歌曲
               </a>
             </div>
@@ -841,7 +841,7 @@
             <div style="font-size:16px; font-weight:bold; color:var(--text-primary);">
               ${isPaused ? '⏸️ 音樂已暫停' : '🎵 等待老師開始播放音樂'}
             </div>
-            <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
+            <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">
               ${isPaused ? '請點擊下方主控台【▶️ 繼續播放音樂】，從暫停處接續並開放搶答。' : '請點擊下方主控台【▶️ 開始播放音樂】開放全班同學搶答。'}
             </div>
           </div>
@@ -855,7 +855,7 @@
           interactiveAreaHtml = `
             <div style="padding:24px; text-align:center; background:rgba(255,59,48,0.08); border:2px dashed #ff3b30; border-radius:14px;">
               <div style="font-size:18px; font-weight:bold; color:#b42318;">❌ 您本題已回答錯誤</div>
-              <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">請等待其他同學搶答，或等待老師切換至下一題！</div>
+              <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">請等待其他同學搶答，或等待老師切換至下一題！</div>
             </div>
           `;
         } else {
@@ -868,7 +868,7 @@
               <button type="button" onclick="window.app.pressBuzzerButton()" style="width:100%; max-width:400px; height:110px; border-radius:55px; border:none; background:linear-gradient(135deg, #ff3b30 0%, #ff9500 100%); color:white; font-size:26px; font-weight:900; cursor:pointer; box-shadow:0 8px 24px rgba(255,59,48,0.4); animation: pulseBuzzer 1.5s infinite; transition:transform 0.1s;">
                 ⚡ 按我搶答！
               </button>
-              <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">${tipText}</div>
+              <div style="font-size:14px; color:var(--text-muted); margin-top:10px;">${tipText}</div>
               ${!isTeacherOnly ? `
                 <div style="margin-top:10px; display:flex; justify-content:center;">
                   <button type="button" onclick="event.stopPropagation(); window.app.playSongQuizAudio(window.app.focusGame.questions[window.app.focusGame.currentQuestionIndex || 0])" style="background:rgba(0,122,255,0.08); border:1px solid var(--accent-color); color:var(--accent-color); padding:5px 14px; border-radius:20px; font-size:14px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
@@ -898,7 +898,7 @@
             <div class="song-quiz-answer-card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <span style="font-size:15px; font-weight:900; color:var(--accent-color);">⚡ 您搶到了！請選擇答案：</span>
-                <span id="buzzerAnswerTimer" style="background:#ff3b30; color:white; padding:2px 8px; border-radius:12px; font-size:12px; font-weight:900;">限時 10 秒</span>
+                <span id="buzzerAnswerTimer" style="background:#ff3b30; color:white; padding:2px 8px; border-radius:12px; font-size:14px; font-weight:900;">限時 10 秒</span>
               </div>
               <div class="song-quiz-options-list">
                 ${optionsButtons}
@@ -924,7 +924,7 @@
             <div style="font-size:18px; font-weight:900; color:#b42318;">
               ❌ 【${escapeForSong(buzzedUser?.name || '同學')}】答錯了！
             </div>
-            <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
+            <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">
               老師端音樂維持暫停。等待老師指示【繼續播放讓大家再搶】或【跳至下一題】...
             </div>
           </div>
@@ -942,9 +942,9 @@
             <div style="font-size:14px; color:var(--accent-color); font-weight:bold; margin-top:4px;">
               🎤 演唱者：${escapeForSong(question.artist || '未知')}
             </div>
-            ${question.clue ? `<div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">💡 提示：${escapeForSong(question.clue)}</div>` : ''}
+            ${question.clue ? `<div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">💡 提示：${escapeForSong(question.clue)}</div>` : ''}
             <div style="margin-top:10px;">
-              <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; text-decoration:none;">
+              <a href="${escapeForSong(question.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; background:#ff0000; color:white; padding:6px 12px; border-radius:6px; font-size:14px; font-weight:bold; text-decoration:none;">
                 ▶️ 在 YouTube 聆聽完整歌曲
               </a>
             </div>
@@ -957,7 +957,7 @@
             <div style="font-size:16px; font-weight:bold; color:var(--text-primary);">
               ${isPaused ? '⏸️ 音樂已暫停' : '🎵 等待老師開始播放音樂'}
             </div>
-            <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
+            <div style="font-size:14px; color:var(--text-secondary); margin-top:6px;">
               ${isPaused ? '老師繼續播放後，即可按下搶答！' : '老師端按下開始播放後，請仔細聆聽音樂並準備按搶答！'}
             </div>
           </div>
@@ -1060,10 +1060,10 @@
 
       scoreBoardHtml = `
         <div style="margin-top:10px; padding:10px 14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-color);">
-          <div style="font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">🏆 目前搶答積分排行榜：</div>
+          <div style="font-size:14px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">🏆 目前搶答積分排行榜：</div>
           <div style="display:flex; gap:12px; overflow-x:auto; padding-bottom:4px;">
             ${rankedScoreEntries.slice(0, 5).map((u) => `
-              <span style="font-size:12px; font-weight:bold; white-space:nowrap; background:rgba(0,122,255,0.08); padding:3px 8px; border-radius:6px; color:var(--text-primary);">
+              <span style="font-size:14px; font-weight:bold; white-space:nowrap; background:rgba(0,122,255,0.08); padding:3px 8px; border-radius:6px; color:var(--text-primary);">
                 ${u.rank === 1 ? '🥇' : (u.rank === 2 ? '🥈' : (u.rank === 3 ? '🥉' : `${u.rank}.`))} ${escapeForSong(u.name)}: <strong style="color:var(--accent-color);">${u.score || 0}分</strong>
               </span>
             `).join('')}
@@ -1515,7 +1515,7 @@
               </div>
               <div style="text-align:right;">
                 <span style="font-size:18px; font-weight:900; color:var(--accent-color);">${entry.score || 0} 分</span>
-                <span style="font-size:12px; color:var(--text-secondary); margin-left:8px;">(答對 ${entry.correctCount || 0} 首)</span>
+                <span style="font-size:14px; color:var(--text-secondary); margin-left:8px;">(答對 ${entry.correctCount || 0} 首)</span>
               </div>
             </div>
           `;

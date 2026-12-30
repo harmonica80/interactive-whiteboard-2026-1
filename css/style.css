@@ -669,6 +669,30 @@ body {
     gap: 2px;
   }
 
+  /* 題庫與音樂清單：文字使用整列寬度，操作按鈕移到下一列 */
+  .focus-qb-item-card,
+  .timer-music-item-card {
+    flex-wrap: wrap;
+  }
+
+  .focus-qb-item-card > div:first-child,
+  .timer-music-item-card > div:first-child {
+    flex: 1 1 100% !important;
+  }
+
+  .focus-qb-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .option-input {
+    flex-wrap: wrap;
+  }
+
+  .option-input input {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
   /* 影片出題的配對題：手機改為左右項目各占一列 */
   .vq-option-row-item.option-matching-pair {
     grid-template-columns: minmax(0, 1fr) auto !important;
@@ -684,8 +708,11 @@ body {
   }
 }
 
-/* 沒有另外指定字級的按鈕，不使用瀏覽器預設的 13.33px */
-button {
+/* 沒有另外指定字級的按鈕與輸入欄位，不使用瀏覽器預設的 13.33px */
+button,
+input,
+select,
+textarea {
   font-size: 14px;
 }
 
@@ -1451,7 +1478,7 @@ button {
 }
 
 .song-quiz-wrapper.answering-mode .song-quiz-vinyl-title {
-  font-size: clamp(13px, 1.7vh, 15px) !important;
+  font-size: clamp(14px, 1.7vh, 15px) !important;
   margin-bottom: 2px !important;
 }
 
@@ -1484,7 +1511,7 @@ button {
   border: 2px solid var(--accent-color);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: clamp(13.5px, 1.8vh, 16px);
+  font-size: clamp(14px, 1.8vh, 16px);
   font-weight: bold;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1987,7 +2014,7 @@ button {
   }
   
   .header-subtitle {
-    font-size: 0.85rem;
+    font-size: 14px;
   }
   
   .top-actions {
@@ -5388,7 +5415,17 @@ button {
   }
   .admin-workspace-nav {
     flex-direction: column;
+    flex-wrap: nowrap; /* 直向排列時若允許換行，子項目會以內容寬度撐出畫面 */
     align-items: stretch;
+  }
+
+  .admin-workspace-title-box {
+    min-width: 0;
+  }
+
+  #adminQuickSwitchSelect {
+    flex: 1;
+    min-width: 0 !important;
   }
 
   /* 行動裝置教師分享管理：訊息顯示為獨立一行，操作按鈕換行至下一行呈現 */
@@ -9176,7 +9213,7 @@ body.wc-fullscreen-active #panel-word-cloud.active .wc-canvas-wrapper {
   border-radius: 6px;
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9216,7 +9253,7 @@ body.wc-fullscreen-active #panel-word-cloud.active .wc-canvas-wrapper {
   border-radius: 50%;
   width: 20px;
   height: 20px;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -9736,7 +9773,7 @@ body.is-admin-logged-in .floating-student-avatar-container {
    ========================================================================== */
 .admin-students-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 14px;
 }
 

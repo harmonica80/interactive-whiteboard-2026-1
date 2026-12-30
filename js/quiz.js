@@ -587,7 +587,7 @@ class Quiz {
           <div class="quiz-status">
             <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
               <span style="font-size: 14px; font-weight: bold; color: ${badgeColor};">📝 測驗進行中</span>
-              <span class="quiz-type-badge" style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">${badgeText}</span>
+              <span class="quiz-type-badge" style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 12px; font-size: 14px; font-weight: bold;">${badgeText}</span>
             </div>
             ${this.renderQuestionContent(this.currentQuiz.question)}
           </div>
@@ -668,7 +668,7 @@ class Quiz {
           <div class="quiz-status">
             <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
               <span style="font-size: 14px; font-weight: bold; color: ${this.currentQuiz.publishedAt ? 'var(--success-color)' : 'var(--text-muted)'};">${this.currentQuiz.publishedAt ? '📢 老師已公佈答案' : '⏹️ 測驗已結束'}</span>
-              <span class="quiz-type-badge" style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">${badgeText}</span>
+              <span class="quiz-type-badge" style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 12px; font-size: 14px; font-weight: bold;">${badgeText}</span>
             </div>
             ${this.renderQuestionContent(this.currentQuiz.question || '')}
           </div>
@@ -745,9 +745,9 @@ class Quiz {
         <div>
           <div style="font-weight: bold; color: var(--text-primary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
             <span>${isFinal ? '🏆 最終結果' : '📊 即時作答統計'}</span>
-            <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${quizType === 'matching' ? '配對題' : (quizType === 'multiple' ? '複選題' : '單選題')})</span>
+            <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${quizType === 'matching' ? '配對題' : (quizType === 'multiple' ? '複選題' : '單選題')})</span>
           </div>
-          <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+          <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">
             總計 ${totalVoters} 人作答${totalVotesSum !== totalVoters && totalVotesSum > 0 ? ` (累計得票 ${totalVotesSum} 票)` : ''}
           </div>
         </div>
@@ -813,13 +813,13 @@ class Quiz {
               const color = CHART_COLORS[idx % CHART_COLORS.length];
               const pct = totalVotesSum > 0 ? Math.round((it.count / totalVotesSum) * 100) : 0;
               return `
-                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,0.02);">
+                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,0.02);">
                   <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                     <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: ${color}; flex-shrink: 0;"></span>
                     ${it.isImg ? `<img src="${it.image}" style="width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0;">` : ''}
                     <span style="font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(plainLabel(it))}">${labelHtml(it)}</span>
                   </div>
-                  <span style="font-weight: bold; color: var(--text-secondary); white-space: nowrap; font-size: 12px;">${it.count} 人 (${pct}%)</span>
+                  <span style="font-weight: bold; color: var(--text-secondary); white-space: nowrap; font-size: 14px;">${it.count} 人 (${pct}%)</span>
                 </div>
               `;
             }).join('')}
@@ -1065,7 +1065,7 @@ class Quiz {
     if (countSpan) countSpan.textContent = `(${keys.length} 題)`;
 
     if (keys.length === 0) {
-      listContainer.innerHTML = '<div style="color: var(--text-muted); text-align: center; font-size: 12px; padding: 12px;">目前歷史題庫空白（發起或匯入題目後會自動保存）</div>';
+      listContainer.innerHTML = '<div style="color: var(--text-muted); text-align: center; font-size: 14px; padding: 12px;">目前歷史題庫空白（發起或匯入題目後會自動保存）</div>';
       return;
     }
 

@@ -903,12 +903,12 @@
         let statusBadge = '';
         const targetProfile = hasCustomPassword ? null : (ownerId ? await this.getTeacherProfile(ownerId) : await this.getTeacherProfile(this.getActiveTeacherId()));
         if (hasCustomPassword) {
-          statusBadge = `<div style="margin-top: 6px; font-size: 11px; color: #16a34a; background: rgba(52,199,89,0.1); border: 1px solid rgba(52,199,89,0.35); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">🛡️ 已啟用教師專屬安全密碼保護</div>`;
+          statusBadge = `<div style="margin-top: 6px; font-size: 14px; color: #16a34a; background: rgba(52,199,89,0.1); border: 1px solid rgba(52,199,89,0.35); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">🛡️ 已啟用教師專屬安全密碼保護</div>`;
         } else if (this.isDefaultPasswordExpired(targetProfile)) {
-          statusBadge = `<div style="margin-top: 6px; font-size: 11px; color: #dc2626; background: rgba(255,59,48,0.08); border: 1px solid rgba(255,59,48,0.25); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">⛔ 初始預設密碼 1234 已超過 7 天寬限期，已停用</div>`;
+          statusBadge = `<div style="margin-top: 6px; font-size: 14px; color: #dc2626; background: rgba(255,59,48,0.08); border: 1px solid rgba(255,59,48,0.25); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">⛔ 初始預設密碼 1234 已超過 7 天寬限期，已停用</div>`;
         } else {
           const remDays = this.getDefaultPasswordRemainingDays(targetProfile);
-          statusBadge = `<div style="margin-top: 6px; font-size: 11px; color: #d97706; background: rgba(255,149,0,0.1); border: 1px solid rgba(255,149,0,0.3); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">⏳ 初始預設密碼 1234 寬限期剩餘 ${remDays} 天，請儘速設定專屬密碼</div>`;
+          statusBadge = `<div style="margin-top: 6px; font-size: 14px; color: #d97706; background: rgba(255,149,0,0.1); border: 1px solid rgba(255,149,0,0.3); padding: 3px 8px; border-radius: 6px; display: inline-block; font-weight: bold;">⏳ 初始預設密碼 1234 寬限期剩餘 ${remDays} 天，請儘速設定專屬密碼</div>`;
         }
 
         subInfo.innerHTML = `${infoText}<br>${statusBadge}`;
@@ -1193,7 +1193,7 @@
               }
             }
             if (classes.length > 0) {
-              boundClassInfo.innerHTML = classes.map(c => `<span style="background: rgba(0, 122, 255, 0.1); color: var(--accent-color); padding: 3px 8px; border-radius: 6px; font-size: 13px; font-weight: bold;">🏫 ${c}</span>`).join(' ');
+              boundClassInfo.innerHTML = classes.map(c => `<span style="background: rgba(0, 122, 255, 0.1); color: var(--accent-color); padding: 3px 8px; border-radius: 6px; font-size: 14px; font-weight: bold;">🏫 ${c}</span>`).join(' ');
             } else {
               boundClassInfo.textContent = '尚未開立專屬班級（開課時將自動套用此密碼）';
             }

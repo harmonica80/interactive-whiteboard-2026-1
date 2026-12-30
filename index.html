@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=538">
+  <link rel="stylesheet" href="css/style.css?v=539">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -2397,7 +2397,7 @@
               </div>
 
               <!-- 兩大音效分類卡片網格 -->
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 22px;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; margin-bottom: 22px;">
                 
                 <!-- 【正確】音效設定卡片 -->
                 <div style="background: var(--bg-card); border: 1.5px solid rgba(52, 199, 89, 0.35); border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(52,199,89,0.06);">
@@ -3176,7 +3176,7 @@
               </div>
 
               <!-- 積分榜與學生給點列表 -->
-              <div style="display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.2fr); gap: 16px; align-items: start;">
+              <div style="display: grid; grid-template-columns: minmax(min(300px, 100%), 1fr) minmax(320px, 1.2fr); gap: 16px; align-items: start;">
                 <!-- 左側：班級榮譽排行榜一覽 -->
                 <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow);">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
@@ -3335,7 +3335,7 @@
                           <input type="radio" name="floatingBtnPosRadio" value="right" checked onchange="window.app && window.app.onFloatingPosRadioChange(this.value)" style="width: 20px; height: 20px; accent-color: var(--accent-color); cursor: pointer;">
                           👉 顯示於右側（預設）
                         </span>
-                        <span class="floating-pos-badge" id="floatingPosBadgeRight" style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--accent-color); color: #ffffff; font-weight: bold;">使用中</span>
+                        <span class="floating-pos-badge" id="floatingPosBadgeRight" style="font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--accent-color); color: #ffffff; font-weight: bold;">使用中</span>
                       </div>
                       <p style="font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.5;">
                         懸浮按鈕垂直堆疊於螢幕右下角，彈出選單向左展開，適合大多數習慣右手操作與標準投影版面。
@@ -3343,8 +3343,8 @@
                       <!-- 簡短視覺示意框 -->
                       <div style="height: 50px; background: var(--bg-secondary, rgba(0,0,0,0.05)); border: 1px dashed var(--border-color); border-radius: 8px; position: relative;">
                         <div style="position: absolute; right: 10px; bottom: 8px; display: flex; gap: 4px;">
-                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #007aff; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px;">💡</div>
-                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #ff3b30; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px;">❤️</div>
+                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #007aff; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;">💡</div>
+                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #ff3b30; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;">❤️</div>
                         </div>
                       </div>
                     </label>
@@ -3356,7 +3356,7 @@
                           <input type="radio" name="floatingBtnPosRadio" value="left" onchange="window.app && window.app.onFloatingPosRadioChange(this.value)" style="width: 20px; height: 20px; accent-color: var(--accent-color); cursor: pointer;">
                           👈 顯示於左側
                         </span>
-                        <span class="floating-pos-badge" id="floatingPosBadgeLeft" style="display: none; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--accent-color); color: #ffffff; font-weight: bold;">使用中</span>
+                        <span class="floating-pos-badge" id="floatingPosBadgeLeft" style="display: none; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--accent-color); color: #ffffff; font-weight: bold;">使用中</span>
                       </div>
                       <p style="font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.5;">
                         懸浮按鈕垂直堆疊於螢幕左下角，彈出選單向右展開，避免遮擋白板右側繪圖區或特定教材內容。
@@ -3364,8 +3364,8 @@
                       <!-- 簡短視覺示意框 -->
                       <div style="height: 50px; background: var(--bg-secondary, rgba(0,0,0,0.05)); border: 1px dashed var(--border-color); border-radius: 8px; position: relative;">
                         <div style="position: absolute; left: 10px; bottom: 8px; display: flex; gap: 4px;">
-                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #007aff; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px;">💡</div>
-                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #ff3b30; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px;">❤️</div>
+                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #007aff; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;">💡</div>
+                          <div style="width: 24px; height: 24px; border-radius: 50%; background: #ff3b30; opacity: 0.8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;">❤️</div>
                         </div>
                       </div>
                     </label>
@@ -4075,7 +4075,7 @@
                   </ul>
                 </div>
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 18px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 20px; margin-bottom: 18px;">
                   <div>
                     <label style="display: block; font-size: 14px; font-weight: bold; margin-bottom: 4px;">測驗標題 *</label>
                     <input type="text" id="vqEditQuizTitle" class="question-input" placeholder="例如：自然科學：太陽系行星奧秘 / 國文與歷史典故探索" style="width: 100%; box-sizing: border-box; margin: 0 0 12px 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
@@ -4091,12 +4091,12 @@
 
                     <!-- 指定播放起訖點 (雙滑桿區間控制項) -->
                     <div class="vq-time-range-box" style="margin: 14px 0 12px 0; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                         <div style="display: flex; align-items: center; gap: 4px;">
                           <span style="font-size: 14px; font-weight: bold; color: var(--text-primary);">指定播放起訖點</span>
                           <span class="vq-range-tooltip-trigger" title="指定影片播放的起訖時間區間。學生作答或同步播放時，將自動從起始時間播放，到達結束時間時自動停止並完成測驗。若起訖點設為 00:00 則依影片原始長度完整播放。" style="color: #0284c7; cursor: pointer; font-size: 14px; font-weight: bold;">(?)</span>
                         </div>
-                        <div style="display: flex; gap: 6px; align-items: center;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px; white-space: nowrap; align-items: center;">
                           <button type="button" id="vqSetStartCurrentBtn" class="vq-btn-sm" style="font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; color: var(--text-primary);" title="將目前影片播放時間設為起始點">📍 起點=當前</button>
                           <button type="button" id="vqSetEndCurrentBtn" class="vq-btn-sm" style="font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; color: var(--text-primary);" title="將目前影片播放時間設為結束點">📍 訖點=當前</button>
                           <button type="button" id="vqResetRangeBtn" class="vq-btn-sm" style="font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; color: var(--text-primary);" title="重設為全片播放">↺ 重設</button>
@@ -6792,28 +6792,28 @@ Python</pre>
   <script src="js/archive-store.js?v=c3"></script>
   <script src="js/firebase-config.js?v=c15"></script>
   <script defer src="js/board-start.js?v=c12"></script>
-  <script type="application/x-board-script" data-src="js/teacher_auth_manager.js?v=c11"></script>
+  <script type="application/x-board-script" data-src="js/teacher_auth_manager.js?v=c12"></script>
   <script type="application/x-board-script" data-src="js/teacher-db-auth.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/character_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/classics_quiz_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/song_quiz_pool.js?v=c1"></script>
-  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c4"></script>
-  <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c4"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c5"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/quiz.js?v=c23"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c114"></script>
+  <script type="application/x-board-script" data-src="js/quiz.js?v=c24"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c115"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
-  <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c15"></script>
+  <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c3"></script>
+  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c16"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-question-bank.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-bank-manager.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/dilemma-game.js?v=c12"></script>
-  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c19"></script>
+  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c20"></script>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c9"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/presentation_core.js?v=c19"></script>
-  <script type="application/x-board-script" data-src="js/group_manager.js?v=c5"></script>
+  <script type="application/x-board-script" data-src="js/group_manager.js?v=c6"></script>
   
   <!-- 問題彈出視窗 -->
   <div id="questionModal" class="modal-overlay question-modal">
@@ -7569,7 +7569,7 @@ Python</pre>
       <div style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column;">
         
         <!-- Unit Switcher Tabs -->
-        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px;">
+        <div class="focus-qb-tabs" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px;">
           <button type="button" class="focus-qb-tab-btn" data-type="classicsQuiz" onclick="window.focusQB.switchTab('classicsQuiz')" style="padding: 10px 6px; font-size: 14px; font-weight: bold; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); cursor: pointer; text-align: center; transition: all 0.2s;">
             📜 成語與佳句名言
           </button>
@@ -8384,7 +8384,7 @@ Python</pre>
             </div>
             <div style="font-size: 14px; color: var(--text-secondary); margin-top: 4px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
               <span>⏰ 最近登入：<strong id="studentHistoryLastLogin" style="color: var(--text-primary);">--</strong></span>
-              <span>🔑 UID: <code id="studentHistoryUid" style="font-size: 13px; opacity: 0.8;">--</code></span>
+              <span>🔑 UID: <code id="studentHistoryUid" style="font-size: 14px; opacity: 0.8;">--</code></span>
             </div>
           </div>
         </div>
@@ -9625,21 +9625,21 @@ Python</pre>
             <input type="radio" name="adminGroupPointsMode" value="both" checked style="margin-top: 3px;">
             <div>
               <span style="font-weight: bold;">✨ 兩者同步（小組積分池 + 整組組員個人點數）</span>
-              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">組員個人將同時獲得點數與激勵通知，並登記於個人點數歷程；小組總分同步增減。</div>
+              <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">組員個人將同時獲得點數與激勵通知，並登記於個人點數歷程；小組總分同步增減。</div>
             </div>
           </label>
           <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 14px; color: var(--text-primary); margin: 0; border-top: 1px solid var(--border-color); padding-top: 8px;">
             <input type="radio" name="adminGroupPointsMode" value="members" style="margin-top: 3px;">
             <div>
               <span style="font-weight: bold;">👥 僅整組組員個人加點</span>
-              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">僅為組內每位同學發放個人點數並寫入歷程，小組累積積分池保持不變。</div>
+              <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">僅為組內每位同學發放個人點數並寫入歷程，小組累積積分池保持不變。</div>
             </div>
           </label>
           <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 14px; color: var(--text-primary); margin: 0; border-top: 1px solid var(--border-color); padding-top: 8px;">
             <input type="radio" name="adminGroupPointsMode" value="pool" style="margin-top: 3px;">
             <div>
               <span style="font-weight: bold;">🏆 僅小組積分池加點</span>
-              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">僅調整該組小組榮譽榜積分，組員個人點數與歷程不變。</div>
+              <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">僅調整該組小組榮譽榜積分，組員個人點數與歷程不變。</div>
             </div>
           </label>
         </div>

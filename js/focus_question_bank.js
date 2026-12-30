@@ -890,8 +890,8 @@
         const pool = this.getPool(type);
         const isCustom = this.isCustomPool(type);
         badge.innerHTML = isCustom
-          ? `<span style="background: #10b981; color: white; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: bold; box-shadow: 0 1px 4px rgba(16,185,129,0.25);">✨ 自訂題庫：共 ${pool.length} 題</span>`
-          : `<span style="background: var(--accent-color); color: white; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: bold;">📚 官方預設題庫：共 ${pool.length} 題</span>`;
+          ? `<span style="background: #10b981; color: white; padding: 3px 9px; border-radius: 12px; font-size: 14px; font-weight: bold; box-shadow: 0 1px 4px rgba(16,185,129,0.25);">✨ 自訂題庫：共 ${pool.length} 題</span>`
+          : `<span style="background: var(--accent-color); color: white; padding: 3px 9px; border-radius: 12px; font-size: 14px; font-weight: bold;">📚 官方預設題庫：共 ${pool.length} 題</span>`;
       }
     }
 
@@ -1020,7 +1020,7 @@
           <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
             <div style="font-size: 36px; margin-bottom: 8px;">📭</div>
             <div style="font-size: 15px; font-weight: bold;">查無符合「${query}」的題目</div>
-            <div style="font-size: 12px; margin-top: 4px;">您可以清除搜尋關鍵字，或點選上方「➕ 新增題目」！</div>
+            <div style="font-size: 14px; margin-top: 4px;">您可以清除搜尋關鍵字，或點選上方「➕ 新增題目」！</div>
           </div>
         `;
         return;
@@ -1037,17 +1037,17 @@
 
           contentHtml = `
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-              <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">${item.typeBadge}</span>
+              <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: bold;">${item.typeBadge}</span>
               <span style="font-weight: bold; font-size: 15px; color: var(--text-primary);">
                 ${displayIdx + 1}. ${this.highlightText(item.prompt, query)}
               </span>
             </div>
-            <div style="font-size: 13px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 6px;">
+            <div style="font-size: 14px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 6px;">
               ${item.title ? `<span><strong>出處作品：</strong>${this.highlightText(item.title, query)}</span>` : ''}
               ${item.author ? `<span><strong>作者/主角：</strong>${this.highlightText(item.author, query)}${item.dynasty ? ` (${item.dynasty})` : ''}</span>` : ''}
               <span style="color: #10b981;"><strong>正解：</strong>${this.highlightText(item.answer, query)}</span>
             </div>
-            <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; background: var(--bg-input); padding: 8px; border-radius: 6px;">
+            <div style="font-size: 14px; color: var(--text-muted); line-height: 1.5; background: var(--bg-input); padding: 8px; border-radius: 6px;">
               <strong>四選一選項：</strong>${(item.options || []).map(opt => opt === item.answer ? `<span style="color: #10b981; font-weight:bold;">${opt} (正解)</span>` : opt).join('、 ')}
             </div>
           `;
@@ -1061,7 +1061,7 @@
                 <div style="font-size: 15px; font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">
                   ${displayIdx + 1}. 提示：${this.highlightText(item.clue, query)}
                 </div>
-                <div style="font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px;">
+                <div style="font-size: 14px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px;">
                   <span><strong>注音：</strong>${item.zhuyin || '無'}</span>
                   <span><strong>關聯詞：</strong>${this.highlightText(item.searchWord || '無', query)}</span>
                 </div>
@@ -1078,10 +1078,10 @@
                 <div style="font-size: 14px; font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">
                   ${displayIdx + 1}. 中心正字【${this.highlightText(item.centerChar, query)}】${item.zhuyin ? `（注音：${item.zhuyin}）` : ''}
                 </div>
-                <div style="font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 3px;">
+                <div style="font-size: 14px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 3px;">
                   <span><strong>四方字：</strong>${(item.surroundingChars || []).map(c => this.highlightText(c, query)).join('、 ')}</span>
                 </div>
-                <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-input); padding: 4px 8px; border-radius: 4px; display: inline-block;">
+                <div style="font-size: 14px; color: var(--text-muted); background: var(--bg-input); padding: 4px 8px; border-radius: 4px; display: inline-block;">
                   <strong>組成詞語：</strong>${(item.combinedWords && item.combinedWords.length > 0) ? item.combinedWords.map(w => this.highlightText(w, query)).join('、 ') : this.highlightText(item.searchWord || '', query)}
                 </div>
               </div>
@@ -1097,10 +1097,10 @@
                 <div style="font-size: 14px; font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">
                   ${displayIdx + 1}. 解答詞語【${this.highlightText(item.word, query)}】
                 </div>
-                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 3px;">
+                <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 3px;">
                   <span><strong>散裝部件：</strong>${(item.parts || []).map(p => this.highlightText(p, query)).join(' + ')}</span>
                 </div>
-                <div style="font-size: 12px; color: var(--text-muted);">
+                <div style="font-size: 14px; color: var(--text-muted);">
                   <span><strong>解釋提示：</strong>${this.highlightText(item.clue || '無', query)}</span>
                 </div>
               </div>
@@ -1108,7 +1108,7 @@
           `;
         } else if (type === 'songQuiz') {
           const itemTags = (item.tags && item.tags.length > 0) ? item.tags : this.parseSongTags(item.tag);
-          const tagBadgesHtml = itemTags.map(t => `<span style="background: rgba(16,185,129,0.12); color: #10b981; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">🏷️ ${this.highlightText(t, query)}</span>`).join(' ');
+          const tagBadgesHtml = itemTags.map(t => `<span style="background: rgba(16,185,129,0.12); color: #10b981; padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: bold;">🏷️ ${this.highlightText(t, query)}</span>`).join(' ');
           contentHtml = `
             <div style="display: flex; align-items: center; gap: 14px;">
               <div style="width: 48px; height: 48px; border-radius: 50%; background: #1f2937; border: 2px solid #374151; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
@@ -1120,14 +1120,14 @@
                   <span style="font-weight: bold; font-size: 15px; color: var(--text-primary);">
                     ${displayIdx + 1}. ${this.highlightText(item.title, query)}
                   </span>
-                  ${item.artist ? `<span style="font-size: 13px; color: var(--accent-color); font-weight: bold;">(${this.highlightText(item.artist, query)})</span>` : ''}
+                  ${item.artist ? `<span style="font-size: 14px; color: var(--accent-color); font-weight: bold;">(${this.highlightText(item.artist, query)})</span>` : ''}
                 </div>
-                <div style="font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 5px;">
+                <div style="font-size: 14px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 5px;">
                   <span><strong>試聽播放：</strong>從第 ${item.startTime || 0} 秒播放 ${item.duration || 15} 秒</span>
                   ${item.youtubeUrl ? `<a href="${item.youtubeUrl}" target="_blank" rel="noopener noreferrer" style="color: #ef4444; font-weight: bold; text-decoration: underline;">▶️ YouTube 試聽</a>` : ''}
                 </div>
-                ${item.clue ? `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 5px;">💡 提示：${this.highlightText(item.clue, query)}</div>` : ''}
-                <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-input); padding: 5px 8px; border-radius: 6px;">
+                ${item.clue ? `<div style="font-size: 14px; color: var(--text-muted); margin-bottom: 5px;">💡 提示：${this.highlightText(item.clue, query)}</div>` : ''}
+                <div style="font-size: 14px; color: var(--text-muted); background: var(--bg-input); padding: 5px 8px; border-radius: 6px;">
                   <strong>選項：</strong>${(item.options || []).map(opt => opt === item.title ? `<span style="color: #10b981; font-weight:bold;">${opt} (正解)</span>` : opt).join('、 ')}
                 </div>
               </div>
@@ -1215,50 +1215,50 @@
         fieldsHtml = `
           <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">作品名 / 典故名 *</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">作品名 / 典故名 *</label>
               <input type="text" id="qb_input_title" value="${title}" placeholder="例如：水調歌頭 或 畫蛇添足" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">作者 / 主角</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">作者 / 主角</label>
               <input type="text" id="qb_input_author" value="${author}" placeholder="例如：蘇軾" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">朝代</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">朝代</label>
               <input type="text" id="qb_input_dynasty" value="${dynasty}" placeholder="例如：宋" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">名句引言 *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">名句引言 *</label>
             <input type="text" id="qb_input_quote" value="${quote}" placeholder="例如：但願人長久，千里共嬋娟。" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">題目問句 *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">題目問句 *</label>
             <input type="text" id="qb_input_prompt" value="${prompt}" placeholder="例如：「但願人長久，千里共嬋娟。」出自哪一部作品？" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
               <input type="text" id="qb_input_opt0" value="${opts[0] || ''}" placeholder="選項A" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
               <input type="text" id="qb_input_opt1" value="${opts[1] || ''}" placeholder="選項B" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
               <input type="text" id="qb_input_opt2" value="${opts[2] || ''}" placeholder="選項C" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
               <input type="text" id="qb_input_opt3" value="${opts[3] || ''}" placeholder="選項D" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px; color:#10b981;">標準解答 (必須與上方其中一個選項完全一致) *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px; color:#10b981;">標準解答 (必須與上方其中一個選項完全一致) *</label>
             <input type="text" id="qb_input_answer" value="${answer}" placeholder="例如：蘇軾 或 水調歌頭" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid #10b981; background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">原典 / 完整詩詞全文 (作答後解析與複習呈現)</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">原典 / 完整詩詞全文 (作答後解析與複習呈現)</label>
             <textarea id="qb_input_fullPoem" rows="3" placeholder="請輸入完整詩詞原文..." class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-family:inherit;">${fullPoem}</textarea>
           </div>
         `;
@@ -1266,20 +1266,20 @@
         fieldsHtml = `
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">正字 (解答單字) *</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">正字 (解答單字) *</label>
               <input type="text" id="qb_input_char" maxlength="1" value="${item.char || ''}" placeholder="例如：足" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-size:16px; font-weight:bold;">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">注音符號</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">注音符號</label>
               <input type="text" id="qb_input_zhuyin" value="${item.zhuyin || ''}" placeholder="例如：ㄗㄨˊ" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">題幹提示語 (包含填空處) *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">題幹提示語 (包含填空處) *</label>
             <input type="text" id="qb_input_clue" value="${item.clue || ''}" placeholder="例如：畫蛇添（　）" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">延伸關聯詞語 (字典搜尋詞)</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">延伸關聯詞語 (字典搜尋詞)</label>
             <input type="text" id="qb_input_searchWord" value="${item.searchWord || ''}" placeholder="例如：畫蛇添足" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
         `;
@@ -1288,49 +1288,49 @@
         fieldsHtml = `
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">中心正字 (解答) *</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">中心正字 (解答) *</label>
               <input type="text" id="qb_input_centerChar" maxlength="1" value="${item.centerChar || ''}" placeholder="例如：天" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-size:18px; font-weight:bold;">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">注音</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">注音</label>
               <input type="text" id="qb_input_crosswordZhuyin" value="${item.zhuyin || ''}" placeholder="例如：ㄊㄧㄢ" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">周圍字 1 (上/前)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">周圍字 1 (上/前)</label>
               <input type="text" id="qb_input_topWord" maxlength="1" value="${surr[0] || ''}" placeholder="今" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">周圍字 2 (下/前)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">周圍字 2 (下/前)</label>
               <input type="text" id="qb_input_bottomWord" maxlength="1" value="${surr[1] || ''}" placeholder="明" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">周圍字 3 (左/後)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">周圍字 3 (左/後)</label>
               <input type="text" id="qb_input_leftWord" maxlength="1" value="${surr[2] || ''}" placeholder="氣" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">周圍字 4 (右/後)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">周圍字 4 (右/後)</label>
               <input type="text" id="qb_input_rightWord" maxlength="1" value="${surr[3] || ''}" placeholder="空" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">組成的四個詞語說明</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">組成的四個詞語說明</label>
             <input type="text" id="qb_input_searchWord" value="${item.searchWord || ''}" placeholder="例如：今天、明天、天氣、天空" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
         `;
       } else if (type === 'characterUnitedWords') {
         fieldsHtml = `
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">解答詞語 *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">解答詞語 *</label>
             <input type="text" id="qb_input_word" value="${item.word || ''}" placeholder="例如：明月" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-size:16px; font-weight:bold;">
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">散裝部件 (以空格分開) *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">散裝部件 (以空格分開) *</label>
             <input type="text" id="qb_input_parts" value="${(item.parts || []).join(' ')}" placeholder="例如：日 月 月" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">詞語解釋 / 提示語 *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">詞語解釋 / 提示語 *</label>
             <input type="text" id="qb_input_clue" value="${item.clue || ''}" placeholder="例如：形容夜空中明亮的月亮" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
         `;
@@ -1355,57 +1355,57 @@
 
         fieldsHtml = `
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">標籤分組 (可自訂或點擊快捷標籤切換/多選) *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">標籤分組 (可自訂或點擊快捷標籤切換/多選) *</label>
             <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
               ${quickBtnsHtml}
             </div>
             <input type="text" id="qb_input_tag" value="${tag}" placeholder="例如：經典台語, 台灣六年級 (可用逗號設定多個標籤)" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">💡 提示：點擊上方按鈕可快速切換或增減標籤，支援單首歌曲設定多個分類標籤（以逗號分隔）</div>
+            <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">💡 提示：點擊上方按鈕可快速切換或增減標籤，支援單首歌曲設定多個分類標籤（以逗號分隔）</div>
           </div>
           <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px; color:#10b981;">歌曲名稱 (標準正解) *</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px; color:#10b981;">歌曲名稱 (標準正解) *</label>
               <input type="text" id="qb_input_songTitle" value="${title}" placeholder="例如：月亮代表我的心" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid #10b981; background:var(--bg-input); color:var(--text-primary); font-weight:bold;">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">演唱者 / 歌手</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">演唱者 / 歌手</label>
               <input type="text" id="qb_input_artist" value="${artist}" placeholder="例如：鄧麗君" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">YouTube 網址或影片 ID *</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">YouTube 網址或影片 ID *</label>
             <input type="text" id="qb_input_youtubeUrl" value="${youtubeUrl}" placeholder="例如：https://www.youtube.com/watch?v=bv_cEeDlop0" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">開始播放秒數 (秒)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">開始播放秒數 (秒)</label>
               <input type="number" min="0" id="qb_input_startTime" value="${startTime}" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">試聽播放秒數 (建議 30~60 秒，最長120秒)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">試聽播放秒數 (建議 30~60 秒，最長120秒)</label>
               <input type="number" min="5" max="120" id="qb_input_duration" value="${duration}" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 1 (A)</label>
               <input type="text" id="qb_input_songOpt0" value="${opts[0] || ''}" placeholder="選項A" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 2 (B)</label>
               <input type="text" id="qb_input_songOpt1" value="${opts[1] || ''}" placeholder="選項B" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 3 (C)</label>
               <input type="text" id="qb_input_songOpt2" value="${opts[2] || ''}" placeholder="選項C" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
             <div>
-              <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
+              <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">選項 4 (D)</label>
               <input type="text" id="qb_input_songOpt3" value="${opts[3] || ''}" placeholder="選項D" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
             </div>
           </div>
           <div style="margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">歌曲提示 / 背景說明</label>
+            <label style="display:block; font-size:14px; font-weight:bold; margin-bottom:4px;">歌曲提示 / 背景說明</label>
             <input type="text" id="qb_input_songClue" value="${clue}" placeholder="例如：1977年鄧麗君經典傳唱情歌" class="question-input" style="width:100%; box-sizing:border-box; margin:0; padding:8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary);">
           </div>
         `;

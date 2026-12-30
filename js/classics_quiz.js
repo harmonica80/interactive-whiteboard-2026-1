@@ -10,7 +10,7 @@
     const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(keyword)}`;
     return `
       <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px;">
-        <a href="${escapeForClassics(googleSearchUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color); font-weight: bold; text-decoration: underline; font-size: 13px; display: inline-flex; align-items: center; gap: 4px;">🔍 透過 Google 查詢「${escapeForClassics(keyword)}」</a>
+        <a href="${escapeForClassics(googleSearchUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color); font-weight: bold; text-decoration: underline; font-size: 14px; display: inline-flex; align-items: center; gap: 4px;">🔍 透過 Google 查詢「${escapeForClassics(keyword)}」</a>
       </div>
     `;
   }
@@ -105,18 +105,18 @@
       <div style="margin-top:14px;padding:14px;border-radius:12px;background:${state.isCorrect ? 'rgba(52,199,89,0.1)' : 'rgba(255,149,0,0.1)'};border:1px solid ${state.isCorrect ? '#34c759' : '#ff9500'};line-height:1.65;">
         <div style="font-weight:900;color:${state.isCorrect ? '#167a31' : '#b26a00'};font-size:16px;">${state.isCorrect ? '答對了！' : '這題的正解是：'} ${escapeForClassics(question.correctOption)}</div>
         <div style="font-size:14px;color:var(--text-secondary);margin-top:4px;">${escapeForClassics(question.explanation)}</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;">📌 原文／典故：${escapeForClassics(question.quote)}</div>
+        <div style="font-size:14px;color:var(--text-secondary);margin-top:6px;">📌 原文／典故：${escapeForClassics(question.quote)}</div>
         ${renderClassicsLinks(question)}
       </div>
       <button onclick="window.app.nextClassicsQuizQuestion()" style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent-color);color:white;font-size:15px;font-weight:900;cursor:pointer;">${state.index + 1 === game.questions.length ? '🏁 查看全部解答與成績' : '下一題 ➜'}</button>` : (game.allowHint !== false ? `
       <button onclick="window.app.useClassicsEliminationHint()" ${remainingWrong.length === 0 ? 'disabled' : ''} style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:10px;background:#ff9500;color:white;font-size:14px;font-weight:900;cursor:pointer;opacity:${remainingWrong.length === 0 ? 0.45 : 1};">
         💡 刪去法提示：排除 1 個錯誤選項（+5 秒）
       </button>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:7px;">已使用 ${this.focusHelpCount || 0} 次提示；目前會直接排除錯誤答案，增加答對機會。</div>` : '')
+      <div style="font-size:14px;color:var(--text-muted);margin-top:7px;">已使用 ${this.focusHelpCount || 0} 次提示；目前會直接排除錯誤答案，增加答對機會。</div>` : '')
 
     grid.innerHTML = `
       <div style="width:100%;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(0,122,255,.10),rgba(88,86,214,.08));border:1px solid rgba(0,122,255,.22);box-sizing:border-box;">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--text-secondary);font-weight:bold;"><span>${escapeForClassics(question.category)}</span><span>第 ${state.index + 1}／${game.questions.length} 題</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;color:var(--text-secondary);font-weight:bold;"><span>${escapeForClassics(question.category)}</span><span>第 ${state.index + 1}／${game.questions.length} 題</span></div>
         <div style="margin:10px 0 14px;font-size:19px;line-height:1.6;font-weight:900;color:var(--text-primary);">${escapeForClassics(question.prompt)}</div>
         <div style="display:flex;flex-direction:column;gap:9px;">${optionHtml}</div>
         ${feedback}
@@ -249,18 +249,18 @@
     grid.innerHTML = `
       <div style="padding:16px;border-radius:14px;background:rgba(52,199,89,.10);border:1px solid #34c759;width:100%;box-sizing:border-box;">
         <div style="font-size:21px;font-weight:900;color:#167a31;">🎉 本局完成：答對 ${score}／${total} 題</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;">以下列出每題正解、原典／完整詩詞連結與導讀資料，可直接開啟延伸閱讀。</div>
+        <div style="font-size:14px;color:var(--text-secondary);margin-top:6px;">以下列出每題正解、原典／完整詩詞連結與導讀資料，可直接開啟延伸閱讀。</div>
       </div>
       ${(game.questions || []).map((question, index) => {
         const answer = byId.get(question.id)
         const isCorrect = answer?.correct
         return `
           <div style="padding:14px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-color);width:100%;box-sizing:border-box;">
-            <div style="font-size:13px;color:var(--text-secondary);font-weight:bold;">第 ${index + 1} 題・${escapeForClassics(question.category)} ${isCorrect ? '✅' : '❌'}</div>
+            <div style="font-size:14px;color:var(--text-secondary);font-weight:bold;">第 ${index + 1} 題・${escapeForClassics(question.category)} ${isCorrect ? '✅' : '❌'}</div>
             <div style="font-size:15px;font-weight:800;color:var(--text-primary);margin-top:5px;line-height:1.55;">${escapeForClassics(question.prompt)}</div>
             <div style="margin-top:7px;color:#167a31;font-weight:900;">正解：${escapeForClassics(question.correctOption)}</div>
-            ${answer && !isCorrect ? `<div style="font-size:13px;color:#b42318;margin-top:3px;">你的答案：${escapeForClassics(answer.selectedOption || '未作答')}</div>` : ''}
-            <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;line-height:1.55;">${escapeForClassics(question.explanation)}</div>
+            ${answer && !isCorrect ? `<div style="font-size:14px;color:#b42318;margin-top:3px;">你的答案：${escapeForClassics(answer.selectedOption || '未作答')}</div>` : ''}
+            <div style="font-size:14px;color:var(--text-secondary);margin-top:4px;line-height:1.55;">${escapeForClassics(question.explanation)}</div>
             ${renderClassicsLinks(question)}
           </div>`
       }).join('')}

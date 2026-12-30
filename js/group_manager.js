@@ -967,7 +967,7 @@
                   目前尚未建立小組，請點擊上方<strong>「⚡ 自動分組」</strong>或<strong>「➕ 新增組別」</strong>開始分組。
                 </div>
               ` : `
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px;" id="groupCardsContainer">
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 14px;" id="groupCardsContainer">
                   ${groupList.map((g) => this.renderSingleGroupCard(g, studentsMap, onlineSet)).join('')}
                 </div>
               `}
@@ -1171,7 +1171,7 @@
         font-size: 14px;
       `;
 
-      let menuItemsHtml = `<div style="font-weight: bold; font-size: 13px; color: var(--text-secondary); padding: 4px 6px;">選擇分配組別：</div>`;
+      let menuItemsHtml = `<div style="font-weight: bold; font-size: 14px; color: var(--text-secondary); padding: 4px 6px;">選擇分配組別：</div>`;
 
       if (groupList.length === 0) {
         menuItemsHtml += `<div style="color: var(--text-muted); padding: 4px 6px;">目前尚無小組</div>`;
@@ -1503,7 +1503,7 @@
                 <div style="font-weight: 900; font-size: 18px; color: ${badgeColor}; letter-spacing: 1px;">
                   第 ${rank} 名
                 </div>
-                <div style="font-size: 13px; color: var(--text-secondary); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <div style="font-size: 14px; color: var(--text-secondary); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   ${captainName ? `👑 組長：${this.escapeHtml(captainName)}` : `組員 ${members.length} 人`}
                 </div>
                 <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openGroupPointsModal('${safeGid}')" style="font-size: 14px; padding: 5px 10px; border-radius: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">
@@ -1548,9 +1548,9 @@
                 <div style="min-width: 0; flex: 1;">
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-weight: bold; font-size: 15px; color: var(--text-primary);">${this.escapeHtml(g.name)}</span>
-                    <span style="font-size: 13px; color: var(--text-secondary); background: var(--bg-input); padding: 2px 7px; border-radius: 6px;">${members.length} 人</span>
+                    <span style="font-size: 14px; color: var(--text-secondary); background: var(--bg-input); padding: 2px 7px; border-radius: 6px;">${members.length} 人</span>
                   </div>
-                  <div style="font-size: 13px; color: var(--text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(memberNames)}">
+                  <div style="font-size: 14px; color: var(--text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(memberNames)}">
                     ${memberNames ? `組員：${this.escapeHtml(memberNames)}` : '尚無組員'}
                   </div>
                 </div>
@@ -1560,7 +1560,7 @@
                 <div style="font-size: 17px; font-weight: bold; color: #d97706; display: flex; align-items: center; gap: 4px;">
                   <span>⭐️</span>
                   <span>${points}</span>
-                  <span style="font-size: 13px; color: var(--text-secondary); font-weight: normal;">點</span>
+                  <span style="font-size: 14px; color: var(--text-secondary); font-weight: normal;">點</span>
                 </div>
                 <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openGroupPointsModal('${safeGid}')" style="font-size: 14px; padding: 4px 10px; border-radius: 6px;">
                   ⭐ 給點
@@ -1592,11 +1592,11 @@
           <div style="display: flex; align-items: center; gap: 10px;">
             <div style="width: 14px; height: 14px; border-radius: 50%; background: ${color}; flex-shrink: 0;"></div>
             <div style="font-size: 15px; font-weight: bold; color: var(--text-primary);">【${this.escapeHtml(g.name)}】</div>
-            <div style="font-size: 13px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); padding: 2px 8px; border-radius: 6px;">
+            <div style="font-size: 14px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); padding: 2px 8px; border-radius: 6px;">
               共 ${members.length} 人 · 現有 ${points} 點
             </div>
           </div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+          <div style="font-size: 14px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
             組員：${memberNames ? this.escapeHtml(memberNames) : '無成員'}
           </div>
         `;
@@ -1665,9 +1665,9 @@
             <div style="flex: 1; min-width: 0;">
               <div style="display: flex; align-items: center; gap: 6px;">
                 <span style="font-weight: bold; font-size: 14px; color: var(--text-primary);">${this.escapeHtml(g.name)}</span>
-                <span style="font-size: 13px; color: var(--text-secondary);">(${members.length}人 · ${points}點)</span>
+                <span style="font-size: 14px; color: var(--text-secondary);">(${members.length}人 · ${points}點)</span>
               </div>
-              <div style="font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              <div style="font-size: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 ${memberNames ? this.escapeHtml(memberNames) : '無組員'}
               </div>
             </div>
@@ -1716,11 +1716,11 @@
         targetInfoEl.innerHTML = `
           <div style="font-size: 15px; font-weight: bold; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
             <span>👥 批次多選給點</span>
-            <span style="font-size: 13px; background: rgba(59, 130, 246, 0.15); color: #2563eb; padding: 2px 8px; border-radius: 6px;">
+            <span style="font-size: 14px; background: rgba(59, 130, 246, 0.15); color: #2563eb; padding: 2px 8px; border-radius: 6px;">
               已選取 ${groups.length} 個小組 · 共 ${totalMembers} 人
             </span>
           </div>
-          <div style="font-size: 13px; color: var(--text-secondary); margin-top: 6px; line-height: 1.4;">
+          <div style="font-size: 14px; color: var(--text-secondary); margin-top: 6px; line-height: 1.4;">
             對象組別：${this.escapeHtml(groupNames)}
           </div>
         `;

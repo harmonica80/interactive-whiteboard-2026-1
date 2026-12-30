@@ -413,7 +413,7 @@
           <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
             <div style="font-size: 36px; margin-bottom: 8px;">📭</div>
             <div style="font-size: 15px; font-weight: bold;">查無符合「${this.searchKeyword}」的曲目</div>
-            <div style="font-size: 12px; margin-top: 4px;">您可以清除搜尋關鍵字，或點選上方「➕ 新增曲目」！</div>
+            <div style="font-size: 14px; margin-top: 4px;">您可以清除搜尋關鍵字，或點選上方「➕ 新增曲目」！</div>
           </div>
         `;
         return;
@@ -428,15 +428,15 @@
           <div class="timer-music-item-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
             <div style="flex: 1; min-width: 0;">
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                <span style="background: rgba(0,122,255,0.1); color: var(--accent-color); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">${item.category || '音樂'}</span>
-                <span style="background: ${isYT ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)'}; color: ${isYT ? '#ef4444' : '#10b981'}; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">
+                <span style="background: rgba(0,122,255,0.1); color: var(--accent-color); padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: bold;">${item.category || '音樂'}</span>
+                <span style="background: ${isYT ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)'}; color: ${isYT ? '#ef4444' : '#10b981'}; padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: bold;">
                   ${isYT ? '📺 YouTube' : '🎵 MP3 直連'}
                 </span>
                 <span style="font-weight: bold; font-size: 15px; color: var(--text-primary);">
                   ${displayIdx + 1}. ${this.highlightText(item.title, this.searchKeyword)}
                 </span>
               </div>
-              <div style="font-size: 12px; color: var(--text-muted); word-break: break-all; margin-top: 4px;">
+              <div style="font-size: 14px; color: var(--text-muted); word-break: break-all; margin-top: 4px;">
                 <a href="${item.url}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color); text-decoration: underline;">
                   ${item.url}
                 </a>

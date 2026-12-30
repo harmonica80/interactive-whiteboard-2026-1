@@ -405,7 +405,7 @@ class App {
   renderUserBadge(userName, userId, itemAvatar, size = 18) {
     const avatarId = this.getUserAvatar(userId, userName, itemAvatar);
     const avatarHtml = this.renderAvatarHtml(avatarId, size);
-    return `<span class="question-user-badge" style="display: inline-flex; align-items: center; gap: 5px; font-weight: bold; font-size: 13px; color: var(--accent-color); background: rgba(0, 122, 255, 0.08); padding: 2px 8px; border-radius: 12px; vertical-align: middle;">${avatarHtml}<span>${this.escapeHtml(userName || '同學')}</span></span>`;
+    return `<span class="question-user-badge" style="display: inline-flex; align-items: center; gap: 5px; font-weight: bold; font-size: 14px; color: var(--accent-color); background: rgba(0, 122, 255, 0.08); padding: 2px 8px; border-radius: 12px; vertical-align: middle;">${avatarHtml}<span>${this.escapeHtml(userName || '同學')}</span></span>`;
   }
 
   setUserName(name, { persist = true } = {}) {
@@ -1864,16 +1864,16 @@ class App {
       const mime = cur.isNew ? cur.staged.mimeType : (cur.meta.mimeType || '');
       const icon = this.getAttachmentIcon(mime, name);
       const badge = cur.isNew
-        ? `<span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新更換</span>`
-        : `<span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(0,122,255,0.12); color: var(--accent-color); font-weight: bold;">目前附件</span>`;
+        ? `<span style="font-size: 14px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新更換</span>`
+        : `<span style="font-size: 14px; padding: 1px 6px; border-radius: 4px; background: rgba(0,122,255,0.12); color: var(--accent-color); font-weight: bold;">目前附件</span>`;
 
       attArea.innerHTML = `
         <div style="padding: 10px 12px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
               <span style="font-size: 16px; flex-shrink: 0;">${icon}</span>
-              <span style="font-size: 13px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
-              <span style="font-size: 11.5px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
+              <span style="font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
+              <span style="font-size: 14px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
               ${badge}
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
@@ -1885,9 +1885,9 @@ class App {
       `;
     } else {
       const removedNotice = hasOrig
-        ? `<span style="font-size: 12px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
+        ? `<span style="font-size: 14px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
            <button type="button" class="preset-btn" onclick="window.app.restoreModalQuestionAtt()" style="padding: 5px 8px; font-size: 14px; border-radius: 6px; cursor: pointer;">↩️ 復原原附件</button>`
-        : `<span style="font-size: 12px; color: var(--text-secondary);">📎 目前無附件（最多 1 檔 / 5 MB）</span>`;
+        : `<span style="font-size: 14px; color: var(--text-secondary);">📎 目前無附件（最多 1 檔 / 5 MB）</span>`;
 
       attArea.innerHTML = `
         <div style="padding: 9px 12px; border-radius: 10px; background: var(--bg-input); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
@@ -1975,15 +1975,15 @@ class App {
       const mime = cur.isNew ? cur.staged.mimeType : (cur.meta.mimeType || '');
       const icon = this.getAttachmentIcon(mime, name);
       const badge = cur.isNew
-        ? `<span style="font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新更換</span>`
-        : `<span style="font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: rgba(0,122,255,0.12); color: var(--accent-color); font-weight: bold;">目前附件</span>`;
+        ? `<span style="font-size: 14px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新更換</span>`
+        : `<span style="font-size: 14px; padding: 1px 6px; border-radius: 4px; background: rgba(0,122,255,0.12); color: var(--accent-color); font-weight: bold;">目前附件</span>`;
 
       container.innerHTML = `
         <div style="padding: 8px 10px; border-radius: 8px; background: rgba(0,122,255,0.04); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
             <span style="font-size: 15px; flex-shrink: 0;">${icon}</span>
-            <span style="font-size: 12.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
-            <span style="font-size: 11px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
+            <span style="font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
+            <span style="font-size: 14px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
             ${badge}
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
@@ -1994,9 +1994,9 @@ class App {
       `;
     } else {
       const infoHtml = hasOrig
-        ? `<span style="font-size: 12px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
+        ? `<span style="font-size: 14px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
            <button type="button" class="preset-btn" onclick="window.app.restoreAdminQuestionAtt('${id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 5px; cursor: pointer; height: auto;">↩️ 復原原附件</button>`
-        : `<span style="font-size: 12px; color: var(--text-secondary);">📎 目前無附件（可附加 1 個檔案，上限 5 MB）</span>`;
+        : `<span style="font-size: 14px; color: var(--text-secondary);">📎 目前無附件（可附加 1 個檔案，上限 5 MB）</span>`;
 
       container.innerHTML = `
         <div style="padding: 7px 10px; border-radius: 8px; background: rgba(0,0,0,0.02); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
@@ -2060,7 +2060,7 @@ class App {
       const mime = entry.isNew ? entry.staged.mimeType : (entry.meta.mimeType || '');
       const icon = this.getAttachmentIcon(mime, name);
       const badge = entry.isNew
-        ? `<span style="font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新檔案</span>`
+        ? `<span style="font-size: 14px; padding: 1px 5px; border-radius: 4px; background: rgba(16,185,129,0.15); color: #059669; font-weight: bold;">新檔案</span>`
         : '';
 
       return `
@@ -5261,14 +5261,14 @@ class App {
     if (!container) return;
 
     if (this.videoFolders.length === 0) {
-      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 12px 0;">暫無群組</div>';
+      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 12px 0;">暫無群組</div>';
       return;
     }
 
     container.innerHTML = this.videoFolders.map(f => `
       <div class="draggable-folder" draggable="true" data-id="${f.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(0,0,0,0.02); border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
-        <span style="font-weight: bold; color: var(--text-primary); font-size: 13px; display: flex; align-items: center; gap: 6px;">
-          <span style="color: var(--text-muted); font-size: 12px; cursor: grab; user-select: none;">☰</span>
+        <span style="font-weight: bold; color: var(--text-primary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
+          <span style="color: var(--text-muted); font-size: 14px; cursor: grab; user-select: none;">☰</span>
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
@@ -5442,7 +5442,7 @@ class App {
             box-shadow: 0 1px 3px rgba(0,0,0,0.3);
             z-index: 5;
           ">✕</button>
-          <div style="position: absolute; bottom: 2px; left: 2px; right: 2px; background: rgba(0,0,0,0.7); color: white; font-size: 9px; padding: 1px 2px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;">
+          <div style="position: absolute; bottom: 2px; left: 2px; right: 2px; background: rgba(0,0,0,0.7); color: white; font-size: 14px; padding: 1px 2px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;">
             ${this.escapeHtml(vid.filename)}
           </div>
         </div>
@@ -5458,11 +5458,11 @@ class App {
         groupedHtml += `
           <div class="folder-group-row folder-videos-${f.id}" style="margin-bottom: 16px; border-left: 6px solid #34c759; background: var(--bg-card); border-radius: 12px; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); overflow: hidden; width: 100%;">
             <div class="folder-group-header" data-folder-id="${f.id}" onclick="if(!event.target.closest('button') && !event.target.closest('input')) window.app.toggleFolderCollapse(this.dataset.folderId || '${f.id}')" style="padding: 10px 14px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; user-select: none; cursor: pointer;">
-              <span style="font-size: 13px; font-weight: bold; color: var(--text-primary); flex: 1;">
+              <span style="font-size: 14px; font-weight: bold; color: var(--text-primary); flex: 1;">
                 📁 ${this.escapeHtml(f.name)} (${folderVideos.length} 個影片)
               </span>
               <div style="display: flex; align-items: center; gap: 10px;">
-                <label style="font-size: 11px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none; margin: 0;">
+                <label style="font-size: 14px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none; margin: 0;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderVideos('${f.id}', this.checked)" style="width: 12px; height: 12px; margin: 0;"> 全選
                 </label>
                 <button class="preset-btn" type="button" onclick="window.app.deleteSelectedFolderVideos('${f.id}')" style="background: var(--danger-color); color: white; border: none; padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: bold;">🗑️ 刪除選取</button>
@@ -5489,7 +5489,7 @@ class App {
     if (unassignedVideos.length > 0) {
       adminVideoPreview.innerHTML = unassignedVideos.map(vid => renderAdminVideoItemHtml(vid)).join('');
     } else {
-      adminVideoPreview.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 16px; width: 100%; font-size: 12px;">暫無未分類影片</div>';
+      adminVideoPreview.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 16px; width: 100%; font-size: 14px;">暫無未分類影片</div>';
     }
 
     // Bind click events on all admin video wrappers to toggle checkbox selection (same as image cards)
@@ -5534,13 +5534,13 @@ class App {
     const list = document.getElementById('adminQuestionFolderList');
     if (!list) return;
     if (this.questionFolders.length === 0) {
-      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 8px; font-size: 13px;">暫無提問群組</div>';
+      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 8px; font-size: 14px;">暫無提問群組</div>';
       return;
     }
     list.innerHTML = this.questionFolders.map(f => `
-      <div class="draggable-folder" draggable="true" data-id="${f.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(0,0,0,0.03); border-radius: 6px; font-size: 13px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
+      <div class="draggable-folder" draggable="true" data-id="${f.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(0,0,0,0.03); border-radius: 6px; font-size: 14px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
         <span style="font-weight: bold; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-          <span style="color: var(--text-muted); font-size: 12px; cursor: grab; user-select: none;">☰</span>
+          <span style="color: var(--text-muted); font-size: 14px; cursor: grab; user-select: none;">☰</span>
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
@@ -5589,7 +5589,7 @@ class App {
       });
 
       if (comments.length === 0) {
-        html = `<div style="text-align: center; color: var(--text-muted); padding: 12px; font-size: 13px;">💬 暫無留言，快來搶沙發！</div>`;
+        html = `<div style="text-align: center; color: var(--text-muted); padding: 12px; font-size: 14px;">💬 暫無留言，快來搶沙發！</div>`;
       } else {
         html = comments.map(c => {
           const timeStr = c.timestamp ? new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
@@ -5813,13 +5813,13 @@ class App {
     const list = document.getElementById('adminImageFolderList');
     if (!list) return;
     if (this.imageFolders.length === 0) {
-      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 8px; font-size: 13px;">暫無圖片群組</div>';
+      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 8px; font-size: 14px;">暫無圖片群組</div>';
       return;
     }
     list.innerHTML = this.imageFolders.map(f => `
-      <div class="draggable-folder" draggable="true" data-id="${f.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(0,0,0,0.03); border-radius: 6px; font-size: 13px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
+      <div class="draggable-folder" draggable="true" data-id="${f.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(0,0,0,0.03); border-radius: 6px; font-size: 14px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
         <span style="font-weight: bold; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-          <span style="color: var(--text-muted); font-size: 12px; cursor: grab; user-select: none;">☰</span>
+          <span style="color: var(--text-muted); font-size: 14px; cursor: grab; user-select: none;">☰</span>
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
@@ -8730,7 +8730,7 @@ class App {
             <div class="folder-group-header" onclick="window.app.toggleFolderCollapse('${f.id}')" style="padding: 14px 20px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-weight: bold; color: var(--text-primary);">
               <span style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
                 📁 ${this.escapeHtml(f.name)} 
-                <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
+                <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
               </span>
               <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
@@ -9670,7 +9670,7 @@ class App {
         filenameDiv.innerHTML = `
           <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px;">
             <img src="${e.target.result}" style="max-width: 100px; max-height: 100px; border-radius: 6px; border: 1px solid var(--border-color); object-fit: cover; box-shadow: var(--shadow);">
-            <div style="font-size: 11px; color: var(--accent-color); font-weight: bold;">
+            <div style="font-size: 14px; color: var(--accent-color); font-weight: bold;">
               已選取：${this.escapeHtml(file.name)} (${(file.size/1024/1024).toFixed(2)}MB)
             </div>
           </div>
@@ -10192,7 +10192,7 @@ class App {
     } else if (item.type === 'file') {
       contentHTML = `
         <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
-          ${(item.title || item.content) ? `<div class="share-item-content-text" style="font-weight: 700; font-size: 13.5px; color: var(--text-primary); margin-bottom: 4px; text-align: left;">📎 ${this.escapeHtml(item.title || item.content)}</div>` : ''}
+          ${(item.title || item.content) ? `<div class="share-item-content-text" style="font-weight: 700; font-size: 14px; color: var(--text-primary); margin-bottom: 4px; text-align: left;">📎 ${this.escapeHtml(item.title || item.content)}</div>` : ''}
           ${attachmentsHtml}
           ${this.isAdmin ? `
             <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
@@ -10210,7 +10210,7 @@ class App {
         ` : ''}
         <div class="share-item-header" style="justify-content: ${item.showOnLogin ? 'space-between' : 'flex-end'}; margin-bottom: 8px;">
           ${item.showOnLogin ? `
-            <span class="badge" style="background: rgba(255, 45, 85, 0.12); color: #ff2d55; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">
+            <span class="badge" style="background: rgba(255, 45, 85, 0.12); color: #ff2d55; padding: 2px 6px; border-radius: 4px; font-size: 14px; font-weight: bold;">
               🔔 登入即顯
             </span>
           ` : ''}
@@ -10399,7 +10399,7 @@ class App {
     let filterTabsHTML = `
       <div class="admin-share-filter-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; padding: 6px 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <span style="font-size: 12px; font-weight: bold; color: var(--text-secondary);">顯示篩選：</span>
+          <span style="font-size: 14px; font-weight: bold; color: var(--text-secondary);">顯示篩選：</span>
           <button type="button" class="preset-btn ${activeFilter === 'news' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('news')" style="padding: 5px 12px; font-size: 14px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'news' ? 'background: #ff9500; color: #fff; border: 1px solid #ff9500; box-shadow: 0 2px 6px rgba(255, 149, 0, 0.3);' : 'background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);'}">
             📢 最新消息 (${newsCount})
           </button>
@@ -10410,7 +10410,7 @@ class App {
             全部 (${totalCount})
           </button>
         </div>
-        <div style="font-size: 11px; color: var(--text-muted);">
+        <div style="font-size: 14px; color: var(--text-muted);">
           目前項目：<strong style="color: ${activeFilter === 'news' ? '#ff9500' : activeFilter === 'materials' ? 'var(--accent-color)' : 'var(--text-primary)'};">${activeFilter === 'news' ? '最新消息' : activeFilter === 'materials' ? '課程進度與教材' : '全部'}</strong> (${filteredShares.length} 項)
         </div>
       </div>
@@ -10422,7 +10422,7 @@ class App {
         : activeFilter === 'materials' 
           ? '📚 目前暫無課程進度與教材內容' 
           : '暫無分享內容';
-      container.innerHTML = filterTabsHTML + `<div style="width: 100%; text-align: center; color: var(--text-muted); padding: 32px 20px; font-size: 13.5px; background: var(--bg-card); border-radius: 10px; border: 1px dashed var(--border-color);">${emptyMsg}</div>`;
+      container.innerHTML = filterTabsHTML + `<div style="width: 100%; text-align: center; color: var(--text-muted); padding: 32px 20px; font-size: 14px; background: var(--bg-card); border-radius: 10px; border: 1px dashed var(--border-color);">${emptyMsg}</div>`;
       this.updateBatchShareSelectCount();
       return;
     }
@@ -10462,7 +10462,7 @@ class App {
         </div>
         <div style="display: ${isCollapsed ? 'none' : 'block'}; margin-top: 10px;">
           <div style="display: flex; flex-direction: column; gap: 8px;">
-            ${fShares.length > 0 ? fShares.map(item => this.buildAdminShareItemHTML(item)).join('') : '<div style="color: var(--text-muted); padding: 6px; font-size: 13px;">資料夾為空</div>'}
+            ${fShares.length > 0 ? fShares.map(item => this.buildAdminShareItemHTML(item)).join('') : '<div style="color: var(--text-muted); padding: 6px; font-size: 14px;">資料夾為空</div>'}
           </div>
         </div>
       </div>`;
@@ -10690,10 +10690,10 @@ class App {
             <a href="${item.content}" target="_blank" rel="noopener noreferrer" style="font-size: 15px; font-weight: bold; color: var(--accent-color); text-decoration: underline; word-break: break-all; display: inline-flex; align-items: center; gap: 6px;">
               🔗 ${this.escapeHtml(item.title || item.content)}
             </a>
-            <div style="font-size: 12px; color: var(--text-secondary); word-break: break-all;">${this.escapeHtml(item.content)}</div>
+            <div style="font-size: 14px; color: var(--text-secondary); word-break: break-all;">${this.escapeHtml(item.content)}</div>
             ${attachmentsHtml}
             <div style="margin-top: 6px; display: flex; justify-content: flex-end;">
-              <a href="${item.content}" target="_blank" rel="noopener noreferrer" class="preset-btn" style="text-decoration: none; font-size: 12px; padding: 5px 12px; background: var(--accent-color); color: #fff; border-radius: 6px; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
+              <a href="${item.content}" target="_blank" rel="noopener noreferrer" class="preset-btn" style="text-decoration: none; font-size: 14px; padding: 5px 12px; background: var(--accent-color); color: #fff; border-radius: 6px; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
                 🚀 開啟連結 ➔
               </a>
             </div>
@@ -10703,7 +10703,7 @@ class App {
         bodyHTML = `
           <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
             <img src="${item.content}" alt="公告圖片" style="max-width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-color);" onclick="window.app.zoomShareImage('${item.content}')" title="點擊放大圖片">
-            <span style="font-size: 11px; color: var(--text-muted);">（點擊圖片可放大檢視）</span>
+            <span style="font-size: 14px; color: var(--text-muted);">（點擊圖片可放大檢視）</span>
             <div style="width: 100%;">${attachmentsHtml}</div>
           </div>
         `;
@@ -10720,16 +10720,16 @@ class App {
         <div class="login-shares-card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; ${isNews ? 'background: rgba(255, 149, 0, 0.14); color: #ff9500;' : 'background: rgba(0, 122, 255, 0.12); color: var(--accent-color);'}">
+              <span style="padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: bold; ${isNews ? 'background: rgba(255, 149, 0, 0.14); color: #ff9500;' : 'background: rgba(0, 122, 255, 0.12); color: var(--accent-color);'}">
                 ${isNews ? '📢 最新消息' : '📚 課程教材'}
               </span>
-              ${folderName ? `<span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">📁 ${this.escapeHtml(folderName)}</span>` : ''}
+              ${folderName ? `<span style="font-size: 14px; color: var(--text-secondary); font-weight: 600;">📁 ${this.escapeHtml(folderName)}</span>` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
               <button class="preset-btn" onclick="window.app.goToTeacherSharesPanel('${isNews ? 'news' : 'materials'}')" style="font-size: 14px; padding: 5px 8px; background: transparent; color: ${isNews ? '#ff9500' : 'var(--accent-color)'}; border: 1px solid ${isNews ? '#ff9500' : 'var(--accent-color)'}; border-radius: 4px; cursor: pointer;">
                 前往${isNews ? '最新消息' : '教材'} ➔
               </button>
-              <span style="font-size: 11px; color: var(--text-muted);">${timeStr}</span>
+              <span style="font-size: 14px; color: var(--text-muted);">${timeStr}</span>
             </div>
           </div>
           <div style="padding-top: 4px;">
@@ -10859,14 +10859,14 @@ class App {
     if (!container) return;
     
     if (this.shareFolders.length === 0) {
-      container.innerHTML = '<div style="color: var(--text-muted); padding: 6px; font-size: 13px; text-align: center;">暫無自訂資料夾</div>';
+      container.innerHTML = '<div style="color: var(--text-muted); padding: 6px; font-size: 14px; text-align: center;">暫無自訂資料夾</div>';
       return;
     }
 
     container.innerHTML = this.shareFolders.map(folder => `
-      <div class="draggable-folder" draggable="true" data-id="${folder.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--bg-input); border-radius: 6px; font-size: 13px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
+      <div class="draggable-folder" draggable="true" data-id="${folder.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--bg-input); border-radius: 6px; font-size: 14px; margin-bottom: 4px; cursor: grab; transition: background 0.2s;">
         <span style="font-weight: bold; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-          <span style="color: var(--text-muted); font-size: 12px; cursor: grab; user-select: none;">☰</span>
+          <span style="color: var(--text-muted); font-size: 14px; cursor: grab; user-select: none;">☰</span>
           📁 ${this.escapeHtml(folder.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
@@ -11097,7 +11097,7 @@ class App {
             ` : ''}
             <img src="${this.escapeHtml(img.thumbnail || img.url || '')}" alt="${this.escapeHtml(img.filename)}">
           </div>
-          <div style="font-size: 11px; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;">
+          <div style="font-size: 14px; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;">
             ${this.renderAvatarHtml(this.getUserAvatar(img.userId, authorName, img.avatar), 16)}
             <span>${this.escapeHtml(authorName)}</span>
           </div>
@@ -11141,7 +11141,7 @@ class App {
             <div class="folder-group-header" onclick="window.app.toggleFolderCollapse('${f.id}')" style="padding: 14px 20px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-weight: bold; color: var(--text-primary);">
               <span style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
                 📁 ${this.escapeHtml(f.name)} 
-                <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
+                <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
               </span>
               <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
@@ -11214,11 +11214,11 @@ class App {
               <div class="card-comment-badge" onclick="event.stopPropagation(); window.app && window.app.showVideoModal ? window.app.showVideoModal('${vid.id}') : null;" title="${commentCount} 則留言回饋">${commentCount > 99 ? '99+' : commentCount}</div>
             ` : ''}
             <img src="${this.escapeHtml(getThumbnailUrl(vid))}" alt="${this.escapeHtml(vid.filename)}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
-            <div style="position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.6); color: white; font-size: 10px; padding: 2px 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;">
+            <div style="position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.6); color: white; font-size: 14px; padding: 2px 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;">
               ${this.escapeHtml(vid.filename)}
             </div>
           </div>
-          <div style="font-size: 11px; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;">
+          <div style="font-size: 14px; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;">
             ${this.renderAvatarHtml(this.getUserAvatar(vid.userId, authorName, vid.avatar), 16)}
             <span>${this.escapeHtml(authorName)}</span>
           </div>
@@ -11261,7 +11261,7 @@ class App {
             <div class="folder-group-header" onclick="window.app.toggleFolderCollapse('${f.id}')" style="padding: 14px 20px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-weight: bold; color: var(--text-primary);">
               <span style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
                 📁 ${this.escapeHtml(f.name)} 
-                <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderVideos.length} 個影片)</span>
+                <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${folderVideos.length} 個影片)</span>
               </span>
               <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
@@ -11314,7 +11314,7 @@ class App {
         ? this.renderAttachmentPillsHtml(q.attachments)
         : '';
       const hasAttBadge = (Array.isArray(q.attachments) && q.attachments.length > 0)
-        ? `<span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; background: rgba(16, 185, 129, 0.12); color: #059669; flex-shrink: 0;">📎 附檔</span>`
+        ? `<span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 14px; background: rgba(16, 185, 129, 0.12); color: #059669; flex-shrink: 0;">📎 附檔</span>`
         : '';
       return `
       <li class="question-item card-style admin-card" style="border-left-color: var(--danger-color); cursor: default; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px;">
@@ -11324,7 +11324,7 @@ class App {
             <input type="checkbox" class="admin-select-question" value="${q.id}" onchange="window.app.updateBatchSelectCount()" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin: 0;">
             ${q.user && q.user !== '匿名' ? `<span class="user" style="color: var(--danger-color); font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;" title="${this.escapeHtml(q.user)}">${this.escapeHtml(q.user)}</span>` : ''}
             ${hasAttBadge}
-            <span class="time" style="font-size: 11px; color: var(--text-muted); flex-shrink: 0; margin-left: 2px;">${this.formatTime(q.timestamp)}</span>
+            <span class="time" style="font-size: 14px; color: var(--text-muted); flex-shrink: 0; margin-left: 2px;">${this.formatTime(q.timestamp)}</span>
           </div>
           <div class="admin-q-actions" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             <button onclick="window.app.openSingleItemCopyModal('questions', '${q.id}')" title="複製此提問至其他班級" style="width:28px;height:28px;font-size:14px;background:transparent;border:1px solid var(--accent-color);border-radius:6px;cursor:pointer;color:var(--accent-color);">📤</button>
@@ -11348,7 +11348,7 @@ class App {
         </div>
         
         <!-- 回饋統計列：完整寬度 -->
-        <div style="display: flex; gap: 12px; align-items: center; background: rgba(0,0,0,0.02); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12px; width: 100%; box-sizing: border-box;">
+        <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; white-space: nowrap; background: rgba(0,0,0,0.02); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 14px; width: 100%; box-sizing: border-box;">
           <span style="font-weight: bold; color: var(--text-secondary);">回饋統計:</span>
           <span>👍 ${this.reactionCount(q, 'like')}</span>
           <span>❤️ ${this.reactionCount(q, 'love')}</span>
@@ -11370,13 +11370,13 @@ class App {
             <div class="folder-group-header" data-folder-id="${f.id}" onclick="window.app.toggleFolderCollapse(this.dataset.folderId || '${f.id}')" style="padding: 14px 20px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-weight: bold; color: var(--text-primary);">
               <span style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
                 📁 ${this.escapeHtml(f.name)} 
-                <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
+                <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
               </span>
               <button type="button" class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer; pointer-events: none;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 10px; width: 100%;">
-                <label style="font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
+                <label style="font-size: 14px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderQuestions('${f.id}', this.checked)" style="width: 14px; height: 14px; margin: 0;"> 全選群組提問
                 </label>
                 <button class="preset-btn" onclick="window.app.deleteSelectedFolderQuestions('${f.id}')" style="
@@ -11468,12 +11468,12 @@ class App {
           ">✕</button>
         </div>
         
-        <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer; margin-top: 2px; user-select: none;">
+        <label style="display: flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; margin-top: 2px; user-select: none;">
           <input type="checkbox" class="admin-select-image" value="${img.id}" onchange="window.app.updateBatchSelectCount()" style="width: 14px; height: 14px; margin: 0;">
           <span>選取</span>
         </label>
         
-        <div style="font-size: 10px; color: var(--text-secondary); display: flex; gap: 6px; justify-content: center; width: 100%;">
+        <div style="font-size: 14px; color: var(--text-secondary); display: flex; gap: 6px; justify-content: center; width: 100%;">
           <span>👍 ${this.reactionCount(img, 'like')}</span>
           <span>❤️ ${this.reactionCount(img, 'love')}</span>
           <span>😆 ${this.reactionCount(img, 'laugh')}</span>
@@ -11493,13 +11493,13 @@ class App {
             <div class="folder-group-header" onclick="window.app.toggleFolderCollapse('${f.id}')" style="padding: 14px 20px; background: rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-weight: bold; color: var(--text-primary);">
               <span style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
                 📁 ${this.escapeHtml(f.name)} 
-                <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
+                <span style="font-size: 14px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
               </span>
               <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 10px; width: 100%;">
-                <label style="font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
+                <label style="font-size: 14px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderImages('${f.id}', this.checked)" style="width: 14px; height: 14px; margin: 0;"> 全選群組圖片
                 </label>
                 <button class="preset-btn" onclick="window.app.deleteSelectedFolderImages('${f.id}')" style="
@@ -13432,12 +13432,12 @@ class App {
         if (currentClassCode && !fileClassCode) {
           // 情境 1：將過去的歷史備份檔匯入到新建立的專屬班級中
           const subtitleHtml = `
-            <div style="text-align: left; background: var(--bg-input, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px;">
+            <div style="text-align: left; background: var(--bg-input, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px;">
               <div>📁 備份來源：<strong>歷史課堂記錄檔</strong></div>
               <div>🕒 匯出時間：${fileExportedAt}</div>
               <div>🎯 匯入目標：<strong style="color: var(--accent-color);">${currentDesc}</strong></div>
             </div>
-            <div style="color: var(--text-primary); font-size: 13px; line-height: 1.6; margin-bottom: 8px;">
+            <div style="color: var(--text-primary); font-size: 14px; line-height: 1.6; margin-bottom: 8px;">
               確定要將此份歷史記錄匯入至 <strong>${currentDesc}</strong> 嗎？<br>
               <span style="color: #ff3b30; font-weight: bold;">⚠️ 備份包含的提問、測驗、圖片、影片、附件、白板、簡報暫存、雲端教材歷程，以及留言、學生名冊、出缺席、點數、分組、影片測驗題組、自訂頭像與各項設定將覆蓋目前班級資料。</span>
             </div>
@@ -13451,12 +13451,12 @@ class App {
         } else if (isMatched) {
           // 情境 2：空間一致，正常確認覆蓋
           const subtitleHtml = `
-            <div style="text-align: left; background: var(--bg-input, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px;">
+            <div style="text-align: left; background: var(--bg-input, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px;">
               <div>📁 備份來源：<strong>${sourceDesc}</strong></div>
               <div>🕒 匯出時間：${fileExportedAt}</div>
               <div>📍 匯入目標：<strong>${currentDesc}</strong></div>
             </div>
-            <div style="color: #ff3b30; font-weight: bold; font-size: 13px;">
+            <div style="color: #ff3b30; font-weight: bold; font-size: 14px;">
               ⚠️ 此動作會覆蓋當前 ${currentDesc} 中備份包含的提問、測驗、圖片、白板、簡報暫存及雲端教材歷程，且無法復原。
             </div>
           `;
@@ -13469,17 +13469,17 @@ class App {
         } else {
           // 情境 3：不同班級間的跨空間提醒（例如 A 班匯入到 B 班）
           const subtitleHtml = `
-            <div style="text-align: left; background: rgba(255, 149, 0, 0.1); border: 1px solid #ff9500; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px;">
+            <div style="text-align: left; background: rgba(255, 149, 0, 0.1); border: 1px solid #ff9500; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px;">
               <div>📁 檔案來源：<strong style="color: #ff9500;">${sourceDesc}</strong></div>
               <div>📍 目前位置：<strong>${currentDesc}</strong></div>
               <div>🕒 匯出時間：${fileExportedAt}</div>
             </div>
-            <div style="color: #ff3b30; font-size: 13px; line-height: 1.5; margin-bottom: 8px;">
+            <div style="color: #ff3b30; font-size: 14px; line-height: 1.5; margin-bottom: 8px;">
               ⚠️ <strong>課堂空間不相符提示！</strong><br>
               您選取的備份檔案來自 <strong>${sourceDesc}</strong>，但您目前位於 <strong>${currentDesc}</strong>。<br>
               若確定匯入，內容將會寫入並覆蓋目前的 <strong>${currentDesc}</strong>！
             </div>
-            <div style="font-size: 12px; color: var(--text-secondary);">
+            <div style="font-size: 14px; color: var(--text-secondary);">
               （若欲恢復至原班級，請按「取消」並先切換至該班級後再進行匯入）
             </div>
           `;
@@ -14073,10 +14073,10 @@ class App {
         }).length;
         const isChecked = currentSelected.includes(tag);
         html += `
-          <label style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-size: 13px; user-select: none; transition: background 0.15s, border-color 0.15s;">
+          <label style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-size: 14px; user-select: none; transition: background 0.15s, border-color 0.15s;">
             <input type="checkbox" class="focus-song-quiz-tag-cb" value="${tag}" ${isChecked ? 'checked' : ''} onchange="window.app && window.app.onSongQuizTagCheckboxChange()">
             <span style="font-weight: 600; color: var(--text-primary); white-space: nowrap; flex-shrink: 0;">🏷️ ${tag}</span>
-            <span style="font-size: 11px; color: var(--text-secondary); margin-left: auto; white-space: nowrap; flex-shrink: 0; padding-left: 6px;">(${count}首)</span>
+            <span style="font-size: 14px; color: var(--text-secondary); margin-left: auto; white-space: nowrap; flex-shrink: 0; padding-left: 6px;">(${count}首)</span>
           </label>
         `;
       });
@@ -15202,7 +15202,7 @@ class App {
     if (!list) return;
 
     if (!results) {
-      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 10px 0;">目前尚無人搶答</div>';
+      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 10px 0;">目前尚無人搶答</div>';
       return;
     }
 
@@ -15736,7 +15736,7 @@ class App {
     }
 
     if (!results || Object.keys(results).length === 0) {
-      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 12px 0;">目前尚無人完成</div>';
+      list.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 12px 0;">目前尚無人完成</div>';
       return;
     }
 
@@ -15845,22 +15845,22 @@ class App {
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
               <span style="font-size: 15px; font-weight: 900; color: var(--accent-color); margin-right: 2px;">${points} 分</span>
-              <span style="font-size: 12px; color: #167a31; background: rgba(52, 199, 89, 0.14); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
+              <span style="font-size: 14px; color: #167a31; background: rgba(52, 199, 89, 0.14); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
                 ✅ 答對 ${correctCount} ${unit}
               </span>
               ${res.buzzer ? '' : wrongCount > 0 ? `
-                <span style="font-size: 12px; color: #d70015; background: rgba(255, 59, 48, 0.12); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
+                <span style="font-size: 14px; color: #d70015; background: rgba(255, 59, 48, 0.12); padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap;">
                   ❌ 答錯 ${wrongCount} ${unit}
                 </span>
               ` : `
-                <span style="font-size: 11px; color: #167a31; background: rgba(52, 199, 89, 0.08); padding: 2px 5px; border-radius: 5px; font-weight: bold;">
+                <span style="font-size: 14px; color: #167a31; background: rgba(52, 199, 89, 0.08); padding: 2px 5px; border-radius: 5px; font-weight: bold;">
                   全對
                 </span>
               `}
             </div>
-            <div style="display: ${res.buzzer || res.gameType === 'dilemma' ? 'none' : 'flex'}; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
+            <div style="display: ${res.buzzer || res.gameType === 'dilemma' ? 'none' : 'flex'}; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary);">
               <span style="font-family: monospace; font-weight: bold; color: var(--danger-color);">⏱️ ${timeStr} 秒</span>
-              ${helpNote ? `<span style="font-size: 11px; color: var(--text-muted);">${helpNote}</span>` : ''}
+              ${helpNote ? `<span style="font-size: 14px; color: var(--text-muted);">${helpNote}</span>` : ''}
             </div>
           </div>
         `;
@@ -15868,8 +15868,8 @@ class App {
         detailHtml = `
           <div style="text-align: right;">
             <span style="color: var(--danger-color); font-family: monospace; font-weight: bold; font-size: 14px;">⏱️ ${timeStr} 秒</span>
-            ${helpNote ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${helpNote}</div>` : ''}
-            ${memoryNote ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">${memoryNote}</div>` : ''}
+            ${helpNote ? `<div style="font-size: 14px; color: var(--text-muted); margin-top: 2px;">${helpNote}</div>` : ''}
+            ${memoryNote ? `<div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">${memoryNote}</div>` : ''}
           </div>
         `;
       }
@@ -15948,7 +15948,7 @@ class App {
         html += `
           <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.04); width: 100%; box-sizing: border-box;">
             <!-- 上方：部件標牌區 -->
-            <div style="font-size: 13px; font-weight: bold; color: var(--text-secondary); text-align: center;">🧩 題目部件：</div>
+            <div style="font-size: 14px; font-weight: bold; color: var(--text-secondary); text-align: center;">🧩 題目部件：</div>
             <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
               ${(q.components || []).map(comp => `
                 <div onclick="window.app.appendUnitedComponent('${comp}', ${idx})" style="padding: 6px 14px; background: rgba(0, 122, 255, 0.08); border: 1.5px solid rgba(0, 122, 255, 0.3); border-radius: 8px; font-size: 20px; font-weight: bold; color: var(--accent-color); cursor: pointer; user-select: none;">
@@ -16421,13 +16421,13 @@ class App {
           : `<div style="text-align: center; font-size: 14px; color: var(--text-secondary); margin-top: 6px; font-weight: bold;">
                💡 提示：${this.escapeHtml(q.clue || '')}
              </div>
-             <div style="text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+             <div style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 2px;">
                （答案已送出，請靜候老師評分）
              </div>`;
 
         html += `
           <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; opacity: 0.95;">
-            <div style="font-size: 13px; font-weight: bold; color: var(--text-secondary); text-align: center;">🧩 題目部件：${(q.components || []).join(' ')}</div>
+            <div style="font-size: 14px; font-weight: bold; color: var(--text-secondary); text-align: center;">🧩 題目部件：${(q.components || []).join(' ')}</div>
             <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
               <div class="chinese-writing-grid">
                 <span style="font-size: 38px; font-weight: bold; color: ${displayColor}; font-family: 'DFKai-SB', 'BiauKai', 'Kaiti', serif;">${this.escapeHtml(displayWord.charAt(0) || '')}</span>
@@ -16503,7 +16503,7 @@ class App {
       container.classList.toggle('is-revealed', !!this._focusAnswerRevealed);
     }
     if (!results) {
-      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 10px 0;">目前尚無同學繳交</div>';
+      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 10px 0;">目前尚無同學繳交</div>';
       return;
     }
     
@@ -16584,7 +16584,7 @@ class App {
       } else if (status === 'incorrect') {
         statusBadge = '<span class="focus-status-badge" style="color: var(--danger-color); font-weight: bold; font-size: 14px;">❌ 答錯</span>';
       } else {
-        statusBadge = '<span style="color: #ff9500; font-weight: bold; font-size: 12px;">⏳ 待審查</span>';
+        statusBadge = '<span style="color: #ff9500; font-weight: bold; font-size: 14px;">⏳ 待審查</span>';
       }
       
       const answerDisplay = answers.map((ans, idx) => {
@@ -16632,7 +16632,7 @@ class App {
 
   renderStudentCharacterTestLeaderboard(container, results) {
     if (!results) {
-      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 10px 0;">目前尚無同學繳交</div>';
+      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 10px 0;">目前尚無同學繳交</div>';
       return;
     }
     
@@ -17315,7 +17315,7 @@ class App {
     const frontList = document.getElementById('wheelHistoryList');
     if (adminList && frontList) {
       if (frontList.children.length === 0 || frontList.textContent.includes('尚無記錄')) {
-        adminList.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 10px 0;">尚無記錄</div>';
+        adminList.innerHTML = '<div style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 10px 0;">尚無記錄</div>';
       } else {
         adminList.innerHTML = '';
         Array.from(frontList.children).forEach(li => {
@@ -17326,7 +17326,7 @@ class App {
           item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border-color);';
           item.innerHTML = `
             <span style="font-weight: bold; color: var(--text-primary); font-size: 14px;">🎯 ${this.escapeHtml(name)}</span>
-            <span style="color: var(--text-muted); font-size: 12px;">${this.escapeHtml(time)}</span>
+            <span style="color: var(--text-muted); font-size: 14px;">${this.escapeHtml(time)}</span>
           `;
           adminList.appendChild(item);
         });
@@ -17997,7 +17997,7 @@ class App {
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       li.innerHTML = `
         <span style="font-weight: bold; color: var(--text-primary);">${this.escapeHtml(winnerName)}</span>
-        <span style="color: var(--text-muted); font-size: 12px;">${time}</span>
+        <span style="color: var(--text-muted); font-size: 14px;">${time}</span>
       `;
       list.insertBefore(li, list.firstChild);
     }
@@ -18064,11 +18064,11 @@ class App {
 
     const list = document.getElementById('wheelHistoryList');
     if (list) {
-      list.innerHTML = '<li style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 10px 0;">尚無記錄</li>';
+      list.innerHTML = '<li style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 10px 0;">尚無記錄</li>';
     }
     const adminList = document.getElementById('adminWheelHistoryList');
     if (adminList) {
-      adminList.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 10px 0;">尚無記錄</div>';
+      adminList.innerHTML = '<div style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 10px 0;">尚無記錄</div>';
     }
     const banner = document.getElementById('wheelWinnerDisplay');
     if (banner) {
@@ -19065,7 +19065,7 @@ class App {
         errorEl.style.background = 'rgba(255, 59, 48, 0.1)';
         errorEl.style.borderLeftColor = '#ff3b30';
         errorEl.style.color = '#ff3b30';
-        errorEl.innerHTML = `❌ 查無此班級代碼【<strong>${sanitized}</strong>】！<br><span style="font-size:12px; font-weight:normal; color:var(--text-secondary);">系統已啟用嚴格開課管制。請向授課老師確認代碼，或請老師先至「⚙️ 管理後台」登記開課。</span>`;
+        errorEl.innerHTML = `❌ 查無此班級代碼【<strong>${sanitized}</strong>】！<br><span style="font-size:14px; font-weight:normal; color:var(--text-secondary);">系統已啟用嚴格開課管制。請向授課老師確認代碼，或請老師先至「⚙️ 管理後台」登記開課。</span>`;
         errorEl.style.display = 'block';
       }
       return; // 嚴格阻擋！絕不在資料庫建立垃圾空間
@@ -20365,7 +20365,7 @@ class App {
               <div class="admin-student-list-time" title="登入/最後活動時間：${timeObj.full}">
                 <span>⏰</span>
                 <span>${timeObj.relative}</span>
-                <span style="font-size: 13px; opacity: 0.65;">(${timeObj.full.split(' ')[0]})</span>
+                <span style="font-size: 14px; opacity: 0.65;">(${timeObj.full.split(' ')[0]})</span>
               </div>
 
               <div class="admin-student-list-stats">
@@ -20429,7 +20429,7 @@ class App {
                 <div class="admin-student-card-time" title="登入/最後活動時間：${timeObj.full}">
                   <span>⏰</span>
                   <span>${timeObj.relative}</span>
-                  <span style="font-size: 13px; opacity: 0.65;">(${timeObj.full.split(' ')[0]})</span>
+                  <span style="font-size: 14px; opacity: 0.65;">(${timeObj.full.split(' ')[0]})</span>
                 </div>
               </div>
             </div>
@@ -23953,11 +23953,11 @@ class App {
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 12px; text-align: center;">
-                  <div style="font-size: 13px; color: #10b981; font-weight: bold;">已簽到人數</div>
+                  <div style="font-size: 14px; color: #10b981; font-weight: bold;">已簽到人數</div>
                   <div id="checkInLiveSignedCount" style="font-size: 26px; font-weight: bold; color: #10b981;">${signedCount} 人</div>
                 </div>
                 <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 12px; text-align: center;">
-                  <div style="font-size: 13px; color: #2563eb; font-weight: bold;">即時出席率</div>
+                  <div style="font-size: 14px; color: #2563eb; font-weight: bold;">即時出席率</div>
                   <div id="checkInLivePercent" style="font-size: 26px; font-weight: bold; color: #2563eb;">${percent}%</div>
                 </div>
               </div>
@@ -23978,7 +23978,7 @@ class App {
                 </div>
               ` : signedList.map((item, idx) => {
                 const rank = idx + 1;
-                let badge = `<span style="background: var(--bg-card); color: var(--text-secondary); font-size: 12px; font-weight: bold; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border-color);">#${rank}</span>`;
+                let badge = `<span style="background: var(--bg-card); color: var(--text-secondary); font-size: 14px; font-weight: bold; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border-color);">#${rank}</span>`;
                 if (rank === 1) badge = `<span style="font-size: 16px;">🥇</span>`;
                 else if (rank === 2) badge = `<span style="font-size: 16px;">🥈</span>`;
                 else if (rank === 3) badge = `<span style="font-size: 16px;">🥉</span>`;
@@ -23992,7 +23992,7 @@ class App {
                     <img src="${avatar}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color);">
                     <div style="display: flex; flex-direction: column;">
                       <span style="font-size: 14px; font-weight: bold; color: var(--text-primary); white-space: nowrap;">${this.escapeHtml(item.name || '同學')}</span>
-                      <span style="font-size: 12px; color: var(--text-muted); white-space: nowrap;">${timeStr}</span>
+                      <span style="font-size: 14px; color: var(--text-muted); white-space: nowrap;">${timeStr}</span>
                     </div>
                   </div>
                 `;
@@ -24047,7 +24047,7 @@ class App {
                 <input type="radio" name="checkInModeRadio" value="new" ${!preferMakeup ? 'checked' : ''} style="margin-top: 3px; cursor: pointer;">
                 <div>
                   <span style="font-weight: bold;">🆕 全新一輪簽到（全員重新簽到）</span>
-                  <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                  <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">
                     清空前次簽到狀態，所有同學手機/平板皆需重新輸入 4 位驗證碼（適合新一節課或重新抽查點名）。
                   </div>
                 </div>
@@ -24056,7 +24056,7 @@ class App {
                 <input type="radio" name="checkInModeRadio" value="makeup" ${preferMakeup ? 'checked' : ''} ${!hasPreviousRecords ? 'disabled' : ''} style="margin-top: 3px; cursor: ${hasPreviousRecords ? 'pointer' : 'not-allowed'};">
                 <div>
                   <span style="font-weight: bold;">🔄 補簽模式（保留前次已簽到名冊）</span>
-                  <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                  <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">
                     剛才已簽到同學維持出席（無需重複輸入與領點）；僅讓尚未簽到的遲到或斷線同學輸入新驗證碼補簽。
                   </div>
                 </div>
@@ -24131,10 +24131,10 @@ class App {
                 const rank = idx + 1;
                 const timeStr = item.time ? new Date(item.time).toLocaleTimeString('zh-TW', { hour12: false }) : '';
                 return `
-                  <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 8px; font-size: 13px;">
+                  <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 8px; font-size: 14px;">
                     <span style="font-weight: bold; color: var(--accent-color);">#${rank}</span>
                     <span style="font-weight: bold; color: var(--text-primary);">${this.escapeHtml(item.name || '同學')}</span>
-                    <span style="color: var(--text-muted); font-size: 12px;">${timeStr}</span>
+                    <span style="color: var(--text-muted); font-size: 14px;">${timeStr}</span>
                   </div>
                 `;
               }).join('')}
@@ -25150,7 +25150,7 @@ class App {
                 <label style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; background: ${isChecked ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-input)'}; border: 1px solid ${isChecked ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-color)'}; cursor: pointer; user-select: none; margin: 0; transition: all 0.15s;">
                   <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="window.app && window.app.adminToggleSelectPointsStudent('${safeUid}', this.checked)" style="width: 16px; height: 16px; accent-color: #f59e0b; cursor: pointer;">
                   <div style="flex-shrink: 0;">${av}</div>
-                  <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: bold; color: var(--text-primary);" title="${this.escapeHtml(s.name)}">
+                  <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: bold; color: var(--text-primary);" title="${this.escapeHtml(s.name)}">
                     ${this.escapeHtml(s.name)}
                   </div>
                 </label>
@@ -27024,10 +27024,10 @@ class App {
     }
 
     const statusBadgeMap = {
-      present: '<span style="font-size: 13px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35);">🟢 出席</span>',
-      late: '<span style="font-size: 13px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35);">🟡 遲到</span>',
-      leave: '<span style="font-size: 13px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35);">🔵 請假</span>',
-      absent: '<span style="font-size: 13px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35);">🔴 缺席</span>'
+      present: '<span style="font-size: 14px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35);">🟢 出席</span>',
+      late: '<span style="font-size: 14px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35);">🟡 遲到</span>',
+      leave: '<span style="font-size: 14px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35);">🔵 請假</span>',
+      absent: '<span style="font-size: 14px; font-weight: bold; padding: 2px 8px; border-radius: 8px; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35);">🔴 缺席</span>'
     };
 
     container.innerHTML = list.map(item => {
@@ -27043,7 +27043,7 @@ class App {
               <div style="font-weight: bold; font-size: 14px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis;" title="${this.escapeHtml(item.name)}">
                 ${this.escapeHtml(item.name)}
               </div>
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" title="${timeStr}">
+              <div style="font-size: 14px; color: var(--text-muted); margin-top: 2px;" title="${timeStr}">
                 ${item.checkInTime ? `⏰ ${timeStr.slice(11)}` : '未打卡'}
               </div>
             </div>
@@ -28328,8 +28328,8 @@ class App {
           <span style="font-size: 14px; font-weight: 600; color: var(--text-primary);">
             ${displayName}
           </span>
-          ${isCurrent ? '<span style="font-size: 13px; background: var(--success-color); color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold;">目前所在</span>' : ''}
-          <span style="font-size: 13px; color: var(--text-secondary);">${dateStr}</span>
+          ${isCurrent ? '<span style="font-size: 14px; background: var(--success-color); color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold;">目前所在</span>' : ''}
+          <span style="font-size: 14px; color: var(--text-secondary);">${dateStr}</span>
         </div>
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="class-action-btn" onclick="window.app.adminSwitchToClass('${cls.code}')" style="font-size: 14px; padding: 4px 8px;" title="立即切換至此班級">
@@ -28912,12 +28912,12 @@ class App {
 
     if (container) {
       if (targets.length === 0) {
-        container.innerHTML = `<div style="font-size: 12px; color: var(--text-secondary); padding: 8px;">目前無其他可用的目標班級。</div>`;
+        container.innerHTML = `<div style="font-size: 14px; color: var(--text-secondary); padding: 8px;">目前無其他可用的目標班級。</div>`;
       } else {
         container.innerHTML = targets.map(tgt => {
           const labelText = tgt.code ? `${tgt.code} ${tgt.name && tgt.name !== tgt.code ? `(${tgt.name})` : ''}` : tgt.name;
           return `
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer; user-select: none;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 6px 12px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer; user-select: none;">
               <input type="checkbox" class="quick-copy-target-chk" value="${tgt.code}" style="cursor: pointer;">
               <span style="font-weight: bold; color: var(--text-primary);">${labelText}</span>
             </label>
@@ -29829,7 +29829,7 @@ class App {
     // 短網址 QR Code 提示載入中
     const qrShortDiv = document.getElementById('inviteModalShortQrCode');
     if (qrShortDiv) {
-      qrShortDiv.innerHTML = '<div style="font-size: 13px; color: var(--text-secondary); text-align: center; padding: 12px;">⚡ 短網址產生中...</div>';
+      qrShortDiv.innerHTML = '<div style="font-size: 14px; color: var(--text-secondary); text-align: center; padding: 12px;">⚡ 短網址產生中...</div>';
     }
 
     modal.classList.add('active');
@@ -29859,7 +29859,7 @@ class App {
         inputShort.value = '短網址產生失敗，請複製長網址';
       }
       if (qrShortDiv) {
-        qrShortDiv.innerHTML = '<div style="color: #ef4444; font-size: 12px; font-weight: bold; text-align: center; padding: 12px;">產生失敗<br><span style="font-size: 11px; color: #888; font-weight: normal;">請直接使用長連結</span></div>';
+        qrShortDiv.innerHTML = '<div style="color: #ef4444; font-size: 14px; font-weight: bold; text-align: center; padding: 12px;">產生失敗<br><span style="font-size: 14px; color: #888; font-weight: normal;">請直接使用長連結</span></div>';
       }
     }
   }
