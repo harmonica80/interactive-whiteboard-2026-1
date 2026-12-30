@@ -535,7 +535,30 @@ class Quiz {
     }
     // 簡單清理潛在危險的 script 標籤
     const cleaned = String(question).replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-    return `<div class="quiz-question-rendered">${cleaned}</div>`;
+    return `<div class="quiz-question-rendered${this.getQuestionLineClass(cleaned)}">${cleaned}</div>`;
+  }
+
+  // 文字長度（全形字算 1、半形字算 0.5），用來判斷要不要改成長內容的排版
+  textUnits(text) {
+    return Array.from(String(text || '')).reduce((sum, ch) => sum + (ch.charCodeAt(0) < 256 ? 0.5 : 1), 0);
+  }
+
+  // 有圖片或影片、文字只有一行的題目維持置中；其餘題目由 CSS 靠左對齊
+  getQuestionLineClass(html) {
+    if (!/<(img|iframe|video|audio)\b/i.test(html)) return '';
+    const holder = document.createElement('template');
+    holder.innerHTML = html.replace(/<(br|\/?(div|p|h[1-6]|li|ul|ol|blockquote|pre))\b[^>]*>/gi, '\n');
+    const lines = holder.content.textContent.split('\n').map(line => line.trim()).filter(Boolean);
+    if (lines.length !== 1) return '';
+    const units = this.textUnits(lines[0]) * (/<h[1-3]\b/i.test(html) ? 1.5 : 1);
+    return units <= 16 ? ' is-single-line' : (units <= 48 ? ' is-single-line-wide' : '');
+  }
+
+  // 任一選項超過 12 個字就改用直排（等寬、靠左、加編號）；圖片選項維持原本排法
+  hasLongOptions(options) {
+    const list = Array.isArray(options) ? options : [];
+    if (list.some(opt => opt && typeof opt === 'object' && opt.image)) return false;
+    return list.some(opt => this.textUnits(this.getOptionLabel(opt)) > 12);
   }
 
   // 選項文字/圖片標籤渲染
@@ -602,6 +625,8 @@ class Quiz {
       if (answerOptions) {
         answerOptions.style.display = 'block';
         const quizOpts = Array.isArray(this.currentQuiz.options) ? this.currentQuiz.options : [];
+        const isLong = this.hasLongOptions(quizOpts);
+        const optNumber = (i) => (isLong ? `<span class="answer-option-no">${i + 1}.</span>` : '');
         if (isMatching) {
           answerOptions.innerHTML = `
             <div id="quizMatchingBoardContainer" style="margin-top: 14px;"></div>
@@ -623,12 +648,13 @@ class Quiz {
           }
         } else if (isMultiple) {
           answerOptions.innerHTML = `
-            <div class="answer-options-container multiple-choice-container" style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+            <div class="answer-options-container multiple-choice-container${isLong ? ' is-long' : ''}" style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
               ${quizOpts.map((opt, i) => {
                 const isImg = typeof opt === 'object' && opt !== null && !!opt.image;
                 return `
                   <label class="answer-option-multiple ${isImg ? 'option-has-img' : ''}" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; user-select: none; transition: all 0.2s ease;">
                     <input type="checkbox" class="quiz-multiple-checkbox" value="${i}" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--accent-color); flex-shrink: 0;">
+                    ${optNumber(i)}
                     <div style="flex: 1; text-align: ${isImg ? 'center' : 'left'};">
                       ${this.renderOptionButtonHtml(opt, i)}
                     </div>
@@ -642,12 +668,12 @@ class Quiz {
           `;
         } else {
           answerOptions.innerHTML = `
-            <div class="answer-options-container">
+            <div class="answer-options-container${isLong ? ' is-long' : ''}">
               ${quizOpts.map((opt, i) => {
                 const isImg = typeof opt === 'object' && opt !== null && !!opt.image;
                 return `
                   <button class="answer-option ${isImg ? 'option-has-img' : ''}" onclick="window.quiz.submitAnswer(${i})">
-                    ${this.renderOptionButtonHtml(opt, i)}
+                    ${optNumber(i)}${this.renderOptionButtonHtml(opt, i)}
                   </button>
                 `;
               }).join('')}
@@ -734,13 +760,17 @@ class Quiz {
     const quizKey = String(this.currentQuiz?.startTime || '');
     if (this._answerRevealQuizKey !== quizKey) { this._answerRevealQuizKey = quizKey; this._answerPeeking = false; }
     const hideAnswers = isTeacherView && !isFinal && hasAnswerKey;
-    const plainLabel = (it) => (it.answerPart !== undefined ? `${it.labelLeft} 🔗 ${hideAnswers ? '？？？' : it.answerPart}` : it.label);
+    // 長選項：編號與作答畫面一致，文字可換行，長條移到文字下方
+    const isLongOptions = quizType !== 'matching' && this.hasLongOptions(items.map(it => (it.isImg ? { image: it.image } : it.label)));
+    const isLong = items.some(it => this.textUnits(it.label) > 12);
+    const labelNo = (it) => (isLongOptions ? `${items.indexOf(it) + 1}. ` : '');
+    const plainLabel = (it) => (it.answerPart !== undefined ? `${it.labelLeft} 🔗 ${hideAnswers ? '？？？' : it.answerPart}` : labelNo(it) + it.label);
     const labelHtml = (it) => (it.answerPart !== undefined
       ? `${this.escapeHtml(it.labelLeft)} 🔗 <span class="quiz-correct-text">${this.escapeHtml(it.answerPart)}</span><span class="quiz-answer-mask-inline">？？？</span>`
-      : this.escapeHtml(it.label));
+      : (isLongOptions ? `<span class="result-label-no">${labelNo(it)}</span>` : '') + this.escapeHtml(it.label));
 
     // 頂部狀態與即時圖表切換工具列
-    let html = `<div class="quiz-results-wrap${hideAnswers ? ' quiz-answer-hidden' : ''}${hideAnswers && this._answerPeeking ? ' is-peeking' : ''}">
+    let html = `<div class="quiz-results-wrap${isLong ? ' is-long' : ''}${hideAnswers ? ' quiz-answer-hidden' : ''}${hideAnswers && this._answerPeeking ? ' is-peeking' : ''}">
       <div style="padding: 10px 14px; background: var(--bg-input); border-radius: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div>
           <div style="font-weight: bold; color: var(--text-primary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
@@ -814,7 +844,7 @@ class Quiz {
               const pct = totalVotesSum > 0 ? Math.round((it.count / totalVotesSum) * 100) : 0;
               return `
                 <div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,0.02);">
-                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <div class="quiz-legend-label" style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                     <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: ${color}; flex-shrink: 0;"></span>
                     ${it.isImg ? `<img src="${it.image}" style="width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0;">` : ''}
                     <span style="font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(plainLabel(it))}">${labelHtml(it)}</span>

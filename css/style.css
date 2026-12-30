@@ -1075,15 +1075,28 @@ textarea {
   display: block;
 }
 
-/* 學生端題目內容渲染 */
+/* 學生端題目內容渲染：區塊寬度隨內容縮放並置中，一行的題目看起來置中，多行則靠左對齊 */
 .quiz-question-rendered {
+  width: fit-content;
+  max-width: min(100%, 900px);
   font-size: 17px;
   font-weight: bold;
   color: var(--text-primary);
-  text-align: center;
+  text-align: left;
   line-height: 1.6;
   word-break: break-word;
-  margin: 8px 0;
+  margin: 8px auto;
+}
+.quiz-question-rendered:has(iframe, video) {
+  width: 100%;
+}
+.quiz-question-rendered.is-single-line {
+  text-align: center;
+}
+@media (min-width: 1000px) {
+  .quiz-question-rendered.is-single-line-wide {
+    text-align: center;
+  }
 }
 .quiz-question-rendered img {
   max-width: min(100%, 480px);
@@ -2729,6 +2742,61 @@ body:has(.video-quiz-overlay:not(#vqQuestionOverlay)[style*="display: flex"]) .t
 
 [data-theme="brown"] .answer-option:hover {
   box-shadow: 0 6px 16px rgba(141, 110, 99, 0.25);
+}
+
+/* 長選項：直排、等寬、靠左並加編號 */
+.answer-options-container.is-long {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: fit-content;
+  max-width: min(100%, 900px);
+  margin-left: auto;
+  margin-right: auto;
+}
+.answer-options-container.multiple-choice-container.is-long {
+  width: 100%;
+}
+.answer-options-container.is-long .answer-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 20px;
+  line-height: 1.5;
+  text-align: left;
+}
+.answer-options-container.is-long .answer-option > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.answer-option-no {
+  flex-shrink: 0;
+  font-weight: bold;
+}
+
+/* 長選項的統計：文字在上、長條在下，每條長條起點與長度相同 */
+.quiz-results-wrap.is-long .result-bar {
+  flex-wrap: wrap;
+  row-gap: 4px !important;
+}
+.quiz-results-wrap.is-long .result-label {
+  flex: 1 0 100% !important;
+  min-width: 0;
+  margin-bottom: 0;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.quiz-results-wrap.is-long .quiz-correct-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.quiz-results-wrap.is-long .quiz-legend-label,
+.quiz-results-wrap.is-long .quiz-legend-label > span {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 /* ===== 教師建置指南樣式 ===== */
