@@ -10726,6 +10726,85 @@ body.is-admin-logged-in .floating-student-avatar-container {
   gap: 10px;
 }
 
+.whisper-avatar,
+.whisper-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.whisper-extra:empty {
+  display: none;
+}
+
+.whisper-avatar-mask {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--bg-input);
+  font-size: 18px;
+}
+
+#adminWhispersModal .presentation-tool-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  #adminWhispersModal [id^="btnWhisperFilter"] {
+    padding: 4px 6px !important;
+    gap: 0;
+  }
+}
+
+.whisper-content-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.whisper-content {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.whisper-peek-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-size: 16px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.whisper-peek-btn:hover,
+.whisper-peek-btn.is-peeking {
+  border-color: var(--accent-color);
+}
+
 .whisper-msg-card.is-unread {
   border-left: 5px solid var(--danger-color);
   background: var(--bg-input);

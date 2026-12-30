@@ -21287,17 +21287,150 @@ class App {
       document.body.appendChild(modal);
     }
 
+    // 每次開啟都先遮蔽，避免投影或單一螢幕時被同學看到
+    this.whispersMasked = true;
+    this.initWhisperPeekEvents();
+    this.restartWhisperMaskTimer();
     this.renderAdminWhispersList();
     modal.style.display = 'flex';
     modal.classList.add('active');
   }
 
   closeAdminWhispersModal() {
+    this.endWhisperPeek();
+    this.whispersMasked = true;
+    this.restartWhisperMaskTimer();
     const modal = document.getElementById('adminWhispersModal');
     if (modal) {
       modal.classList.remove('active');
       modal.style.display = 'none';
     }
+  }
+
+  // 顯示／遮蔽全部悄悄話
+  toggleWhispersMask() {
+    if (!this.isAdmin) return;
+    this.whispersMasked = !this.whispersMasked;
+    this.restartWhisperMaskTimer();
+    this.renderAdminWhispersList();
+  }
+
+  // 顯示全部後 30 秒沒有操作就自動恢復遮蔽；捲動、點按或按鍵會重新計時
+  restartWhisperMaskTimer() {
+    clearInterval(this._whisperMaskTimer);
+    this._whisperMaskTimer = null;
+    this._whisperMaskAt = Date.now() + 30000;
+    this.updateWhisperMaskButton();
+    if (this.whispersMasked) return;
+    this._whisperMaskTimer = setInterval(() => {
+      if (Date.now() >= this._whisperMaskAt) this.toggleWhispersMask();
+      else this.updateWhisperMaskButton();
+    }, 1000);
+  }
+
+  // 遮蔽時只顯示大概的時間，避免從傳送時刻推測是哪位同學
+  getWhisperVagueTime(createdAt) {
+    const time = Number(createdAt) || 0;
+    if (!time) return '時間不明';
+    const minutes = (Date.now() - time) / 60000;
+    if (minutes < 10) return '剛才';
+    if (minutes < 60) return '一小時內';
+    const date = new Date(time);
+    const today = new Date();
+    if (date.toDateString() === today.toDateString()) return '今天';
+    today.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return '昨天';
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+
+  updateWhisperMaskButton() {
+    const btn = document.getElementById('btnWhisperMaskToggle');
+    if (!btn) return;
+    const seconds = Math.max(0, Math.ceil((this._whisperMaskAt - Date.now()) / 1000));
+    btn.textContent = this.whispersMasked ? '👁️ 顯示全部' : `🙈 全部遮蔽（${seconds} 秒）`;
+    btn.title = this.whispersMasked
+      ? '目前為遮蔽模式，按下後顯示全部同學的姓名與內容'
+      : '目前為顯示模式，按下後以星號遮蔽姓名與內容；30 秒沒有操作會自動遮蔽';
+    btn.classList.toggle('active', !this.whispersMasked);
+  }
+
+  // 眼睛按鈕：按住時暫時顯示，放開、移出視窗或切換程式時立即恢復遮蔽
+  initWhisperPeekEvents() {
+    const container = document.getElementById('adminWhispersListContainer');
+    if (!container || container.dataset.peekBound) return;
+    container.dataset.peekBound = '1';
+    const start = event => {
+      const btn = event.target.closest('.whisper-peek-btn');
+      if (!btn) return;
+      event.preventDefault();
+      this.endWhisperPeek();
+      this._whisperPeek = { card: btn.closest('.whisper-msg-card'), part: btn.dataset.part, startedAt: Date.now() };
+      btn.classList.add('is-peeking');
+      this.fillWhisperCard(this._whisperPeek.card);
+    };
+    container.addEventListener('pointerdown', event => { if (event.button === 0) start(event); });
+    container.addEventListener('keydown', event => {
+      if ((event.key === ' ' || event.key === 'Enter') && event.target.closest('.whisper-peek-btn')) {
+        event.preventDefault();
+        if (!event.repeat) start(event);
+      }
+    });
+    // 避免手機長按時跳出選單
+    container.addEventListener('contextmenu', event => { if (event.target.closest('.whisper-peek-btn')) event.preventDefault(); });
+    const end = () => this.endWhisperPeek();
+    ['pointerup', 'pointercancel', 'keyup', 'blur'].forEach(type => window.addEventListener(type, end));
+    document.addEventListener('visibilitychange', end);
+
+    const keepShowing = () => {
+      if (this.whispersMasked) return;
+      this._whisperMaskAt = Date.now() + 30000;
+      this.updateWhisperMaskButton();
+    };
+    container.addEventListener('scroll', keepShowing, { passive: true });
+    const modal = document.getElementById('adminWhispersModal');
+    ['pointerdown', 'keydown'].forEach(type => modal.addEventListener(type, keepShowing));
+  }
+
+  endWhisperPeek() {
+    const peek = this._whisperPeek;
+    if (!peek) return;
+    this._whisperPeek = null;
+    peek.card.querySelectorAll('.whisper-peek-btn').forEach(btn => btn.classList.remove('is-peeking'));
+    if (this._whispersRenderPending) this.renderAdminWhispersList();
+    else this.fillWhisperCard(peek.card);
+
+    // 內容按住滿 1 秒視為已看過；短暫誤觸不會變成已讀
+    const id = peek.card.dataset.whisperId;
+    const item = (this.adminWhispersData || {})[id];
+    if (peek.part === 'content' && item && !item.read && Date.now() - peek.startedAt >= 1000) {
+      this.toggleWhisperReadStatus(id, true);
+    }
+  }
+
+  // 依遮蔽狀態填入姓名與內容；遮蔽時頭像、備註與小組也不顯示，星號固定長度，不透露字數
+  fillWhisperCard(card) {
+    const item = (this.adminWhispersData || {})[card.dataset.whisperId];
+    if (!item) return;
+    const visible = part => !this.whispersMasked || (this._whisperPeek?.card === card && this._whisperPeek.part === part);
+    const rawName = item.name || '匿名同學';
+    const showName = visible('name');
+
+    card.querySelector('.whisper-avatar').innerHTML = showName
+      ? this.renderAvatarHtml(this.getUserAvatar(item.uid, rawName, item.avatar), 32)
+      : '<span class="whisper-avatar-mask" aria-hidden="true">🙈</span>';
+    card.querySelector('.whisper-name').textContent = showName ? rawName : '＊＊＊';
+
+    let extraHtml = '';
+    if (showName) {
+      const student = (this.registeredStudents && item.uid && this.registeredStudents[item.uid]) || {};
+      const note = student.note ? String(student.note).trim() : '';
+      if (note) {
+        extraHtml += `<span class="student-note-badge has-note" onclick="window.app.adminQuickEditStudentNote('${this.jsAttr(item.uid || '')}')" title="點擊編輯學生備註">📝 ${this.escapeHtml(note)}</span>`;
+      }
+      if (typeof this.renderStudentGroupBadgeHtml === 'function') extraHtml += this.renderStudentGroupBadgeHtml(item.uid, rawName);
+    }
+    card.querySelector('.whisper-extra').innerHTML = extraHtml;
+    card.querySelector('.whisper-content').textContent = visible('content') ? (item.content || '') : '＊＊＊＊＊＊＊＊＊＊';
   }
 
   setAdminWhispersFilter(filter) {
@@ -21314,6 +21447,10 @@ class App {
   renderAdminWhispersList() {
     const container = document.getElementById('adminWhispersListContainer');
     if (!container) return;
+
+    // 老師正按住眼睛時先不重畫，放開後再更新
+    this._whispersRenderPending = Boolean(this._whisperPeek);
+    if (this._whispersRenderPending) return;
 
     const itemsObj = this.adminWhispersData || {};
     const allItems = Object.entries(itemsObj)
@@ -21356,17 +21493,9 @@ class App {
       const safeUid = this.jsAttr(item.uid || '');
       const rawName = item.name || '匿名同學';
       const safeNameAttr = this.jsAttr(rawName);
-      const avatarHtml = this.renderAvatarHtml(this.getUserAvatar(item.uid, rawName, item.avatar), 32);
       const timeObj = this.formatFullDateTime(item.createdAt);
-
-      // 查找該同學是否有教師備註與所屬小組
-      const regStudent = (this.registeredStudents && item.uid && this.registeredStudents[item.uid]) || {};
-      const studentNote = regStudent.note ? String(regStudent.note).trim() : '';
-      const noteBadgeHtml = studentNote
-        ? `<span class="student-note-badge has-note" onclick="window.app.adminQuickEditStudentNote('${safeUid}')" title="點擊編輯學生備註">📝 ${this.escapeHtml(studentNote)}</span>`
-        : '';
-      const groupBadgeHtml = typeof this.renderStudentGroupBadgeHtml === 'function'
-        ? this.renderStudentGroupBadgeHtml(item.uid, rawName)
+      const peekBtn = (part, label) => this.whispersMasked
+        ? `<button type="button" class="whisper-peek-btn" data-part="${part}" title="按住顯示${label}，放開後恢復遮蔽${part === 'content' ? '；按住滿 1 秒會標為已讀' : ''}" aria-label="按住顯示${label}">👁️</button>`
         : '';
 
       const isRead = Boolean(item.read);
@@ -21375,21 +21504,24 @@ class App {
         : '<span style="background: rgba(255, 59, 48, 0.14); color: var(--danger-color); padding: 2px 8px; border-radius: 10px; font-size: 14px; font-weight: bold;">🔴 未讀</span>';
 
       return `
-        <div class="whisper-msg-card ${isRead ? 'is-read' : 'is-unread'}">
+        <div class="whisper-msg-card ${isRead ? 'is-read' : 'is-unread'}" data-whisper-id="${this.escapeHtml(item.id || '')}">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              ${avatarHtml}
-              <span style="font-size: 15px; font-weight: bold; color: var(--text-primary);">${this.escapeHtml(rawName)}</span>
-              ${noteBadgeHtml}
-              ${groupBadgeHtml}
+              <span class="whisper-avatar"></span>
+              <span class="whisper-name" style="font-size: 15px; font-weight: bold; color: var(--text-primary);"></span>
               ${statusBadge}
+              ${peekBtn('name', '姓名')}
+              <span class="whisper-extra"></span>
             </div>
-            <div style="font-size: 14px; color: var(--text-muted);" title="${timeObj.full}">
-              ⏰ ${timeObj.relative} (${timeObj.full})
+            <div style="font-size: 14px; color: var(--text-muted);">
+              ⏰ ${this.whispersMasked ? this.getWhisperVagueTime(item.createdAt) : `${timeObj.relative} (${timeObj.full})`}
             </div>
           </div>
 
-          <div style="font-size: 15px; color: var(--text-primary); line-height: 1.6; white-space: pre-wrap; word-break: break-word; background: var(--bg-card); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color);">${this.escapeHtml(item.content || '')}</div>
+          <div class="whisper-content-box">
+            ${peekBtn('content', '內容')}
+            <div class="whisper-content"></div>
+          </div>
 
           <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;">
             ${isRead ? `
@@ -21401,7 +21533,7 @@ class App {
                 ✔️ 標為已讀
               </button>
             `}
-            <button type="button" class="presentation-tool-btn" onclick="window.app.rewardSingleActivityStudent('${safeUid}', '${safeNameAttr}', '課堂回饋與提問互動鼓勵')" style="font-size: 14px; padding: 4px 10px; height: 30px; border-radius: 8px;" title="給予此同學 +1 點鼓勵點數">
+            <button type="button" class="presentation-tool-btn" onclick="window.app.rewardWhisperStudent('${safeUid}', '${safeNameAttr}')" style="font-size: 14px; padding: 4px 10px; height: 30px; border-radius: 8px;" title="給予此同學 +1 點鼓勵點數">
               ⭐ 鼓勵加分
             </button>
             <button type="button" class="presentation-tool-btn danger" onclick="window.app.deleteWhisperItem('${safeId}')" style="font-size: 14px; padding: 4px 10px; height: 30px; border-radius: 8px;">
@@ -21411,6 +21543,7 @@ class App {
         </div>
       `;
     }).join('');
+    container.querySelectorAll('.whisper-msg-card').forEach(card => this.fillWhisperCard(card));
   }
 
   async toggleWhisperReadStatus(id, isRead) {
@@ -21444,13 +21577,26 @@ class App {
     }
   }
 
-  async deleteWhisperItem(id) {
+  // 遮蔽時改用不含姓名的批次加分通知，避免通知視窗露出同學姓名
+  async rewardWhisperStudent(uid, name) {
+    if (!this.isAdmin) return;
+    const reason = '課堂回饋與提問互動鼓勵';
+    if (this.whispersMasked) await this.rewardBatchTargets([{ uid, name }], reason);
+    else await this.rewardSingleActivityStudent(uid, name, reason);
+  }
+
+  deleteWhisperItem(id) {
     if (!this.isAdmin || !id) return;
-    try {
-      await db.ref('quiz/whispers/items').child(id).remove();
-    } catch (e) {
-      this.showNotification('錯誤', '刪除失敗：' + e.message);
-    }
+    const remove = async () => {
+      try {
+        await db.ref('quiz/whispers/items').child(id).remove();
+      } catch (e) {
+        this.showNotification('錯誤', '刪除失敗：' + e.message);
+      }
+    };
+    // 遮蔽時看不到是哪一則，先確認再刪除
+    if (this.whispersMasked) this.showConfirmModal('🗑️', '刪除這則悄悄話', '目前為遮蔽模式，看不到姓名與內容。確定要刪除這一則嗎？此操作無法復原。', remove);
+    else remove();
   }
 
   clearAllWhispers(onlyRead = false) {
