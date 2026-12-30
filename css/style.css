@@ -619,6 +619,76 @@ body {
   color: var(--text-muted);
 }
 
+/* 一般次要按鈕：沒有另外設定外觀時，與 preset-btn 一致 */
+.btn-secondary {
+  padding: 5px 10px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* 圖片與影片縮圖卡片內的操作按鈕：字級一致，左右留白較小，避免撐寬卡片 */
+.card-mini-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.card-mini-actions .preset-btn,
+.admin-feature-fullpage .card-mini-actions .preset-btn {
+  padding: 5px 7px !important;
+  font-size: 14px !important;
+}
+
+@media (max-width: 640px) {
+  .preview-item-wrapper .card-mini-actions,
+  .preview-item-wrapper .reactions-bar {
+    max-width: 148px;
+    flex-wrap: wrap;
+  }
+
+  .card-mini-actions .preset-btn,
+  .admin-feature-fullpage .card-mini-actions .preset-btn {
+    padding: 5px 4px !important;
+  }
+
+  .preview-item-wrapper .card-mini-actions {
+    gap: 4px;
+  }
+
+  .preview-item-wrapper .reactions-bar {
+    gap: 2px !important;
+  }
+
+  .preview-item-wrapper .reactions-bar button {
+    min-width: 0 !important;
+    padding: 2px 3px !important;
+    gap: 2px;
+  }
+
+  /* 影片出題的配對題：手機改為左右項目各占一列 */
+  .vq-option-row-item.option-matching-pair {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  .option-matching-pair .matching-pair-link-icon {
+    display: none;
+  }
+
+  .option-matching-pair .matching-left-item,
+  .option-matching-pair .matching-right-item {
+    grid-column: 1;
+  }
+}
+
+/* 沒有另外指定字級的按鈕，不使用瀏覽器預設的 13.33px */
+button {
+  font-size: 14px;
+}
+
 .preset-btns {
   display: flex;
   gap: 6px;

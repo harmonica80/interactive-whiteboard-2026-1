@@ -812,7 +812,7 @@ class App {
     }
     const picked = list.slice(0, 6);
     container.innerHTML = picked.map(name => `
-      <button type="button" class="btn btn-secondary" onclick="window.app.selectCuteAnimalName('${name}')" style="padding: 5px 10px; font-size: 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); cursor: pointer; color: var(--text-primary); font-weight: 500; transition: all 0.2s ease;">
+      <button type="button" class="btn btn-secondary" onclick="window.app.selectCuteAnimalName('${name}')" style="padding: 5px 10px; font-size: 14px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); cursor: pointer; color: var(--text-primary); font-weight: 500; transition: all 0.2s ease;">
         ${name}
       </button>
     `).join('');
@@ -1877,8 +1877,8 @@ class App {
               ${badge}
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-              ${canUploadNew ? `<button type="button" class="preset-btn" onclick="window.app.triggerModalQuestionAttFileSelect()" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer;">🔄 更換檔案</button>` : ''}
-              <button type="button" class="preset-btn" onclick="window.app.removeModalQuestionAtt()" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer;">🗑️ 刪除附件</button>
+              ${canUploadNew ? `<button type="button" class="preset-btn" onclick="window.app.triggerModalQuestionAttFileSelect()" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer;">🔄 更換檔案</button>` : ''}
+              <button type="button" class="preset-btn" onclick="window.app.removeModalQuestionAtt()" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer;">🗑️ 刪除附件</button>
             </div>
           </div>
         </div>
@@ -1886,7 +1886,7 @@ class App {
     } else {
       const removedNotice = hasOrig
         ? `<span style="font-size: 12px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
-           <button type="button" class="preset-btn" onclick="window.app.restoreModalQuestionAtt()" style="padding: 3px 8px; font-size: 11.5px; border-radius: 6px; cursor: pointer;">↩️ 復原原附件</button>`
+           <button type="button" class="preset-btn" onclick="window.app.restoreModalQuestionAtt()" style="padding: 5px 8px; font-size: 14px; border-radius: 6px; cursor: pointer;">↩️ 復原原附件</button>`
         : `<span style="font-size: 12px; color: var(--text-secondary);">📎 目前無附件（最多 1 檔 / 5 MB）</span>`;
 
       attArea.innerHTML = `
@@ -1894,7 +1894,7 @@ class App {
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             ${removedNotice}
           </div>
-          ${canUploadNew ? `<button type="button" class="preset-btn" onclick="window.app.triggerModalQuestionAttFileSelect()" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer;">📎 ${hasOrig ? '選擇新附件' : '新增附件'}</button>` : ''}
+          ${canUploadNew ? `<button type="button" class="preset-btn" onclick="window.app.triggerModalQuestionAttFileSelect()" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer;">📎 ${hasOrig ? '選擇新附件' : '新增附件'}</button>` : ''}
         </div>
       `;
     }
@@ -1987,21 +1987,21 @@ class App {
             ${badge}
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <button type="button" class="preset-btn" onclick="window.app.triggerAdminQuestionAttFileSelect('${id}')" style="padding: 3px 8px; font-size: 11.5px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">🔄 更換檔案</button>
-            <button type="button" class="preset-btn" onclick="window.app.removeAdminQuestionAtt('${id}')" style="padding: 3px 8px; font-size: 11.5px; border-radius: 6px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer; height: auto;">🗑️ 刪除附件</button>
+            <button type="button" class="preset-btn" onclick="window.app.triggerAdminQuestionAttFileSelect('${id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">🔄 更換檔案</button>
+            <button type="button" class="preset-btn" onclick="window.app.removeAdminQuestionAtt('${id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer; height: auto;">🗑️ 刪除附件</button>
           </div>
         </div>
       `;
     } else {
       const infoHtml = hasOrig
         ? `<span style="font-size: 12px; color: var(--danger-color); font-weight: 600;">🗑️ 已標記移除原附件（儲存後生效）</span>
-           <button type="button" class="preset-btn" onclick="window.app.restoreAdminQuestionAtt('${id}')" style="padding: 2px 8px; font-size: 11px; border-radius: 5px; cursor: pointer; height: auto;">↩️ 復原原附件</button>`
+           <button type="button" class="preset-btn" onclick="window.app.restoreAdminQuestionAtt('${id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 5px; cursor: pointer; height: auto;">↩️ 復原原附件</button>`
         : `<span style="font-size: 12px; color: var(--text-secondary);">📎 目前無附件（可附加 1 個檔案，上限 5 MB）</span>`;
 
       container.innerHTML = `
         <div style="padding: 7px 10px; border-radius: 8px; background: rgba(0,0,0,0.02); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">${infoHtml}</div>
-          <button type="button" class="preset-btn" onclick="window.app.triggerAdminQuestionAttFileSelect('${id}')" style="padding: 3px 9px; font-size: 11.5px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">📎 ${hasOrig ? '選擇新附件' : '新增附件'}</button>
+          <button type="button" class="preset-btn" onclick="window.app.triggerAdminQuestionAttFileSelect('${id}')" style="padding: 5px 9px; font-size: 14px; border-radius: 6px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">📎 ${hasOrig ? '選擇新附件' : '新增附件'}</button>
         </div>
       `;
     }
@@ -2067,13 +2067,13 @@ class App {
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
             <span style="font-size: 14px; flex-shrink: 0;">${icon}</span>
-            <span style="font-size: 12px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
-            <span style="font-size: 11px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
+            <span style="font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${this.escapeHtml(name)}">${this.escapeHtml(name)}</span>
+            <span style="font-size: 14px; color: var(--text-secondary); flex-shrink: 0;">(${this.formatQuotaBytes(size)})</span>
             ${badge}
           </div>
           <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
-            <button type="button" class="preset-btn" onclick="window.app.triggerAdminShareAttFileSelect('${id}', ${idx})" style="padding: 2px 7px; font-size: 11px; border-radius: 5px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">🔄 更換</button>
-            <button type="button" class="preset-btn" onclick="window.app.removeAdminShareAtt('${id}', ${idx})" style="padding: 2px 7px; font-size: 11px; border-radius: 5px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer; height: auto;">🗑️ 刪除</button>
+            <button type="button" class="preset-btn" onclick="window.app.triggerAdminShareAttFileSelect('${id}', ${idx})" style="padding: 5px 8px; font-size: 14px; border-radius: 5px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">🔄 更換</button>
+            <button type="button" class="preset-btn" onclick="window.app.removeAdminShareAtt('${id}', ${idx})" style="padding: 5px 8px; font-size: 14px; border-radius: 5px; color: var(--danger-color); border: 1px solid var(--danger-color); background: transparent; cursor: pointer; height: auto;">🗑️ 刪除</button>
           </div>
         </div>
       `;
@@ -2085,13 +2085,13 @@ class App {
     container.innerHTML = `
       <div style="padding: 8px 10px; border-radius: 8px; background: rgba(0,122,255,0.03); border: 1px dashed var(--border-color); display: flex; flex-direction: column; gap: 6px;">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-          <span style="font-size: 12px; font-weight: bold; color: var(--text-secondary);">📎 附件管理（已選 ${list.length} / 3 個檔案，單檔上限 6 MB）</span>
+          <span style="font-size: 14px; font-weight: bold; color: var(--text-secondary);">📎 附件管理（已選 ${list.length} / 3 個檔案，單檔上限 6 MB）</span>
           <div style="display: flex; align-items: center; gap: 6px;">
-            ${(hasOrig && isModified) ? `<button type="button" class="preset-btn" onclick="window.app.restoreAdminShareAtt('${id}')" style="padding: 2px 8px; font-size: 11px; border-radius: 5px; cursor: pointer; height: auto;">↩️ 復原原附件</button>` : ''}
-            ${canAddMore ? `<button type="button" class="preset-btn" onclick="window.app.triggerAdminShareAttFileSelect('${id}', -1)" style="padding: 3px 9px; font-size: 11.5px; border-radius: 5px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">➕ 新增附件</button>` : ''}
+            ${(hasOrig && isModified) ? `<button type="button" class="preset-btn" onclick="window.app.restoreAdminShareAtt('${id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 5px; cursor: pointer; height: auto;">↩️ 復原原附件</button>` : ''}
+            ${canAddMore ? `<button type="button" class="preset-btn" onclick="window.app.triggerAdminShareAttFileSelect('${id}', -1)" style="padding: 5px 9px; font-size: 14px; border-radius: 5px; color: var(--accent-color); border: 1px solid var(--accent-color); background: transparent; cursor: pointer; height: auto;">➕ 新增附件</button>` : ''}
           </div>
         </div>
-        ${list.length > 0 ? `<div style="display: flex; flex-direction: column; gap: 5px;">${rowsHtml}</div>` : `<div style="font-size: 11.5px; color: var(--text-muted);">目前無附件，可點擊右上方「➕ 新增附件」上傳檔案。</div>`}
+        ${list.length > 0 ? `<div style="display: flex; flex-direction: column; gap: 5px;">${rowsHtml}</div>` : `<div style="font-size: 14px; color: var(--text-muted);">目前無附件，可點擊右上方「➕ 新增附件」上傳檔案。</div>`}
       </div>
     `;
   }
@@ -4516,7 +4516,7 @@ class App {
       } else {
         textEl.innerHTML = `
           <div id="notifyProgressMessage" style="margin-bottom: 10px;">${message}</div>
-          <button id="cancelVideoCompressBtn" style="
+          <button class="preset-btn" id="cancelVideoCompressBtn" style="
             margin: 10px auto 0;
             padding: 8px 20px;
             background: var(--danger-color);
@@ -4525,7 +4525,7 @@ class App {
             border-radius: 8px;
             cursor: pointer;
             font-weight: bold;
-            font-size: 13px;
+            font-size: 14px;
             display: block;
             box-shadow: 0 2px 5px rgba(0,0,0,0.2);
             transition: background 0.2s;
@@ -5272,8 +5272,8 @@ class App {
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditVideoFolder('${f.id}')" style="background: var(--accent-color); color: white; border: none; padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">編輯</button>
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteVideoFolder('${f.id}')" style="background: var(--danger-color); color: white; border: none; padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">刪除</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditVideoFolder('${f.id}')" style="background: var(--accent-color); color: white; border: none; padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer;">編輯</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteVideoFolder('${f.id}')" style="background: var(--danger-color); color: white; border: none; padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer;">刪除</button>
         </div>
       </div>
     `).join('');
@@ -5423,21 +5423,21 @@ class App {
 
     const renderAdminVideoItemHtml = (vid) => `
       <div class="preview-item-wrapper" style="display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(0,0,0,0.02); padding: 8px; border-radius: 12px; border: 1px solid var(--border-color); position: relative; margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 4px;">
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; gap: 6px; margin-bottom: 4px;">
           <input type="checkbox" class="admin-select-video" value="${vid.id}" onchange="window.app.updateBatchSelectCount()" style="width: 14px; height: 14px; margin: 0; cursor: pointer;">
-          <div style="display: flex; gap: 4px;">
-            <button onclick="window.app.openSingleItemCopyModal('videos', '${vid.id}')" style="background: var(--bg-card); border: 1px solid var(--accent-color); color: var(--accent-color); padding: 2px 6px; border-radius: 4px; font-size: 10px; cursor: pointer; font-weight: bold;" title="複製此影片至其他班級">📤 複製</button>
-            <button onclick="window.app.broadcastVideo('${vid.id}')" style="background: var(--accent-color); color: white; border: none; padding: 2px 6px; border-radius: 4px; font-size: 10px; cursor: pointer; font-weight: bold;" title="廣播播放此影片到學生端螢幕">📢 廣播</button>
+          <div class="card-mini-actions">
+            <button class="preset-btn" onclick="window.app.openSingleItemCopyModal('videos', '${vid.id}')" style="background: var(--bg-card); border: 1px solid var(--accent-color); color: var(--accent-color); padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: bold;" title="複製此影片至其他班級">📤 複製</button>
+            <button class="preset-btn" onclick="window.app.broadcastVideo('${vid.id}')" style="background: var(--accent-color); color: white; border: none; padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: bold;" title="廣播播放此影片到學生端螢幕">📢 廣播</button>
           </div>
         </div>
         <div class="preview-item video-item" style="cursor: pointer; margin: 0; position: relative;">
           <img src="${this.escapeHtml(getThumbnailUrl(vid))}" onclick="window.app.showVideoModal('${vid.id}')" alt="${this.escapeHtml(vid.filename)}" style="width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border-color);">
           <button onclick="deleteVideo('${vid.id}')" title="刪除影片" style="
             position: absolute; top: -6px; right: -6px;
-            width: 20px; height: 20px; border: none;
+            width: 24px; height: 24px; border: none;
             background: var(--danger-color); color: white;
             border-radius: 50%; cursor: pointer;
-            font-size: 10px; display: flex;
+            font-size: 14px; display: flex;
             align-items: center; justify-content: center;
             box-shadow: 0 1px 3px rgba(0,0,0,0.3);
             z-index: 5;
@@ -5465,8 +5465,8 @@ class App {
                 <label style="font-size: 11px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none; margin: 0;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderVideos('${f.id}', this.checked)" style="width: 12px; height: 12px; margin: 0;"> 全選
                 </label>
-                <button type="button" onclick="window.app.deleteSelectedFolderVideos('${f.id}')" style="background: var(--danger-color); color: white; border: none; padding: 2px 6px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: bold;">🗑️ 刪除選取</button>
-                <button type="button" class="folder-toggle-btn" style="background: transparent; border: none; font-size: 12px; color: var(--accent-color); font-weight: bold;">${isCollapsed ? '展開' : '折疊'}</button>
+                <button class="preset-btn" type="button" onclick="window.app.deleteSelectedFolderVideos('${f.id}')" style="background: var(--danger-color); color: white; border: none; padding: 5px 8px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: bold;">🗑️ 刪除選取</button>
+                <button type="button" class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; color: var(--accent-color); font-weight: bold;">${isCollapsed ? '展開' : '折疊'}</button>
               </div>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 12px; background: var(--bg-card);">
@@ -5544,8 +5544,8 @@ class App {
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditQuestionFolder('${f.id}')" style="color: var(--accent-color); border-color: var(--accent-color); padding: 2px 6px; font-size: 11px; margin: 0; background: transparent; cursor: pointer;">編輯</button>
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteQuestionFolder('${f.id}')" style="color: var(--danger-color); border-color: var(--danger-color); padding: 2px 6px; font-size: 11px; margin: 0; background: transparent; cursor: pointer;">刪除</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditQuestionFolder('${f.id}')" style="color: var(--accent-color); border-color: var(--accent-color); padding: 5px 8px; font-size: 14px; margin: 0; background: transparent; cursor: pointer;">編輯</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteQuestionFolder('${f.id}')" style="color: var(--danger-color); border-color: var(--danger-color); padding: 5px 8px; font-size: 14px; margin: 0; background: transparent; cursor: pointer;">刪除</button>
         </div>
       </div>
     `).join('');
@@ -5603,8 +5603,8 @@ class App {
                 </div>
                 ${isOwner ? `
                   <div class="comment-owner-actions" style="display: inline-flex; gap: 4px;">
-                    <button type="button" onclick="event.stopPropagation(); window.app.editCommentPrompt('${type}', '${itemId}', '${c.id}', ${JSON.stringify(c.text || '')})" title="修改留言" style="background: transparent; border: none; cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 4px;">✏️</button>
-                    <button type="button" onclick="event.stopPropagation(); window.app.deleteMyComment('${type}', '${itemId}', '${c.id}')" title="刪除留言" style="background: transparent; border: none; cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 4px; color: var(--danger-color);">🗑️</button>
+                    <button type="button" onclick="event.stopPropagation(); window.app.editCommentPrompt('${type}', '${itemId}', '${c.id}', ${JSON.stringify(c.text || '')})" title="修改留言" style="background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px;">✏️</button>
+                    <button type="button" onclick="event.stopPropagation(); window.app.deleteMyComment('${type}', '${itemId}', '${c.id}')" title="刪除留言" style="background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; color: var(--danger-color);">🗑️</button>
                   </div>
                 ` : ''}
               </div>
@@ -5823,8 +5823,8 @@ class App {
           📁 ${this.escapeHtml(f.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditImageFolder('${f.id}')" style="color: var(--accent-color); border-color: var(--accent-color); padding: 2px 6px; font-size: 11px; margin: 0; background: transparent; cursor: pointer;">編輯</button>
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteImageFolder('${f.id}')" style="color: var(--danger-color); border-color: var(--danger-color); padding: 2px 6px; font-size: 11px; margin: 0; background: transparent; cursor: pointer;">刪除</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditImageFolder('${f.id}')" style="color: var(--accent-color); border-color: var(--accent-color); padding: 5px 8px; font-size: 14px; margin: 0; background: transparent; cursor: pointer;">編輯</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteImageFolder('${f.id}')" style="color: var(--danger-color); border-color: var(--danger-color); padding: 5px 8px; font-size: 14px; margin: 0; background: transparent; cursor: pointer;">刪除</button>
         </div>
       </div>
     `).join('');
@@ -5887,9 +5887,9 @@ class App {
           <span style="font-size: 15px; font-weight: bold; color: var(--accent-color); display: inline-flex; align-items: center; gap: 6px;">${this.renderAvatarHtml(this.getUserAvatar(q.userId, authorName, q.avatar), 22)}<span>提問者：${this.escapeHtml(authorName)}</span></span>
           ${(isOwner || this.isAdmin) ? `
             <div style="display: inline-flex; gap: 6px;">
-              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('questions', '${q.id}')" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--accent-color); border-color: var(--accent-color);">📤 複製到其他班</button>
-              <button type="button" class="preset-btn" onclick="window.app.editQuestionPrompt('${q.id}')" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; cursor: pointer;">✏️ 修改問題</button>
-              <button type="button" class="preset-btn" onclick="window.app.deleteMyQuestion('${q.id}')" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除問題</button>
+              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('questions', '${q.id}')" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; cursor: pointer; color: var(--accent-color); border-color: var(--accent-color);">📤 複製到其他班</button>
+              <button type="button" class="preset-btn" onclick="window.app.editQuestionPrompt('${q.id}')" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; cursor: pointer;">✏️ 修改問題</button>
+              <button type="button" class="preset-btn" onclick="window.app.deleteMyQuestion('${q.id}')" style="padding: 5px 10px; font-size: 14px; border-radius: 6px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除問題</button>
             </div>
           ` : ''}
         </div>
@@ -6003,9 +6003,9 @@ class App {
           <span style="font-size: 14px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">${this.renderAvatarHtml(this.getUserAvatar(img.userId, img.user, img.avatar), 20)}<span>上傳者：${this.escapeHtml(img.user || '同學')}</span></span>
           ${(isOwnerImg || this.isAdmin) ? `
             <div style="display: inline-flex; gap: 6px;">
-              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('images', '${img.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--accent-color); border: 1px solid var(--accent-color);">📤 複製到其他班</button>
-              <button type="button" class="preset-btn" onclick="window.app.editImagePrompt('${img.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">✏️ 修改檔名</button>
-              <button type="button" class="preset-btn" onclick="window.app.deleteMyImage('${img.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border: 1px solid var(--danger-color); background: var(--bg-card);">🗑️ 刪除圖片</button>
+              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('images', '${img.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--accent-color); border: 1px solid var(--accent-color);">📤 複製到其他班</button>
+              <button type="button" class="preset-btn" onclick="window.app.editImagePrompt('${img.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">✏️ 修改檔名</button>
+              <button type="button" class="preset-btn" onclick="window.app.deleteMyImage('${img.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border: 1px solid var(--danger-color); background: var(--bg-card);">🗑️ 刪除圖片</button>
             </div>
           ` : ''}
         </div>
@@ -6072,20 +6072,20 @@ class App {
     if (container) {
       container.innerHTML = `
         <button ${this.reactionAttrs(img, 'like')} onclick="reactToImage('${img.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
-          <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'like')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">👍</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'like')}</span>
         </button>
         <button ${this.reactionAttrs(img, 'love')} onclick="reactToImage('${img.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
-          <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'love')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">❤️</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'love')}</span>
         </button>
         <button ${this.reactionAttrs(img, 'laugh')} onclick="reactToImage('${img.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
-          <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'laugh')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">😆</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'laugh')}</span>
         </button>
         <button ${this.reactionAttrs(img, 'wow')} onclick="reactToImage('${img.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
-          <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'wow')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">😮</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'wow')}</span>
         </button>
       `;
     }
@@ -6109,9 +6109,9 @@ class App {
           <span style="font-size: 14px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">${this.renderAvatarHtml(this.getUserAvatar(vid.userId, vid.user, vid.avatar), 20)}<span>分享者：${this.escapeHtml(vid.user || '同學')}</span></span>
           ${(isOwnerVid || this.isAdmin) ? `
             <div style="display: inline-flex; gap: 6px;">
-              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('videos', '${vid.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--accent-color); border: 1px solid var(--accent-color);">📤 複製到其他班</button>
-              <button type="button" class="preset-btn" onclick="window.app.editVideoPrompt('${vid.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">✏️ 修改標題</button>
-              <button type="button" class="preset-btn" onclick="window.app.deleteMyVideo('${vid.id}')" style="padding: 2px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border: 1px solid var(--danger-color); background: var(--bg-card);">🗑️ 刪除影片</button>
+              <button type="button" class="preset-btn" onclick="window.app.openSingleItemCopyModal('videos', '${vid.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--accent-color); border: 1px solid var(--accent-color);">📤 複製到其他班</button>
+              <button type="button" class="preset-btn" onclick="window.app.editVideoPrompt('${vid.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">✏️ 修改標題</button>
+              <button type="button" class="preset-btn" onclick="window.app.deleteMyVideo('${vid.id}')" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border: 1px solid var(--danger-color); background: var(--bg-card);">🗑️ 刪除影片</button>
             </div>
           ` : ''}
         </div>
@@ -6208,20 +6208,20 @@ class App {
     if (container) {
       container.innerHTML = `
         <button ${this.reactionAttrs(vid, 'like')} onclick="reactToVideo('${vid.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
-          <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'like')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">👍</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'like')}</span>
         </button>
         <button ${this.reactionAttrs(vid, 'love')} onclick="reactToVideo('${vid.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
-          <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'love')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">❤️</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'love')}</span>
         </button>
         <button ${this.reactionAttrs(vid, 'laugh')} onclick="reactToVideo('${vid.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
-          <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'laugh')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">😆</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'laugh')}</span>
         </button>
         <button ${this.reactionAttrs(vid, 'wow')} onclick="reactToVideo('${vid.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
-          <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-          <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(vid, 'wow')}</span>
+          <span class="reaction-emoji" style="font-size: 14px;">😮</span>
+          <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'wow')}</span>
         </button>
       `;
     }
@@ -8688,9 +8688,9 @@ class App {
               <span class="time">${this.formatTime(q.timestamp)}</span>
               ${(isOwner || this.isAdmin) ? `
                 <div class="item-owner-actions" onclick="event.stopPropagation();" style="display: inline-flex; gap: 4px;">
-                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.openSingleItemCopyModal('questions', '${q.id}');" title="複製此提問至其他班級" style="background: transparent; border: none; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px; color: var(--accent-color);">📤</button>
-                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.editQuestionPrompt('${q.id}');" title="修改提問" style="background: transparent; border: none; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px;">✏️</button>
-                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.deleteMyQuestion('${q.id}');" title="刪除提問" style="background: transparent; border: none; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px; color: var(--danger-color);">🗑️</button>
+                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.openSingleItemCopyModal('questions', '${q.id}');" title="複製此提問至其他班級" style="background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; color: var(--accent-color);">📤</button>
+                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.editQuestionPrompt('${q.id}');" title="修改提問" style="background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px;">✏️</button>
+                  <button class="icon-action-btn" onclick="event.stopPropagation(); window.app.deleteMyQuestion('${q.id}');" title="刪除提問" style="background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; color: var(--danger-color);">🗑️</button>
                 </div>
               ` : ''}
             </div>
@@ -8732,7 +8732,7 @@ class App {
                 📁 ${this.escapeHtml(f.name)} 
                 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
               </span>
-              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 13px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
+              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <ul class="question-list" style="margin: 0; padding: 0; list-style: none;">
@@ -10400,13 +10400,13 @@ class App {
       <div class="admin-share-filter-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; padding: 6px 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <span style="font-size: 12px; font-weight: bold; color: var(--text-secondary);">顯示篩選：</span>
-          <button type="button" class="preset-btn ${activeFilter === 'news' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('news')" style="padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'news' ? 'background: #ff9500; color: #fff; border: 1px solid #ff9500; box-shadow: 0 2px 6px rgba(255, 149, 0, 0.3);' : 'background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);'}">
+          <button type="button" class="preset-btn ${activeFilter === 'news' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('news')" style="padding: 5px 12px; font-size: 14px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'news' ? 'background: #ff9500; color: #fff; border: 1px solid #ff9500; box-shadow: 0 2px 6px rgba(255, 149, 0, 0.3);' : 'background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);'}">
             📢 最新消息 (${newsCount})
           </button>
-          <button type="button" class="preset-btn ${activeFilter === 'materials' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('materials')" style="padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'materials' ? 'background: var(--accent-color); color: #fff; border: 1px solid var(--accent-color); box-shadow: 0 2px 6px rgba(0, 122, 255, 0.3);' : 'background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);'}">
+          <button type="button" class="preset-btn ${activeFilter === 'materials' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('materials')" style="padding: 5px 12px; font-size: 14px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'materials' ? 'background: var(--accent-color); color: #fff; border: 1px solid var(--accent-color); box-shadow: 0 2px 6px rgba(0, 122, 255, 0.3);' : 'background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);'}">
             📚 課程進度與教材 (${materialsCount})
           </button>
-          <button type="button" class="preset-btn ${activeFilter === 'all' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('all')" style="padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'all' ? 'background: var(--text-primary); color: var(--bg-main); border: 1px solid var(--text-primary);' : 'background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color);'}">
+          <button type="button" class="preset-btn ${activeFilter === 'all' ? 'active' : ''}" onclick="window.app.setAdminShareFilter('all')" style="padding: 5px 12px; font-size: 14px; font-weight: bold; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; ${activeFilter === 'all' ? 'background: var(--text-primary); color: var(--bg-main); border: 1px solid var(--text-primary);' : 'background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color);'}">
             全部 (${totalCount})
           </button>
         </div>
@@ -10491,7 +10491,7 @@ class App {
 
     const typeBadgeText = item.type === 'text' ? '💬 文字' : item.type === 'image' ? '🖼️ 圖片' : item.type === 'file' ? '📎 附件檔案' : '🔗 連結';
     const hasAttBadge = (Array.isArray(item.attachments) && item.attachments.length > 0 && item.type !== 'file')
-      ? `<span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; background: rgba(16, 185, 129, 0.12); color: #059669;">📎 含 ${item.attachments.length} 附件</span>`
+      ? `<span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 14px; background: rgba(16, 185, 129, 0.12); color: #059669;">📎 含 ${item.attachments.length} 附件</span>`
       : '';
 
     return `
@@ -10500,15 +10500,15 @@ class App {
           <div class="admin-share-item-info" style="display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0;">
             <input type="checkbox" class="share-select-checkbox" data-id="${item.id}" onchange="window.app.updateBatchShareSelectCount()" style="width: 16px; height: 16px; margin: 2px 0 0 0; cursor: pointer; flex-shrink: 0;">
             <div class="admin-share-item-content" style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-              <div class="admin-share-item-meta" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); gap: 8px;">
+              <div class="admin-share-item-meta" style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--text-muted); gap: 8px;">
                 <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
                   <span style="font-weight: bold; color: var(--accent-color);">${typeBadgeText}</span>
                   ${hasAttBadge}
-                  <span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; ${item.category === 'news' ? 'background: rgba(255,149,0,0.12); color: #ff9500;' : 'background: rgba(0,122,255,0.1); color: var(--accent-color);'}">
+                  <span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 14px; ${item.category === 'news' ? 'background: rgba(255,149,0,0.12); color: #ff9500;' : 'background: rgba(0,122,255,0.1); color: var(--accent-color);'}">
                     ${item.category === 'news' ? '📢 最新消息' : '📚 課程教材'}
                   </span>
                   ${item.showOnLogin ? `
-                    <span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; background: rgba(255, 45, 85, 0.12); color: #ff2d55;">
+                    <span style="padding: 1px 6px; border-radius: 4px; font-weight: bold; font-size: 14px; background: rgba(255, 45, 85, 0.12); color: #ff2d55;">
                       🔔 登入即顯
                     </span>
                   ` : ''}
@@ -10519,51 +10519,51 @@ class App {
             </div>
           </div>
           <div class="admin-share-item-actions" style="display: flex; gap: 4px; flex-shrink: 0; align-items: center;">
-            <button class="preset-btn" onclick="window.app.toggleShareShowOnLogin('${item.id}')" style="background: ${item.showOnLogin ? 'rgba(255, 45, 85, 0.1)' : 'transparent'}; color: ${item.showOnLogin ? '#ff2d55' : 'var(--text-secondary)'}; border: 1px solid ${item.showOnLogin ? '#ff2d55' : 'var(--border-color)'}; padding: 4px 8px; font-size: 11px; border-radius: 4px; height: auto;" title="切換學生登入時是否彈窗顯示">
+            <button class="preset-btn" onclick="window.app.toggleShareShowOnLogin('${item.id}')" style="background: ${item.showOnLogin ? 'rgba(255, 45, 85, 0.1)' : 'transparent'}; color: ${item.showOnLogin ? '#ff2d55' : 'var(--text-secondary)'}; border: 1px solid ${item.showOnLogin ? '#ff2d55' : 'var(--border-color)'}; padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto;" title="切換學生登入時是否彈窗顯示">
               ${item.showOnLogin ? '🔔 登入顯示中' : '🔕 設為登入顯示'}
             </button>
-            <button class="preset-btn" onclick="window.app.openSingleItemCopyModal('teacherShares', '${item.id}')" style="background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 4px 8px; font-size: 11px; border-radius: 4px; height: auto;" title="複製此分享至其他班級">📤 複製</button>
-            <button class="preset-btn" onclick="window.app.adminEditShare('${item.id}')" style="background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 4px 8px; font-size: 11px; border-radius: 4px; height: auto;">✏️ 編輯</button>
-            <button class="preset-btn" onclick="window.app.deleteShareItem('${item.id}')" style="background: var(--danger-color); color: white; border: none; padding: 4px 8px; font-size: 11px; border-radius: 4px; height: auto;">刪除</button>
+            <button class="preset-btn" onclick="window.app.openSingleItemCopyModal('teacherShares', '${item.id}')" style="background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto;" title="複製此分享至其他班級">📤 複製</button>
+            <button class="preset-btn" onclick="window.app.adminEditShare('${item.id}')" style="background: transparent; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto;">✏️ 編輯</button>
+            <button class="preset-btn" onclick="window.app.deleteShareItem('${item.id}')" style="background: var(--danger-color); color: white; border: none; padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto;">刪除</button>
           </div>
         </div>
         
         <!-- 內嵌編輯區塊 -->
         <div id="share-edit-${item.id}" style="display: none; padding: 8px; background: rgba(0,0,0,0.02); border-radius: 6px; margin-top: 4px; width: 100%; box-sizing: border-box;">
           ${item.type === 'text' ? `
-            <textarea id="share-edit-content-${item.id}" style="width: 100%; min-height: 60px; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px; box-sizing: border-box; resize: vertical;">${this.escapeHtml(item.content)}</textarea>
+            <textarea id="share-edit-content-${item.id}" style="width: 100%; min-height: 60px; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box; resize: vertical;">${this.escapeHtml(item.content)}</textarea>
           ` : item.type === 'link' ? `
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <input type="text" id="share-edit-title-${item.id}" value="${this.escapeHtml(item.title || '')}" placeholder="連結標題" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px; box-sizing: border-box;">
-              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.content)}" placeholder="連結網址" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px; box-sizing: border-box;">
+              <input type="text" id="share-edit-title-${item.id}" value="${this.escapeHtml(item.title || '')}" placeholder="連結標題" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box;">
+              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.content)}" placeholder="連結網址" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box;">
             </div>
           ` : item.type === 'file' ? `
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.title || item.content || '')}" placeholder="附件分享標題或說明" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px; box-sizing: border-box;">
+              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.title || item.content || '')}" placeholder="附件分享標題或說明" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box;">
             </div>
           ` : `
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.content)}" placeholder="圖片 URL (Base64 或遠端網址)" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px; box-sizing: border-box;">
+              <input type="text" id="share-edit-content-${item.id}" value="${this.escapeHtml(item.content)}" placeholder="圖片 URL (Base64 或遠端網址)" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box;">
             </div>
           `}
           <div id="share-edit-att-area-${item.id}" style="margin-top: 8px;"></div>
           <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <div style="display: flex; align-items: center; gap: 4px;">
-                <label style="font-size: 12px; color: var(--text-secondary); font-weight: bold;">所屬分頁：</label>
-                <select id="share-edit-category-${item.id}" style="padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 12px;">
+                <label style="font-size: 14px; color: var(--text-secondary); font-weight: bold;">所屬分頁：</label>
+                <select id="share-edit-category-${item.id}" style="padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px;">
                   <option value="news" ${item.category === 'news' ? 'selected' : ''}>📢 最新消息</option>
                   <option value="materials" ${item.category !== 'news' ? 'selected' : ''}>📚 課程進度與教材</option>
                 </select>
               </div>
-              <label style="font-size: 12px; color: #ff2d55; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+              <label style="font-size: 14px; color: #ff2d55; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                 <input type="checkbox" id="share-edit-show-on-login-${item.id}" ${item.showOnLogin ? 'checked' : ''} style="cursor: pointer; accent-color: #ff2d55;">
                 🔔 於登入時顯示
               </label>
             </div>
             <div style="display: flex; gap: 6px;">
-              <button id="share-save-btn-${item.id}" onclick="window.app.adminSaveShare('${item.id}')" style="background: var(--accent-color); color: white; border: none; padding: 4px 10px; font-size: 11px; border-radius: 4px; font-weight: bold; cursor: pointer;">💾 儲存</button>
-              <button onclick="window.app.adminCancelEditShare('${item.id}')" style="background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 4px 10px; font-size: 11px; border-radius: 4px; cursor: pointer;">取消</button>
+              <button class="preset-btn" id="share-save-btn-${item.id}" onclick="window.app.adminSaveShare('${item.id}')" style="background: var(--accent-color); color: white; border: none; padding: 5px 10px; font-size: 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">💾 儲存</button>
+              <button class="preset-btn" onclick="window.app.adminCancelEditShare('${item.id}')" style="background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 5px 10px; font-size: 14px; border-radius: 4px; cursor: pointer;">取消</button>
             </div>
           </div>
         </div>
@@ -10681,7 +10681,7 @@ class App {
           <div style="font-size: 14.5px; line-height: 1.6; color: var(--text-primary); white-space: pre-wrap; word-break: break-word;">${this.linkify ? this.linkify(item.content) : this.escapeHtml(item.content)}</div>
           ${attachmentsHtml}
           <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
-            <button class="preset-btn" onclick="window.app.copyShareText(\`${this.escapeQuote(item.content)}\`)" style="font-size: 12px; padding: 4px 10px; background: rgba(0,122,255,0.1); color: var(--accent-color); border: 1px solid var(--accent-color); border-radius: 6px; cursor: pointer;">📋 複製文字</button>
+            <button class="preset-btn" onclick="window.app.copyShareText(\`${this.escapeQuote(item.content)}\`)" style="font-size: 14px; padding: 5px 10px; background: rgba(0,122,255,0.1); color: var(--accent-color); border: 1px solid var(--accent-color); border-radius: 6px; cursor: pointer;">📋 複製文字</button>
           </div>
         `;
       } else if (item.type === 'link') {
@@ -10726,7 +10726,7 @@ class App {
               ${folderName ? `<span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">📁 ${this.escapeHtml(folderName)}</span>` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
-              <button class="preset-btn" onclick="window.app.goToTeacherSharesPanel('${isNews ? 'news' : 'materials'}')" style="font-size: 11px; padding: 2px 8px; background: transparent; color: ${isNews ? '#ff9500' : 'var(--accent-color)'}; border: 1px solid ${isNews ? '#ff9500' : 'var(--accent-color)'}; border-radius: 4px; cursor: pointer;">
+              <button class="preset-btn" onclick="window.app.goToTeacherSharesPanel('${isNews ? 'news' : 'materials'}')" style="font-size: 14px; padding: 5px 8px; background: transparent; color: ${isNews ? '#ff9500' : 'var(--accent-color)'}; border: 1px solid ${isNews ? '#ff9500' : 'var(--accent-color)'}; border-radius: 4px; cursor: pointer;">
                 前往${isNews ? '最新消息' : '教材'} ➔
               </button>
               <span style="font-size: 11px; color: var(--text-muted);">${timeStr}</span>
@@ -10870,8 +10870,8 @@ class App {
           📁 ${this.escapeHtml(folder.name)}
         </span>
         <div style="display: flex; gap: 4px; align-items: center;">
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditShareFolder('${folder.id}')" style="background: var(--accent-color); color: white; border: none; padding: 2px 6px; font-size: 11px; border-radius: 4px; height: auto; cursor: pointer;">編輯</button>
-          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteShareFolder('${folder.id}')" style="background: var(--danger-color); color: white; border: none; padding: 2px 6px; font-size: 11px; border-radius: 4px; height: auto; cursor: pointer;">刪除</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminEditShareFolder('${folder.id}')" style="background: var(--accent-color); color: white; border: none; padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto; cursor: pointer;">編輯</button>
+          <button class="preset-btn" onclick="event.stopPropagation(); window.app.adminDeleteShareFolder('${folder.id}')" style="background: var(--danger-color); color: white; border: none; padding: 5px 8px; font-size: 14px; border-radius: 4px; height: auto; cursor: pointer;">刪除</button>
         </div>
       </div>
     `).join('');
@@ -11102,28 +11102,28 @@ class App {
             <span>${this.escapeHtml(authorName)}</span>
           </div>
           ${(isOwner || this.isAdmin) ? `
-            <div style="display: flex; gap: 6px;" onclick="event.stopPropagation();">
-              <button class="preset-btn" onclick="event.stopPropagation(); window.app.openSingleItemCopyModal('images', '${img.id}');" style="padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; color: var(--accent-color); border-color: var(--accent-color);">📤 複製</button>
-              <button class="preset-btn" onclick="event.stopPropagation(); window.app.editImagePrompt('${img.id}');" style="padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer;">✏️ 檔名</button>
-              <button class="preset-btn" onclick="event.stopPropagation(); window.app.deleteMyImage('${img.id}');" style="padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除</button>
+            <div class="card-mini-actions" onclick="event.stopPropagation();">
+              <button class="preset-btn" onclick="event.stopPropagation(); window.app.openSingleItemCopyModal('images', '${img.id}');" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--accent-color); border-color: var(--accent-color);">📤 複製</button>
+              <button class="preset-btn" onclick="event.stopPropagation(); window.app.editImagePrompt('${img.id}');" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer;">✏️ 檔名</button>
+              <button class="preset-btn" onclick="event.stopPropagation(); window.app.deleteMyImage('${img.id}');" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除</button>
             </div>
           ` : ''}
           <div class="reactions-bar" style="margin-top: 0; justify-content: center; gap: 4px;">
             <button ${this.reactionAttrs(img, 'like')} onclick="reactToImage('${img.id}', 'like')\" style="min-width: 32px; padding: 2px 6px;" title="讚">
-              <span class="reaction-emoji" style="font-size: 11px;">👍</span>
-              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'like')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">👍</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'like')}</span>
             </button>
             <button ${this.reactionAttrs(img, 'love')} onclick="reactToImage('${img.id}', 'love')\" style="min-width: 32px; padding: 2px 6px;" title="愛心">
-              <span class="reaction-emoji" style="font-size: 11px;">❤️</span>
-              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'love')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">❤️</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'love')}</span>
             </button>
             <button ${this.reactionAttrs(img, 'laugh')} onclick="reactToImage('${img.id}', 'laugh')\" style="min-width: 32px; padding: 2px 6px;" title="大笑">
-              <span class="reaction-emoji" style="font-size: 11px;">😆</span>
-              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'laugh')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">😆</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'laugh')}</span>
             </button>
             <button ${this.reactionAttrs(img, 'wow')} onclick="reactToImage('${img.id}', 'wow')\" style="min-width: 32px; padding: 2px 6px;" title="驚訝">
-              <span class="reaction-emoji" style="font-size: 11px;">😮</span>
-              <span class="reaction-count" style="font-size: 9px;">${this.reactionCount(img, 'wow')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">😮</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(img, 'wow')}</span>
             </button>
           </div>
         </div>
@@ -11143,7 +11143,7 @@ class App {
                 📁 ${this.escapeHtml(f.name)} 
                 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
               </span>
-              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 13px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
+              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div class="image-preview" style="margin: 0; padding: 0;">
@@ -11223,27 +11223,27 @@ class App {
             <span>${this.escapeHtml(authorName)}</span>
           </div>
           ${isOwner ? `
-            <div style="display: flex; gap: 6px;" onclick="event.stopPropagation();">
-              <button class="preset-btn" onclick="event.stopPropagation(); window.app.editVideoPrompt('${vid.id}');" style="padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer;">✏️ 標題</button>
-              <button class="preset-btn" onclick="event.stopPropagation(); window.app.deleteMyVideo('${vid.id}');" style="padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除</button>
+            <div class="card-mini-actions" onclick="event.stopPropagation();">
+              <button class="preset-btn" onclick="event.stopPropagation(); window.app.editVideoPrompt('${vid.id}');" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer;">✏️ 標題</button>
+              <button class="preset-btn" onclick="event.stopPropagation(); window.app.deleteMyVideo('${vid.id}');" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; cursor: pointer; color: var(--danger-color); border-color: var(--danger-color);">🗑️ 刪除</button>
             </div>
           ` : ''}
           <div class="reactions-bar" style="margin-top: 0; justify-content: center; gap: 4px; width: 100%; flex-wrap: wrap;">
             <button ${this.reactionAttrs(vid, 'like')} onclick="reactToVideo('${vid.id}', 'like')\" style="min-width: 28px; padding: 2px 4px;" title="讚">
-              <span class="reaction-emoji" style="font-size: 10px;">👍</span>
-              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'like')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">👍</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'like')}</span>
             </button>
             <button ${this.reactionAttrs(vid, 'love')} onclick="reactToVideo('${vid.id}', 'love')\" style="min-width: 28px; padding: 2px 4px;" title="愛心">
-              <span class="reaction-emoji" style="font-size: 10px;">❤️</span>
-              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'love')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">❤️</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'love')}</span>
             </button>
             <button ${this.reactionAttrs(vid, 'laugh')} onclick="reactToVideo('${vid.id}', 'laugh')\" style="min-width: 28px; padding: 2px 4px;" title="大笑">
-              <span class="reaction-emoji" style="font-size: 10px;">😆</span>
-              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'laugh')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">😆</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'laugh')}</span>
             </button>
             <button ${this.reactionAttrs(vid, 'wow')} onclick="reactToVideo('${vid.id}', 'wow')\" style="min-width: 28px; padding: 2px 4px;" title="驚訝">
-              <span class="reaction-emoji" style="font-size: 10px;">😮</span>
-              <span class="reaction-count" style="font-size: 8px;">${this.reactionCount(vid, 'wow')}</span>
+              <span class="reaction-emoji" style="font-size: 14px;">😮</span>
+              <span class="reaction-count" style="font-size: 14px;">${this.reactionCount(vid, 'wow')}</span>
             </button>
           </div>
         </div>
@@ -11263,7 +11263,7 @@ class App {
                 📁 ${this.escapeHtml(f.name)} 
                 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderVideos.length} 個影片)</span>
               </span>
-              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 13px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
+              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div class="image-preview" style="margin: 0; padding: 0;">
@@ -11327,9 +11327,9 @@ class App {
             <span class="time" style="font-size: 11px; color: var(--text-muted); flex-shrink: 0; margin-left: 2px;">${this.formatTime(q.timestamp)}</span>
           </div>
           <div class="admin-q-actions" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <button onclick="window.app.openSingleItemCopyModal('questions', '${q.id}')" title="複製此提問至其他班級" style="width:28px;height:28px;font-size:13px;background:transparent;border:1px solid var(--accent-color);border-radius:6px;cursor:pointer;color:var(--accent-color);">📤</button>
-            <button onclick="adminEditQuestion('${q.id}')" title="編輯問題" style="width:28px;height:28px;font-size:13px;background:transparent;border:1px solid var(--accent-color);border-radius:6px;cursor:pointer;color:var(--accent-color);">✏️</button>
-            <button class="remove-option-btn" onclick="deleteQuestion('${q.id}')" title="刪除問題" style="width: 28px; height: 28px; font-size: 13px;">✕</button>
+            <button onclick="window.app.openSingleItemCopyModal('questions', '${q.id}')" title="複製此提問至其他班級" style="width:28px;height:28px;font-size:14px;background:transparent;border:1px solid var(--accent-color);border-radius:6px;cursor:pointer;color:var(--accent-color);">📤</button>
+            <button onclick="adminEditQuestion('${q.id}')" title="編輯問題" style="width:28px;height:28px;font-size:14px;background:transparent;border:1px solid var(--accent-color);border-radius:6px;cursor:pointer;color:var(--accent-color);">✏️</button>
+            <button class="remove-option-btn" onclick="deleteQuestion('${q.id}')" title="刪除問題" style="width: 28px; height: 28px; font-size: 14px;">✕</button>
           </div>
         </div>
 
@@ -11342,8 +11342,8 @@ class App {
           <textarea id="q-textarea-${q.id}" style="width:100%; min-height:70px; padding:8px; border-radius:8px; border:1px solid var(--accent-color); background:var(--bg-input); color:var(--text-primary); font-size:14px; resize:vertical; box-sizing:border-box;">${this.escapeHtml(q.text)}</textarea>
           <div id="q-edit-att-area-${q.id}" style="margin-top: 8px;"></div>
           <div style="display:flex; gap:8px; margin-top:8px; justify-content:flex-end;">
-            <button id="q-save-btn-${q.id}" onclick="adminSaveQuestion('${q.id}')" style="background:var(--accent-color);color:white;border:none;padding:6px 14px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:13px;">💾 儲存</button>
-            <button onclick="adminCancelEditQuestion('${q.id}')" style="background:var(--bg-input);color:var(--text-secondary);border:1px solid var(--border-color);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;">取消</button>
+            <button class="preset-btn" id="q-save-btn-${q.id}" onclick="adminSaveQuestion('${q.id}')" style="background:var(--accent-color);color:white;border:none;padding:6px 14px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:14px;">💾 儲存</button>
+            <button class="preset-btn" onclick="adminCancelEditQuestion('${q.id}')" style="background:var(--bg-input);color:var(--text-secondary);border:1px solid var(--border-color);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:14px;">取消</button>
           </div>
         </div>
         
@@ -11372,16 +11372,16 @@ class App {
                 📁 ${this.escapeHtml(f.name)} 
                 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderQuestions.length} 個提問)</span>
               </span>
-              <button type="button" class="folder-toggle-btn" style="background: transparent; border: none; font-size: 13px; font-weight: bold; color: var(--accent-color); cursor: pointer; pointer-events: none;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
+              <button type="button" class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer; pointer-events: none;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 10px; width: 100%;">
                 <label style="font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderQuestions('${f.id}', this.checked)" style="width: 14px; height: 14px; margin: 0;"> 全選群組提問
                 </label>
-                <button onclick="window.app.deleteSelectedFolderQuestions('${f.id}')" style="
+                <button class="preset-btn" onclick="window.app.deleteSelectedFolderQuestions('${f.id}')" style="
                   background: var(--danger-color); color: white; border: none;
-                  padding: 4px 8px; border-radius: 6px; font-size: 11px;
+                  padding: 5px 8px; border-radius: 6px; font-size: 14px;
                   cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 4px;
                 ">🗑️ 刪除所選</button>
               </div>
@@ -11451,7 +11451,7 @@ class App {
             width: 24px; height: 24px; border: none;
             background: var(--accent-color); color: white;
             border-radius: 50%; cursor: pointer;
-            font-size: 11px; display: flex;
+            font-size: 14px; display: flex;
             align-items: center; justify-content: center;
             box-shadow: 0 2px 5px rgba(0,0,0,0.3);
             z-index: 5;
@@ -11461,7 +11461,7 @@ class App {
             width: 24px; height: 24px; border: none;
             background: var(--danger-color); color: white;
             border-radius: 50%; cursor: pointer;
-            font-size: 12px; display: flex;
+            font-size: 14px; display: flex;
             align-items: center; justify-content: center;
             box-shadow: 0 2px 5px rgba(0,0,0,0.3);
             z-index: 5;
@@ -11495,16 +11495,16 @@ class App {
                 📁 ${this.escapeHtml(f.name)} 
                 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">(${folderImages.length} 張圖片)</span>
               </span>
-              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 13px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
+              <button class="folder-toggle-btn" style="background: transparent; border: none; font-size: 14px; font-weight: bold; color: var(--accent-color); cursor: pointer;">${isCollapsed ? '▶ 展開' : '▼ 折疊'}</button>
             </div>
             <div class="folder-group-content" style="display: ${isCollapsed ? 'none' : 'block'}; padding: 16px 20px; background: var(--bg-card);">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 10px; width: 100%;">
                 <label style="font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;">
                   <input type="checkbox" class="folder-select-all-checkbox-${f.id}" onchange="window.app.toggleSelectAllFolderImages('${f.id}', this.checked)" style="width: 14px; height: 14px; margin: 0;"> 全選群組圖片
                 </label>
-                <button onclick="window.app.deleteSelectedFolderImages('${f.id}')" style="
+                <button class="preset-btn" onclick="window.app.deleteSelectedFolderImages('${f.id}')" style="
                   background: var(--danger-color); color: white; border: none;
-                  padding: 4px 8px; border-radius: 6px; font-size: 11px;
+                  padding: 5px 8px; border-radius: 6px; font-size: 14px;
                   cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 4px;
                 ">🗑️ 刪除所選</button>
               </div>
@@ -20714,10 +20714,10 @@ class App {
 
       const pointActionHtml = (a.type === 'point' && a.logId) ? `
         <div style="display: inline-flex; align-items: center; gap: 6px; margin-left: auto;">
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminPromptEditPointLog('${safeUid}', '${safeLogId}')" title="編輯此筆點數記錄" style="font-size: 14px; padding: 3px 8px; border-radius: 6px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); cursor: pointer;">
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminPromptEditPointLog('${safeUid}', '${safeLogId}')" title="編輯此筆點數記錄" style="font-size: 14px; padding: 5px 8px; border-radius: 6px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); cursor: pointer;">
             ✏️ 編輯
           </button>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeletePointLog('${safeUid}', '${safeLogId}')" title="刪除此筆點數記錄" style="font-size: 14px; padding: 3px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); cursor: pointer;">
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeletePointLog('${safeUid}', '${safeLogId}')" title="刪除此筆點數記錄" style="font-size: 14px; padding: 5px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); cursor: pointer;">
             🗑️ 刪除
           </button>
         </div>
@@ -24667,7 +24667,7 @@ class App {
       banner.innerHTML = `
         <span style="font-size: 18px;">✅</span>
         <span>您已成功完成本堂課簽到！無需重複輸入 ${status.rewardPoints > 0 ? `（出席獎勵 +${status.rewardPoints} 點由老師端發放）` : ''}</span>
-        <button type="button" class="presentation-tool-btn" onclick="document.getElementById('studentCheckInBanner').style.display='none'" style="background: rgba(255,255,255,0.25); color: #ffffff; border: none; padding: 3px 10px; border-radius: 20px; font-size: 13px; cursor: pointer;">✕ 關閉</button>
+        <button type="button" class="presentation-tool-btn" onclick="document.getElementById('studentCheckInBanner').style.display='none'" style="background: rgba(255,255,255,0.25); color: #ffffff; border: none; padding: 5px 10px; border-radius: 20px; font-size: 14px; cursor: pointer;">✕ 關閉</button>
       `;
       return;
     }
@@ -24943,13 +24943,13 @@ class App {
                 <span style="font-size: 14px; font-weight: normal; color: var(--text-muted); margin-left: 6px;">${timeObj.full}</span>
               </div>
               <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminViewAttendanceDetail('${safeId}')" title="檢視本次點名詳細記錄" style="padding: 3px 8px; font-size: 14px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminViewAttendanceDetail('${safeId}')" title="檢視本次點名詳細記錄" style="padding: 5px 8px; font-size: 14px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 6px; cursor: pointer;">
                   🔍 檢視明細
                 </button>
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenEditAttendanceSession('${safeId}')" title="編修本次點名狀態與名單" style="padding: 3px 8px; font-size: 14px; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenEditAttendanceSession('${safeId}')" title="編修本次點名狀態與名單" style="padding: 5px 8px; font-size: 14px; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; cursor: pointer;">
                   ✏️ 編修記錄
                 </button>
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteAttendanceSession('${safeId}').then(() => window.app.renderEmbedAttendanceHistory())" title="刪除這筆歷史點名記錄" style="padding: 3px 8px; font-size: 14px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteAttendanceSession('${safeId}').then(() => window.app.renderEmbedAttendanceHistory())" title="刪除這筆歷史點名記錄" style="padding: 5px 8px; font-size: 14px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; cursor: pointer;">
                   🗑️ 刪除記錄
                 </button>
               </div>
@@ -25130,10 +25130,10 @@ class App {
         <div style="margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; flex-wrap: wrap; gap: 6px;">
             <div style="display: flex; gap: 6px;">
-              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminModalSelectAllStudents(true)" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">
+              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminModalSelectAllStudents(true)" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">
                 ☑️ 全選
               </button>
-              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminModalSelectAllStudents(false)" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">
+              <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminModalSelectAllStudents(false)" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">
                 ⬜ 全部取消
               </button>
             </div>
@@ -25306,10 +25306,10 @@ class App {
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; gap: 8px;">
           <span style="font-size: 14px; font-weight: bold; color: var(--text-primary); word-break: break-word;">${this.escapeHtml(r)}</span>
           <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminPromptEditCustomPointReason(${idx})" title="修改事由內容" style="padding: 3px 8px; font-size: 14px; border-radius: 6px;">
+            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminPromptEditCustomPointReason(${idx})" title="修改事由內容" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">
               ✏️ 編輯
             </button>
-            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteCustomPointReason(${idx})" title="刪除此項事由" style="padding: 3px 8px; font-size: 14px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">
+            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteCustomPointReason(${idx})" title="刪除此項事由" style="padding: 5px 8px; font-size: 14px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">
               🗑️ 刪除
             </button>
           </div>
@@ -26845,13 +26845,13 @@ class App {
                 <span style="font-size: 14px; font-weight: normal; color: var(--text-muted); margin-left: 6px;">${timeObj.full}</span>
               </div>
               <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminViewAttendanceDetail('${safeId}')" title="檢視本次點名詳細記錄" style="padding: 3px 8px; font-size: 14px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminViewAttendanceDetail('${safeId}')" title="檢視本次點名詳細記錄" style="padding: 5px 8px; font-size: 14px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 6px; cursor: pointer;">
                   🔍 檢視明細
                 </button>
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenEditAttendanceSession('${safeId}')" title="編修本次點名狀態與名單" style="padding: 3px 8px; font-size: 14px; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenEditAttendanceSession('${safeId}')" title="編修本次點名狀態與名單" style="padding: 5px 8px; font-size: 14px; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; cursor: pointer;">
                   ✏️ 編修記錄
                 </button>
-                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteAttendanceSession('${safeId}')" title="刪除這筆歷史點名記錄" style="padding: 3px 8px; font-size: 14px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; cursor: pointer;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminDeleteAttendanceSession('${safeId}')" title="刪除這筆歷史點名記錄" style="padding: 5px 8px; font-size: 14px; background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; cursor: pointer;">
                   🗑️ 刪除記錄
                 </button>
               </div>
@@ -29182,9 +29182,9 @@ class App {
           <div style="flex: 1; min-width: 0;">
             <div style="font-size: 15px; font-weight: bold; color: var(--text-primary); margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
               <span>${this.escapeHtml ? this.escapeHtml(opt.title) : opt.title}</span>
-              ${opt.badge ? `<span style="font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--accent-color); color: white; font-weight: bold;">${opt.badge}</span>` : ''}
+              ${opt.badge ? `<span style="font-size: 14px; padding: 2px 7px; border-radius: 6px; background: var(--accent-color); color: white; font-weight: bold;">${opt.badge}</span>` : ''}
             </div>
-            <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.4;">${this.escapeHtml ? this.escapeHtml(opt.desc) : opt.desc}</div>
+            <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.4;">${this.escapeHtml ? this.escapeHtml(opt.desc) : opt.desc}</div>
           </div>
           <span style="font-size: 16px; color: var(--accent-color); font-weight: bold; flex-shrink: 0;">➔</span>
         </button>

@@ -1069,7 +1069,7 @@
 
           <!-- 底部工具列：小組點數結算轉移 / 刪除小組 -->
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px dashed var(--border-color); font-size: 14px;">
-            <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openTransferModal('${safeGid}')" style="font-size: 14px; padding: 3px 8px; border-radius: 6px; color: #8b5cf6; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.3);" title="將小組累積的積分結算並分配給組內成員">
+            <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openTransferModal('${safeGid}')" style="font-size: 14px; padding: 5px 8px; border-radius: 6px; color: #8b5cf6; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.3);" title="將小組累積的積分結算並分配給組內成員">
               🎁 轉移給組員
             </button>
             <div style="display: flex; gap: 4px;">
@@ -1506,7 +1506,7 @@
                 <div style="font-size: 13px; color: var(--text-secondary); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   ${captainName ? `👑 組長：${this.escapeHtml(captainName)}` : `組員 ${members.length} 人`}
                 </div>
-                <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openGroupPointsModal('${safeGid}')" style="font-size: 13px; padding: 3px 10px; border-radius: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">
+                <button type="button" class="presentation-tool-btn" onclick="window.groupManager.openGroupPointsModal('${safeGid}')" style="font-size: 14px; padding: 5px 10px; border-radius: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">
                   ⭐ 給點
                 </button>
               </div>

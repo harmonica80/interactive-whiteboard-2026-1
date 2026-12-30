@@ -2157,7 +2157,7 @@
         listEl.innerHTML += `
           <li style="margin-top: 10px; padding: 6px 10px; background: rgba(239, 68, 68, 0.08); border-radius: 8px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;">
             <span style="color: #ef4444; font-weight: bold;">🚫 已遮蔽 ${this.hiddenWords.size} 個詞彙</span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="window.wordCloud?.unhideAllWords()" style="font-size: 14px; padding: 2px 8px; height: 22px; cursor: pointer;">全部取消遮蔽</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.wordCloud?.unhideAllWords()" style="font-size: 14px; padding: 5px 10px; cursor: pointer;">全部取消遮蔽</button>
           </li>
         `;
       }

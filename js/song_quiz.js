@@ -208,10 +208,10 @@
     } else if (game.allowHint !== false) {
       actionAreaHtml = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <button type="button" onclick="window.app.useSongQuizSingerHint()" ${state.revealedSinger ? 'disabled' : ''} style="padding:9px; border:none; border-radius:8px; background:#6366f1; color:white; font-size:13px; font-weight:bold; cursor:pointer; opacity:${state.revealedSinger ? 0.45 : 1};">
+          <button type="button" onclick="window.app.useSongQuizSingerHint()" ${state.revealedSinger ? 'disabled' : ''} style="padding:9px; border:none; border-radius:8px; background:#6366f1; color:white; font-size:14px; font-weight:bold; cursor:pointer; opacity:${state.revealedSinger ? 0.45 : 1};">
             💡 提示歌手 (+5秒)
           </button>
-          <button type="button" onclick="window.app.useSongQuizEliminationHint()" ${remainingWrong.length === 0 ? 'disabled' : ''} style="padding:9px; border:none; border-radius:8px; background:#ff9500; color:white; font-size:13px; font-weight:bold; cursor:pointer; opacity:${remainingWrong.length === 0 ? 0.45 : 1};">
+          <button type="button" onclick="window.app.useSongQuizEliminationHint()" ${remainingWrong.length === 0 ? 'disabled' : ''} style="padding:9px; border:none; border-radius:8px; background:#ff9500; color:white; font-size:14px; font-weight:bold; cursor:pointer; opacity:${remainingWrong.length === 0 ? 0.45 : 1};">
             ✂️ 刪除1個錯誤 (+5秒)
           </button>
         </div>
@@ -251,7 +251,7 @@
             ${isPlaying ? `剩餘播放時間：<strong>${state.audioRemainingSeconds}</strong> 秒` : (state.answered ? '請瀏覽解析或進入下一題' : '沒聽清楚嗎？可點擊下方重新播放！')}
           </div>
 
-          <button type="button" onclick="window.app.replaySongQuizAudio()" style="padding:6px 14px; border-radius:20px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-size:12px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" onclick="window.app.replaySongQuizAudio()" style="padding:6px 14px; border-radius:20px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-size:14px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
             🔄 重新試聽歌曲片段
           </button>
         </div>
@@ -871,7 +871,7 @@
               <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">${tipText}</div>
               ${!isTeacherOnly ? `
                 <div style="margin-top:10px; display:flex; justify-content:center;">
-                  <button type="button" onclick="event.stopPropagation(); window.app.playSongQuizAudio(window.app.focusGame.questions[window.app.focusGame.currentQuestionIndex || 0])" style="background:rgba(0,122,255,0.08); border:1px solid var(--accent-color); color:var(--accent-color); padding:5px 14px; border-radius:20px; font-size:12px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                  <button type="button" onclick="event.stopPropagation(); window.app.playSongQuizAudio(window.app.focusGame.questions[window.app.focusGame.currentQuestionIndex || 0])" style="background:rgba(0,122,255,0.08); border:1px solid var(--accent-color); color:var(--accent-color); padding:5px 14px; border-radius:20px; font-size:14px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
                     🔊 聽不到音樂？點我發聲
                   </button>
                 </div>

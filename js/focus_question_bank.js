@@ -1139,10 +1139,10 @@
           <div class="focus-qb-item-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
             <div style="flex: 1; min-width: 0;">${contentHtml}</div>
             <div style="display: flex; gap: 8px; flex-shrink: 0;">
-              <button type="button" onclick="window.focusQB.openQuestionEditForm(${origIdx})" title="編輯題目" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">
+              <button class="preset-btn" type="button" onclick="window.focusQB.openQuestionEditForm(${origIdx})" title="編輯題目" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold;">
                 ✏️ 編輯
               </button>
-              <button type="button" onclick="window.focusQB.handleDeleteQuestion(${origIdx})" title="刪除題目" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">
+              <button class="preset-btn" type="button" onclick="window.focusQB.handleDeleteQuestion(${origIdx})" title="刪除題目" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold;">
                 🗑️ 刪除
               </button>
             </div>
@@ -1350,7 +1350,7 @@
           '童謠兒歌', '80~90年代西洋經典情歌', '歷年經典國片主題曲'
         ];
         const quickBtnsHtml = quickCategories.map(cat => `
-          <button type="button" onclick="window.focusQB && window.focusQB.toggleSongQuizTag('${cat}')" style="padding:3px 8px; font-size:11px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); cursor:pointer;">🏷️ ${cat}</button>
+          <button class="preset-btn" type="button" onclick="window.focusQB && window.focusQB.toggleSongQuizTag('${cat}')" style="padding:5px 8px; font-size:14px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); cursor:pointer;">🏷️ ${cat}</button>
         `).join('');
 
         fieldsHtml = `

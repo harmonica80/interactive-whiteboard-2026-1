@@ -443,10 +443,10 @@
               </div>
             </div>
             <div style="display: flex; gap: 8px; flex-shrink: 0;">
-              <button type="button" onclick="window.timerMusicManager.openEditForm(${origIdx})" title="編輯曲目" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">
+              <button class="preset-btn" type="button" onclick="window.timerMusicManager.openEditForm(${origIdx})" title="編輯曲目" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold;">
                 ✏️ 編輯
               </button>
-              <button type="button" onclick="window.timerMusicManager.handleDelete(${origIdx})" title="刪除曲目" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">
+              <button class="preset-btn" type="button" onclick="window.timerMusicManager.handleDelete(${origIdx})" title="刪除曲目" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold;">
                 🗑️ 刪除
               </button>
             </div>

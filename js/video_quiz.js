@@ -2261,8 +2261,8 @@
             </span>
           </div>
           <div style="display: flex; gap: 6px;">
-            <button type="button" class="action-btn" onclick="window.videoQuiz.switchCustomSetVideo(-1)" ${this.currentSetQuizIndex <= 0 ? 'disabled' : ''} style="padding: 4px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: ${this.currentSetQuizIndex <= 0 ? 'not-allowed' : 'pointer'}; opacity: ${this.currentSetQuizIndex <= 0 ? '0.5' : '1'};">◀ 上一部影片</button>
-            <button type="button" class="action-btn" onclick="window.videoQuiz.switchCustomSetVideo(1)" ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? 'disabled' : ''} style="padding: 4px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? 'not-allowed' : 'pointer'}; opacity: ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? '0.5' : '1'};">下一部影片 ▶</button>
+            <button type="button" class="action-btn" onclick="window.videoQuiz.switchCustomSetVideo(-1)" ${this.currentSetQuizIndex <= 0 ? 'disabled' : ''} style="padding: 5px 10px; font-size: 14px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: ${this.currentSetQuizIndex <= 0 ? 'not-allowed' : 'pointer'}; opacity: ${this.currentSetQuizIndex <= 0 ? '0.5' : '1'};">◀ 上一部影片</button>
+            <button type="button" class="action-btn" onclick="window.videoQuiz.switchCustomSetVideo(1)" ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? 'disabled' : ''} style="padding: 5px 10px; font-size: 14px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? 'not-allowed' : 'pointer'}; opacity: ${this.currentSetQuizIndex >= this.currentCustomSet.quizIds.length - 1 ? '0.5' : '1'};">下一部影片 ▶</button>
           </div>
         </div>
       ` : '';
@@ -2274,7 +2274,7 @@
           ${(this.activeQuiz?.questions || []).map((q, idx) => {
             const isCurrent = this.currentActiveQuestion?.id === q.id;
             return `
-              <button type="button" class="action-btn vq-qjump-btn" onclick="window.videoQuiz.jumpToQuestion(${idx})" style="padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: bold; background: ${isCurrent ? 'var(--accent-color)' : 'var(--bg-primary)'}; color: ${isCurrent ? '#fff' : 'var(--text-primary)'}; border: 1px solid ${isCurrent ? 'var(--accent-color)' : 'var(--border-color)'}; cursor: pointer; transition: all 0.2s;" title="${this.escapeHtml(q.prompt)}">
+              <button type="button" class="action-btn vq-qjump-btn" onclick="window.videoQuiz.jumpToQuestion(${idx})" style="padding: 5px 10px; border-radius: 16px; font-size: 14px; font-weight: bold; background: ${isCurrent ? 'var(--accent-color)' : 'var(--bg-primary)'}; color: ${isCurrent ? '#fff' : 'var(--text-primary)'}; border: 1px solid ${isCurrent ? 'var(--accent-color)' : 'var(--border-color)'}; cursor: pointer; transition: all 0.2s;" title="${this.escapeHtml(q.prompt)}">
                 ⏱️ ${q.timeFormatted || this.formatSeconds(q.time)} 第 ${idx + 1} 題
               </button>
             `;
@@ -3335,10 +3335,10 @@
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center;">
-          <button type="button" class="action-btn" id="vqAnalyticsBottomCloseBtn" onclick="window.videoQuiz.closeClassAnalytics()" style="background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;" title="關閉統計視窗">
+          <button type="button" class="action-btn" id="vqAnalyticsBottomCloseBtn" onclick="window.videoQuiz.closeClassAnalytics()" style="background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-primary); padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px;" title="關閉統計視窗">
             ✕ 關閉視窗
           </button>
-          ${window.app?.isAdmin ? `<button type="button" class="action-btn" onclick="window.videoQuiz.exportAnalyticsCSV()" style="background: var(--accent-color); color: white; border: none; padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">
+          ${window.app?.isAdmin ? `<button type="button" class="action-btn" onclick="window.videoQuiz.exportAnalyticsCSV()" style="background: var(--accent-color); color: white; border: none; padding: 8px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px;">
             📥 匯出全班成績 CSV
           </button>` : ''}
         </div>
@@ -3453,7 +3453,7 @@
                 <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;">
                   <span class="drag-handle" style="cursor: grab; color: var(--text-muted); font-size: 15px; user-select: none;" title="按住拖曳調整組合排序">☰</span>
                   <span style="font-weight: bold; font-size: 14px; color: var(--text-primary); word-break: break-word;">🌟 ${this.escapeHtml(set.name)}</span>
-                  <button class="action-btn" onclick="window.videoQuiz.openEditCustomSetNameModal('${set.id}')" title="編輯組合內容與名稱" style="background: transparent; border: none; padding: 2px 4px; cursor: pointer; color: var(--accent-color); font-size: 13px; line-height: 1; flex-shrink: 0;">✏️</button>
+                  <button class="action-btn" onclick="window.videoQuiz.openEditCustomSetNameModal('${set.id}')" title="編輯組合內容與名稱" style="background: transparent; border: none; padding: 2px 4px; cursor: pointer; color: var(--accent-color); font-size: 14px; line-height: 1; flex-shrink: 0;">✏️</button>
                 </div>
                 <div style="display: flex; gap: 4px; flex-shrink: 0;">
                   <span class="badge" style="background: var(--accent-color); color: white; padding: 2px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap;">${count} 部影片</span>
@@ -3466,16 +3466,16 @@
               </div>
             </div>
             <div style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 8px; width: 100%; box-sizing: border-box;">
-              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.startSyncQuizFromCustomSet('${set.id}')" style="flex: 1; min-width: 0; background: var(--accent-color); color: white; border: none; padding: 5px 6px; border-radius: 6px; font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="以此組合直接發起全班同步測驗">
+              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.startSyncQuizFromCustomSet('${set.id}')" style="flex: 1; min-width: 0; background: var(--accent-color); color: white; border: none; padding: 5px 6px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="以此組合直接發起全班同步測驗">
                 ▶ 全班開測
               </button>
-              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.assignCustomSetToSelfPaced('${set.id}')" style="flex: 1; min-width: 0; background: #34c759; color: white; border: none; padding: 5px 6px; border-radius: 6px; font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="切換為學生自主學習此組合">
+              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.assignCustomSetToSelfPaced('${set.id}')" style="flex: 1; min-width: 0; background: #34c759; color: white; border: none; padding: 5px 6px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="切換為學生自主學習此組合">
                 🎧 自主學習
               </button>
-              <button class="custom-set-action-btn action-btn" onclick="window.app.openQuickCopyCustomSetModal('${set.id}')" style="flex: 1.2; min-width: 0; background: rgba(88, 86, 214, 0.12); color: #5856d6; border: 1px solid rgba(88, 86, 214, 0.3); padding: 5px 6px; border-radius: 6px; font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="複製此測驗組合到其他班級">
+              <button class="custom-set-action-btn action-btn" onclick="window.app.openQuickCopyCustomSetModal('${set.id}')" style="flex: 1.2; min-width: 0; background: rgba(88, 86, 214, 0.12); color: #5856d6; border: 1px solid rgba(88, 86, 214, 0.3); padding: 5px 6px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center;" title="複製此測驗組合到其他班級">
                 📤 複製到其他班
               </button>
-              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.deleteCustomSet('${set.id}')" style="flex: 0 0 auto; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--danger-color); padding: 5px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap;" title="刪除此組合">
+              <button class="custom-set-action-btn action-btn" onclick="window.videoQuiz.deleteCustomSet('${set.id}')" style="flex: 0 0 auto; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--danger-color); padding: 5px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; white-space: nowrap;" title="刪除此組合">
                 🗑️
               </button>
             </div>
@@ -3571,8 +3571,8 @@
           `;
         } else {
           currentContainer.innerHTML = currentQuizzes.map((quiz, idx) => `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; gap: 8px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px;">
                 <span style="font-size: 12px; font-weight: bold; color: var(--text-muted); width: 20px; text-align: center; flex-shrink: 0;">${idx + 1}.</span>
                 <span style="font-size: 15px; flex-shrink: 0;">${quiz.sourceType === 'mp4' ? '🎬' : '🌐'}</span>
                 <div style="min-width: 0; flex: 1;">
@@ -3585,9 +3585,9 @@
                 </div>
               </div>
               <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-                <button type="button" onclick="window.videoQuiz.moveQuizInEditingCustomSet('${quiz.id}', -1)" ${idx === 0 ? 'disabled style="opacity: 0.3; cursor: not-allowed; padding: 4px 8px; font-size: 11px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"' : 'style="cursor: pointer; padding: 4px 8px; font-size: 11px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"'} title="上移">▲</button>
-                <button type="button" onclick="window.videoQuiz.moveQuizInEditingCustomSet('${quiz.id}', 1)" ${idx === totalCount - 1 ? 'disabled style="opacity: 0.3; cursor: not-allowed; padding: 4px 8px; font-size: 11px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"' : 'style="cursor: pointer; padding: 4px 8px; font-size: 11px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"'} title="下移">▼</button>
-                <button type="button" onclick="window.videoQuiz.removeQuizFromEditingCustomSet('${quiz.id}')" title="移出組合" style="padding: 4px 10px; font-size: 11.5px; background: rgba(255,59,48,0.1); color: #ff3b30; border: 1px solid rgba(255,59,48,0.3); border-radius: 5px; cursor: pointer; font-weight: bold;">🗑️ 移出</button>
+                <button type="button" onclick="window.videoQuiz.moveQuizInEditingCustomSet('${quiz.id}', -1)" ${idx === 0 ? 'disabled style="opacity: 0.3; cursor: not-allowed; padding: 5px 10px; font-size: 14px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"' : 'style="cursor: pointer; padding: 5px 10px; font-size: 14px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"'} title="上移">▲</button>
+                <button type="button" onclick="window.videoQuiz.moveQuizInEditingCustomSet('${quiz.id}', 1)" ${idx === totalCount - 1 ? 'disabled style="opacity: 0.3; cursor: not-allowed; padding: 5px 10px; font-size: 14px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"' : 'style="cursor: pointer; padding: 5px 10px; font-size: 14px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-card);"'} title="下移">▼</button>
+                <button class="preset-btn" type="button" onclick="window.videoQuiz.removeQuizFromEditingCustomSet('${quiz.id}')" title="移出組合" style="padding: 5px 10px; font-size: 14px; background: rgba(255,59,48,0.1); color: #ff3b30; border: 1px solid rgba(255,59,48,0.3); border-radius: 5px; cursor: pointer; font-weight: bold;">🗑️ 移出</button>
               </div>
             </div>
           `).join('');
@@ -3644,7 +3644,7 @@
                   ✓ 已在組合中
                 </span>
               ` : `
-                <button type="button" onclick="window.videoQuiz.addQuizToEditingCustomSet('${quiz.id}')" style="padding: 5px 12px; font-size: 12px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;">
+                <button class="preset-btn" type="button" onclick="window.videoQuiz.addQuizToEditingCustomSet('${quiz.id}')" style="padding: 5px 12px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;">
                   ➕ 加入
                 </button>
               `}
@@ -3954,10 +3954,10 @@
               ✨ 目前已核選 ${this.selectedQuizIds.size} 部影片
             </span>
             <div style="display: flex; gap: 8px;">
-              <button onclick="window.videoQuiz.openSaveCustomSetModal()" class="action-btn" style="background: var(--accent-color); color: white; border: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;">
+              <button onclick="window.videoQuiz.openSaveCustomSetModal()" class="action-btn" style="background: var(--accent-color); color: white; border: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer;">
                 🌟 儲存為測驗組合
               </button>
-              <button onclick="window.videoQuiz.clearSelectedQuizzes()" class="action-btn" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">
+              <button onclick="window.videoQuiz.clearSelectedQuizzes()" class="action-btn" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 14px; cursor: pointer;">
                 ✕ 取消核選
               </button>
             </div>
@@ -4069,7 +4069,7 @@
           let pagesHtml = '';
           for (let p = 1; p <= totalPages; p++) {
             pagesHtml += `
-              <button onclick="window.videoQuiz.setAdminPage(${p})" style="background: ${p === this.adminCurrentPage ? 'var(--accent-color)' : 'var(--bg-card)'}; color: ${p === this.adminCurrentPage ? 'white' : 'var(--text-primary)'}; border: 1px solid var(--border-color); width: 32px; height: 32px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+              <button onclick="window.videoQuiz.setAdminPage(${p})" style="background: ${p === this.adminCurrentPage ? 'var(--accent-color)' : 'var(--bg-card)'}; color: ${p === this.adminCurrentPage ? 'white' : 'var(--text-primary)'}; border: 1px solid var(--border-color); width: 32px; height: 32px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;">
                 ${p}
               </button>
             `;
@@ -4080,11 +4080,11 @@
               顯示第 ${startIndex + 1} - ${Math.min(startIndex + this.adminPageSize, totalItems)} 筆，共 ${totalItems} 部測驗
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button onclick="window.videoQuiz.setAdminPage(${this.adminCurrentPage - 1})" ${this.adminCurrentPage <= 1 ? 'disabled' : ''} style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: ${this.adminCurrentPage <= 1 ? 'not-allowed' : 'pointer'}; opacity: ${this.adminCurrentPage <= 1 ? 0.5 : 1};">
+              <button class="preset-btn" onclick="window.videoQuiz.setAdminPage(${this.adminCurrentPage - 1})" ${this.adminCurrentPage <= 1 ? 'disabled' : ''} style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 6px; font-size: 14px; cursor: ${this.adminCurrentPage <= 1 ? 'not-allowed' : 'pointer'}; opacity: ${this.adminCurrentPage <= 1 ? 0.5 : 1};">
                 ◀ 上一頁
               </button>
               ${pagesHtml}
-              <button onclick="window.videoQuiz.setAdminPage(${this.adminCurrentPage + 1})" ${this.adminCurrentPage >= totalPages ? 'disabled' : ''} style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: ${this.adminCurrentPage >= totalPages ? 'not-allowed' : 'pointer'}; opacity: ${this.adminCurrentPage >= totalPages ? 0.5 : 1};">
+              <button class="preset-btn" onclick="window.videoQuiz.setAdminPage(${this.adminCurrentPage + 1})" ${this.adminCurrentPage >= totalPages ? 'disabled' : ''} style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 6px; font-size: 14px; cursor: ${this.adminCurrentPage >= totalPages ? 'not-allowed' : 'pointer'}; opacity: ${this.adminCurrentPage >= totalPages ? 0.5 : 1};">
                 下一頁 ▶
               </button>
             </div>
@@ -4390,9 +4390,9 @@
             <strong style="font-size: 14px;">${this.escapeHtml(q.prompt)}</strong>
           </div>
           <div style="display: flex; gap: 6px;">
-            <button onclick="window.videoQuiz.previewQuestionAtTime(${idx})" style="background: #5856d6; color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;">▶ 跳轉</button>
-            <button onclick="window.videoQuiz.openEditQuestionModal(${idx})" style="background: var(--accent-color); color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;">✏️ 編輯</button>
-            <button onclick="window.videoQuiz.deleteQuestion(${idx})" style="background: var(--danger-color); color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;">✕</button>
+            <button class="preset-btn" onclick="window.videoQuiz.previewQuestionAtTime(${idx})" style="background: #5856d6; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 14px; cursor: pointer;">▶ 跳轉</button>
+            <button class="preset-btn" onclick="window.videoQuiz.openEditQuestionModal(${idx})" style="background: var(--accent-color); color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 14px; cursor: pointer;">✏️ 編輯</button>
+            <button class="preset-btn" onclick="window.videoQuiz.deleteQuestion(${idx})" style="background: var(--danger-color); color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 14px; cursor: pointer;">✕</button>
           </div>
         </div>
       `).join('');
@@ -4564,12 +4564,12 @@
               <!-- 左側項目 -->
               <div class="option-matching-item matching-left-item" data-type="${isLeftImg ? 'image' : 'text'}" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
                 <span style="font-weight: bold; font-size: 12px; color: var(--accent-color); flex-shrink: 0;">左${idx + 1}</span>
-                <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isLeftImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
+                <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isLeftImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
                   ${isLeftImg ? '🖼️ 圖片' : '📝 文字'}
                 </button>
                 <input type="text" class="option-field matching-left-field vq-option-text-field" value="${this.escapeHtml(leftText)}" placeholder="${isLeftImg ? '說明文字(選填)' : '題目 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
                 <input type="hidden" class="option-img-data" value="${this.escapeHtml(leftImg)}">
-                <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isLeftImg ? 'display: inline-flex;' : 'display: none;'} padding: 3px 6px; font-size: 11px; flex-shrink: 0;">
+                <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isLeftImg ? 'display: inline-flex;' : 'display: none;'} padding: 5px 8px; font-size: 14px; flex-shrink: 0;">
                   ${leftImg ? '🔄 更換' : '📁 選圖'}
                 </button>
                 <img class="option-img-preview-thumb" src="${this.escapeHtml(leftImg)}" style="${isLeftImg && leftImg ? 'display: inline-block;' : 'display: none;'} width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
@@ -4581,12 +4581,12 @@
               <!-- 右側項目 -->
               <div class="option-matching-item matching-right-item" data-type="${isRightImg ? 'image' : 'text'}" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
                 <span style="font-weight: bold; font-size: 12px; color: #5856d6; flex-shrink: 0;">右${idx + 1}</span>
-                <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isRightImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
+                <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isRightImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
                   ${isRightImg ? '🖼️ 圖片' : '📝 文字'}
                 </button>
                 <input type="text" class="option-field matching-right-field vq-option-text-field" value="${this.escapeHtml(rightText)}" placeholder="${isRightImg ? '說明文字(選填)' : '答案 ' + (idx + 1)}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
                 <input type="hidden" class="option-img-data" value="${this.escapeHtml(rightImg)}">
-                <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isRightImg ? 'display: inline-flex;' : 'display: none;'} padding: 3px 6px; font-size: 11px; flex-shrink: 0;">
+                <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isRightImg ? 'display: inline-flex;' : 'display: none;'} padding: 5px 8px; font-size: 14px; flex-shrink: 0;">
                   ${rightImg ? '🔄 更換' : '📁 選圖'}
                 </button>
                 <img class="option-img-preview-thumb" src="${this.escapeHtml(rightImg)}" style="${isRightImg && rightImg ? 'display: inline-block;' : 'display: none;'} width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
@@ -4634,7 +4634,7 @@
         return `
           <div class="vq-option-row-item" data-type="${isImg ? 'image' : 'text'}" style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;">
             <!-- 正解切換按鈕 -->
-            <button type="button" class="vq-correct-toggle-btn" data-correct="${isCorrect ? 'true' : 'false'}" onclick="window.videoQuiz.toggleCorrectAnswer(this)" style="padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 6px; border: 1px solid ${isCorrect ? 'var(--success-color)' : 'var(--border-color)'}; background: ${isCorrect ? 'var(--success-color)' : 'var(--bg-input)'}; color: ${isCorrect ? '#ffffff' : 'var(--text-secondary)'}; cursor: pointer; flex-shrink: 0; min-width: 60px;">
+            <button type="button" class="vq-correct-toggle-btn" data-correct="${isCorrect ? 'true' : 'false'}" onclick="window.videoQuiz.toggleCorrectAnswer(this)" style="padding: 5px 8px; font-size: 14px; font-weight: bold; border-radius: 6px; border: 1px solid ${isCorrect ? 'var(--success-color)' : 'var(--border-color)'}; background: ${isCorrect ? 'var(--success-color)' : 'var(--bg-input)'}; color: ${isCorrect ? '#ffffff' : 'var(--text-secondary)'}; cursor: pointer; flex-shrink: 0; min-width: 60px;">
               ${isCorrect ? (type === 'multiple' ? '☑ 正解' : '✓ 正解') : '○ 設正解'}
             </button>
 
@@ -4642,7 +4642,7 @@
             <span class="vq-option-label" style="font-weight: bold; font-size: 13px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + idx)}.</span>
 
             <!-- 文字/圖片切換按鈕 -->
-            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
+            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0; ${isImg ? 'color: #ff9500; border-color: #ff9500;' : ''}">
               ${isImg ? '🖼️ 圖片' : '📝 文字'}
             </button>
 
@@ -4653,7 +4653,7 @@
             <input type="hidden" class="option-img-data" value="${this.escapeHtml(imgSrc)}">
 
             <!-- 選取圖片按鈕 -->
-            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isImg ? 'display: inline-flex;' : 'display: none;'} padding: 4px 8px; font-size: 11px; flex-shrink: 0;">
+            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="${isImg ? 'display: inline-flex;' : 'display: none;'} padding: 5px 8px; font-size: 14px; flex-shrink: 0;">
               ${imgSrc ? '🔄 更換' : '📁 選圖'}
             </button>
 
@@ -4681,19 +4681,19 @@
         div.innerHTML = `
           <div class="option-matching-item matching-left-item" data-type="text" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
             <span style="font-weight: bold; font-size: 12px; color: var(--accent-color); flex-shrink: 0;">左${newIdx + 1}</span>
-            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
+            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
             <input type="text" class="option-field matching-left-field vq-option-text-field" placeholder="題目 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
             <input type="hidden" class="option-img-data" value="">
-            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 3px 6px; font-size: 11px; flex-shrink: 0;">📁 選圖</button>
+            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
             <img class="option-img-preview-thumb" src="" style="display: none; width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
           </div>
           <span class="matching-pair-link-icon" style="font-size: 14px; color: var(--text-muted); padding: 0 2px;">🔗</span>
           <div class="option-matching-item matching-right-item" data-type="text" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
             <span style="font-weight: bold; font-size: 12px; color: #5856d6; flex-shrink: 0;">右${newIdx + 1}</span>
-            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
+            <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
             <input type="text" class="option-field matching-right-field vq-option-text-field" placeholder="答案 ${newIdx + 1}" style="flex: 1; min-width: 60px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
             <input type="hidden" class="option-img-data" value="">
-            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 3px 6px; font-size: 11px; flex-shrink: 0;">📁 選圖</button>
+            <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
             <img class="option-img-preview-thumb" src="" style="display: none; width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
           </div>
           <button type="button" onclick="window.videoQuiz.removeOptionRow(this)" style="background: transparent; border: none; color: var(--danger-color); font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 4px;" title="刪除此配對">✕</button>
@@ -4707,14 +4707,14 @@
         div.setAttribute('data-type', 'text');
         div.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;';
         div.innerHTML = `
-          <button type="button" class="vq-correct-toggle-btn" data-correct="false" onclick="window.videoQuiz.toggleCorrectAnswer(this)" style="padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; flex-shrink: 0; min-width: 60px;">
+          <button type="button" class="vq-correct-toggle-btn" data-correct="false" onclick="window.videoQuiz.toggleCorrectAnswer(this)" style="padding: 5px 8px; font-size: 14px; font-weight: bold; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; flex-shrink: 0; min-width: 60px;">
             ○ 設正解
           </button>
           <span class="vq-option-label" style="font-weight: bold; font-size: 13px; color: var(--accent-color); min-width: 18px; flex-shrink: 0;">${String.fromCharCode(65 + newIdx)}.</span>
-          <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 3px 6px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
+          <button type="button" class="option-type-toggle-btn" onclick="window.quiz && window.quiz.toggleOptionType(this)" style="padding: 5px 8px; font-size: 14px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; flex-shrink: 0;">📝 文字</button>
           <input type="text" class="option-field vq-option-text-field" placeholder="選項文字內容" style="flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 13px;">
           <input type="hidden" class="option-img-data" value="">
-          <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 4px 8px; font-size: 11px; flex-shrink: 0;">📁 選圖</button>
+          <button type="button" class="option-img-btn btn btn-secondary" onclick="window.quiz && window.quiz.selectOptionImage(this, event)" style="display: none; padding: 5px 8px; font-size: 14px; flex-shrink: 0;">📁 選圖</button>
           <img class="option-img-preview-thumb" src="" style="display: none; width: 30px; height: 30px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0;" title="點擊放大預覽" onclick="window.quiz && window.quiz.previewOptionImg(this.src)">
           <button type="button" onclick="window.videoQuiz.removeOptionRow(this)" style="background: transparent; border: none; color: var(--danger-color); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 4px;" title="刪除此選項">✕</button>
         `;

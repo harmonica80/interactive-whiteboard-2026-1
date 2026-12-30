@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=537">
+  <link rel="stylesheet" href="css/style.css?v=538">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -669,7 +669,7 @@
                 <div class="wc-ranking-header">
                   <h4>🏆 熱門詞頻排行 <span class="wc-ranking-limit">Top 15</span></h4>
                   <div class="wc-ranking-actions">
-                    <button type="button" class="presentation-tool-btn active wc-teacher-only" onclick="window.app && window.app.openWordCloudStudentScoringModal()" style="display: none; padding: 2px 8px; height: 28px; font-size: 14px; border-radius: 6px;" title="指定單一或多位同學進行加分或扣分">🎯 指定加減分</button>
+                    <button type="button" class="presentation-tool-btn active wc-teacher-only" onclick="window.app && window.app.openWordCloudStudentScoringModal()" style="display: none;" title="指定單一或多位同學進行加分或扣分">🎯 指定加減分</button>
                     <button type="button" class="presentation-tool-btn" id="btnToggleWcRanking" onclick="window.wordCloud?.toggleRankingSidebar()" title="收合熱門詞頻排行">▶ 收合</button>
                   </div>
                 </div>
@@ -1072,7 +1072,7 @@
             <label style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">
               外部 URL（選填，頁面上會顯示可點擊的連結圖示）
             </label>
-            <button type="button" class="presentation-tool-btn" id="btnAddExternalLink" onclick="window.presentationManager.addExternalLinkItem()" style="padding: 3px 8px; font-size: 14px;">
+            <button type="button" class="presentation-tool-btn" id="btnAddExternalLink" onclick="window.presentationManager.addExternalLinkItem()" style="padding: 5px 8px; font-size: 14px;">
               ➕ 新增連結 (最多 3 個)
             </button>
           </div>
@@ -2626,7 +2626,7 @@
 
               <!-- 儲存與重設按鈕區 -->
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; border-top: 1px solid var(--border-color); padding-top: 18px;">
-                <button type="button" class="presentation-tool-btn" onclick="window.app.resetSoundSettingsToDefault()" style="border-radius: 10px; font-size: 14px;">
+                <button type="button" class="presentation-tool-btn" onclick="window.app.resetSoundSettingsToDefault()" style="padding: 10px 16px; border-radius: 10px; font-size: 14px;">
                   🔄 恢復預設音效 (正確 1 + 錯誤 1)
                 </button>
                 <div style="display: flex; gap: 10px;">
@@ -4412,8 +4412,8 @@
                       <span>🏷️ <strong>出題歌單標籤</strong> (可核選單一或多個類別)：</span>
                     </label>
                     <div style="display: flex; gap: 6px; align-items: center;">
-                      <button type="button" onclick="window.app && window.app.setAllSongQuizTags(true)" class="presentation-tool-btn" style="padding: 3px 10px; font-size: 14px; border-radius: 8px;">全選</button>
-                      <button type="button" onclick="window.app && window.app.setAllSongQuizTags(false)" class="presentation-tool-btn" style="padding: 3px 10px; font-size: 14px; border-radius: 8px;">清空</button>
+                      <button type="button" onclick="window.app && window.app.setAllSongQuizTags(true)" class="presentation-tool-btn" style="padding: 5px 10px; font-size: 14px; border-radius: 8px;">全選</button>
+                      <button type="button" onclick="window.app && window.app.setAllSongQuizTags(false)" class="presentation-tool-btn" style="padding: 5px 10px; font-size: 14px; border-radius: 8px;">清空</button>
                     </div>
                   </div>
                   <div id="focusSongQuizTagContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 2px;">
@@ -4667,7 +4667,7 @@
                   <div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                       <label for="adminSelWheelSound" style="font-weight: bold; font-size: 14px; color: var(--text-secondary); margin: 0;">🎵 音效風格：</label>
-                      <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.previewCurrentWheelSound()" style="padding: 2px 8px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 4px; border-radius: 8px; cursor: pointer;" title="點擊試聽目前選取的音效風格">🔊 試聽音效</button>
+                      <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.previewCurrentWheelSound()" style="padding: 5px 8px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 4px; border-radius: 8px; cursor: pointer;" title="點擊試聽目前選取的音效風格">🔊 試聽音效</button>
                     </div>
                     <select id="adminSelWheelSound" onchange="window.app.changeWheelSound(parseInt(this.value))" class="question-input" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; cursor: pointer; margin: 0;">
                       <option value="0">🎹 歡樂盛典</option>
@@ -6797,23 +6797,23 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/character_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/classics_quiz_pool.js?v=c1"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/song_quiz_pool.js?v=c1"></script>
-  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c3"></script>
-  <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c3"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/focus_question_bank.js?v=c4"></script>
+  <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
-  <script type="application/x-board-script" data-src="js/quiz.js?v=c22"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c113"></script>
+  <script type="application/x-board-script" data-src="js/quiz.js?v=c23"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c114"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c2"></script>
-  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c14"></script>
+  <script type="application/x-board-script" data-src="js/song_quiz.js?v=c15"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-question-bank.js?v=c3"></script>
   <script type="application/x-board-script" data-admin-only data-src="js/dilemma-bank-manager.js?v=c4"></script>
   <script type="application/x-board-script" data-src="js/dilemma-game.js?v=c12"></script>
-  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c18"></script>
-  <script type="application/x-board-script" data-src="js/word_cloud.js?v=c8"></script>
+  <script type="application/x-board-script" data-src="js/video_quiz.js?v=c19"></script>
+  <script type="application/x-board-script" data-src="js/word_cloud.js?v=c9"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/presentation_core.js?v=c19"></script>
-  <script type="application/x-board-script" data-src="js/group_manager.js?v=c4"></script>
+  <script type="application/x-board-script" data-src="js/group_manager.js?v=c5"></script>
   
   <!-- 問題彈出視窗 -->
   <div id="questionModal" class="modal-overlay question-modal">
@@ -7635,7 +7635,7 @@ Python</pre>
         <div style="font-size: 14px; color: var(--text-muted);">
           💡 提示：自訂題庫會儲存在您的瀏覽器中，開局時會優先自動隨機抽取自訂題庫！
         </div>
-        <button onclick="window.focusQB.closeModal()" style="padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">完成關閉</button>
+        <button onclick="window.focusQB.closeModal()" style="flex-shrink: 0; white-space: nowrap; margin-left: 12px; padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">完成關閉</button>
       </div>
     </div>
   </div>
@@ -7711,7 +7711,7 @@ Python</pre>
         <div style="font-size: 14px; color: var(--text-muted);">
           💡 提示：自訂曲目清單會儲存於您的瀏覽器中，並即時同步至倒數計時器的背景音樂選單！
         </div>
-        <button onclick="window.timerMusicManager && window.timerMusicManager.closeModal()" style="padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">完成關閉</button>
+        <button onclick="window.timerMusicManager && window.timerMusicManager.closeModal()" style="flex-shrink: 0; white-space: nowrap; margin-left: 12px; padding: 8px 20px; font-size: 14px; font-weight: bold; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">完成關閉</button>
       </div>
     </div>
   </div>
@@ -7777,13 +7777,13 @@ Python</pre>
       </div>
 
       <div id="vqOptionsFieldGroup" style="margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
           <label id="vqOptionsLabel" style="font-size: 14px; font-weight: bold; margin: 0;">選項設定（支援文字與圖片）：</label>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <button type="button" id="vqMatchingHelpBtn" onclick="window.videoQuiz && window.videoQuiz.openMatchingHelpModal()" style="display: none; padding: 3px 8px; font-size: 14px; font-weight: bold; border-radius: 6px; border: 1px solid rgba(0,122,255,0.3); background: rgba(0,122,255,0.1); color: var(--accent-color); cursor: pointer; align-items: center; gap: 4px;" title="查看配對題出題與正確答案設定說明">
+            <button type="button" id="vqMatchingHelpBtn" onclick="window.videoQuiz && window.videoQuiz.openMatchingHelpModal()" style="display: none; padding: 5px 10px; white-space: nowrap; flex-shrink: 0; font-size: 14px; font-weight: bold; border-radius: 6px; border: 1px solid rgba(0,122,255,0.3); background: rgba(0,122,255,0.1); color: var(--accent-color); cursor: pointer; align-items: center; gap: 4px;" title="查看配對題出題與正確答案設定說明">
               ❓ 正解設定說明
             </button>
-            <button type="button" id="vqAddOptionBtn" onclick="window.videoQuiz && window.videoQuiz.addOptionRow()" class="btn btn-secondary" style="padding: 3px 8px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 4px;">
+            <button type="button" id="vqAddOptionBtn" onclick="window.videoQuiz && window.videoQuiz.addOptionRow()" class="btn btn-secondary" style="padding: 5px 10px; white-space: nowrap; flex-shrink: 0; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 4px;">
               ➕ 新增選項
             </button>
           </div>
@@ -8516,8 +8516,8 @@ Python</pre>
             📦 步驟 2：勾選要「合併進來」的來源帳號 (可多選，合併後將刪除)
           </label>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="btn btn-sm" onclick="window.app && window.app.adminMergeToggleSelectAll(true)" style="padding: 3px 8px; font-size: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--text-primary);">全選</button>
-            <button type="button" class="btn btn-sm" onclick="window.app && window.app.adminMergeToggleSelectAll(false)" style="padding: 3px 8px; font-size: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--text-primary);">清除</button>
+            <button type="button" class="btn btn-sm" onclick="window.app && window.app.adminMergeToggleSelectAll(true)" style="padding: 5px 8px; font-size: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--text-primary);">全選</button>
+            <button type="button" class="btn btn-sm" onclick="window.app && window.app.adminMergeToggleSelectAll(false)" style="padding: 5px 8px; font-size: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--text-primary);">清除</button>
           </div>
         </div>
 
@@ -8593,7 +8593,7 @@ Python</pre>
           <label style="display: block; font-size: 14px; font-weight: bold; color: var(--text-primary); margin: 0;">
             🏷️ 快速帶入給點事由：
           </label>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenCustomPointReasonsModal()" style="font-size: 13px; padding: 2px 8px; border-radius: 6px; cursor: pointer;" title="自訂或編輯快速事由標籤">
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.adminOpenCustomPointReasonsModal()" style="font-size: 14px; padding: 5px 8px; border-radius: 6px; cursor: pointer;" title="自訂或編輯快速事由標籤">
             ⚙️ 編輯事由
           </button>
         </div>
@@ -8736,10 +8736,10 @@ Python</pre>
         <!-- 快速帶入推薦標籤 -->
         <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span style="font-size: 14px; color: var(--text-secondary);">💡 快速帶入：</span>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('第一次段考課堂表現結算')" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">第一次段考結算</button>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('第二次段考課堂表現結算')" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">第二次段考結算</button>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('期末總結算')" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">期末總結算</button>
-          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('本月課堂積分結算')" style="padding: 3px 8px; font-size: 13px; border-radius: 6px;">本月積分結算</button>
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('第一次段考課堂表現結算')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">第一次段考結算</button>
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('第二次段考課堂表現結算')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">第二次段考結算</button>
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('期末總結算')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">期末總結算</button>
+          <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.fillPointsSettlementTitle('本月課堂積分結算')" style="padding: 5px 8px; font-size: 14px; border-radius: 6px;">本月積分結算</button>
         </div>
       </div>
 
@@ -9688,7 +9688,7 @@ Python</pre>
 
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <span style="font-size: 14px; color: var(--text-secondary);">請勾選要同時加扣分的小組：</span>
-        <button type="button" class="presentation-tool-btn" onclick="window.groupManager && window.groupManager.toggleBatchSelectAllGroups()" style="font-size: 13px; padding: 4px 10px; border-radius: 6px;">
+        <button type="button" class="presentation-tool-btn" onclick="window.groupManager && window.groupManager.toggleBatchSelectAllGroups()" style="font-size: 14px; padding: 5px 10px; border-radius: 6px;">
           全選 / 全取消
         </button>
       </div>
