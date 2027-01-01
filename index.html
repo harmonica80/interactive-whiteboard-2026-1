@@ -7475,7 +7475,7 @@ Python</pre>
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="presentation-tool-btn active" onclick="window.app.returnToAdminFromPreview()" style="font-size: 14px; font-weight: bold; padding: 6px 12px;" title="返回後台控場管理工作區">↩️ 返回後台控場</button>
           <button type="button" class="presentation-tool-btn" onclick="window.app.openAdminDashboardDirect()" style="font-size: 14px; font-weight: bold; padding: 6px 12px;" title="開啟後台總覽">🗂️ 後台總覽</button>
-          <button type="button" class="presentation-tool-btn danger" onclick="window.app.endBuzzGameAdmin()" style="font-size: 14px; font-weight: bold; padding: 6px 12px;" title="結束目前搶答遊戲">結束搶答 ❌</button>
+          <button type="button" id="buzzTeacherEndBtn" class="presentation-tool-btn danger" onclick="window.app.endBuzzGameAdmin()" style="font-size: 14px; font-weight: bold; padding: 6px 12px;" title="結束目前搶答遊戲">結束搶答 ❌</button>
         </div>
       </div>
 
@@ -7534,7 +7534,14 @@ Python</pre>
 
       <!-- 老師前台畫面下方的即時排行榜，僅對教師顯示 -->
       <div id="buzzTeacherRankSection" style="display: none; width: 100%; border-top: 1px solid var(--border-color); margin-top: 14px; padding-top: 14px; text-align: left; box-sizing: border-box;">
-        <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--text-primary); display: flex; align-items: center; gap: 6px; font-weight: bold;">🏆 搶答即時排行榜</h3>
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <h3 id="buzzTeacherRankTitle" style="font-size: 16px; margin: 0; color: var(--text-primary); font-weight: bold;">🏆 搶答即時排行榜</h3>
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <button type="button" class="presentation-tool-btn success" onclick="window.app && window.app.rewardBuzzGameBatch('top1')" style="font-size: 14px; padding: 4px 10px; height: 32px; border-radius: 8px;" title="依後台的計分設定獎勵搶答第一名；會同時停止搶答">🥇 第一名</button>
+            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardBuzzGameBatch('top3')" style="font-size: 14px; padding: 4px 10px; height: 32px; border-radius: 8px;" title="依後台的計分設定獎勵搶答前三名；會同時停止搶答">🏆 前三名</button>
+            <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardBuzzGameBatch('all')" style="font-size: 14px; padding: 4px 10px; height: 32px; border-radius: 8px;" title="依後台的計分設定獎勵所有按下搶答的同學；會同時停止搶答">🎁 全部搶答者</button>
+          </div>
+        </div>
         <div id="buzzTeacherRankList" style="display: flex; flex-direction: column;"></div>
       </div>
 

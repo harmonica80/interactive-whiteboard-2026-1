@@ -14893,16 +14893,30 @@ class App {
       }
     }
 
-    // 前台老師畫面下方的即時排行榜；老師自己也搶答或活動結束時，結果畫面已有排行榜，不重複顯示
+    // 前台老師畫面下方的即時排行榜與獎勵按鈕；活動結束畫面已有排行榜，不重複顯示
     const teacherRankSection = document.getElementById('buzzTeacherRankSection');
     if (teacherRankSection) {
-      const hasOwnRankList = !!game && (game.status === 'ended' || (game.status === 'playing' && game.results && game.results[this.getUserId()]));
-      const showTeacherRank = this.isAdmin && !!game && !hasOwnRankList;
+      const showTeacherRank = this.isAdmin && !!game && game.status !== 'ended';
       teacherRankSection.style.display = showTeacherRank ? 'block' : 'none';
+      const rankTitle = document.getElementById('buzzTeacherRankTitle');
+      if (rankTitle) rankTitle.textContent = game && game.status === 'idle' ? '🏆 搶答排行榜（已結束）' : '🏆 搶答即時排行榜';
+      const endBtn = document.getElementById('buzzTeacherEndBtn');
+      if (endBtn) endBtn.style.display = game && game.status === 'idle' ? 'none' : '';
       if (showTeacherRank) this.renderBuzzGameLeaderboard('buzzTeacherRankList', game.results);
     }
     // 老師畫面的圓圈移動區較矮，讓排行榜不必捲動就看得到
     document.getElementById('buzzGameOverlayContent')?.classList.toggle('is-teacher-view', !!this.isAdmin);
+
+    // 老師在前台給點後搶答隨即停止：同學畫面收回，老師畫面保留排行榜，直到返回後台
+    if (game && game.status === 'idle' && game.results && this.isAdmin && this.adminPreviewingBuzz && this.activeTabId !== 'panel-admin') {
+      for (const id of ['buzzCountdownArea', 'buzzPlayArea', 'buzzFinishArea']) document.getElementById(id).style.display = 'none';
+      if (overlay) {
+        overlay.style.display = 'flex';
+        overlay.classList.add('active');
+      }
+      this.stopBuzzTimers();
+      return;
+    }
 
     if (!game || game.status === 'idle') {
       this.adminPreviewingBuzz = false;
@@ -14941,7 +14955,7 @@ class App {
       document.getElementById('buzzCountdownArea').style.display = 'none';
       
       const userId = this.getUserId();
-      const hasCompleted = game.results && game.results[userId];
+      const hasCompleted = !this.isAdmin && game.results && game.results[userId];
 
       if (hasCompleted) {
         document.getElementById('buzzPlayArea').style.display = 'none';
@@ -15156,6 +15170,15 @@ class App {
     if (!this.buzzGame || this.buzzGame.status !== 'playing') return;
     
     const buzzCircle = document.getElementById('buzzCircleButton');
+    // 老師按下只當作示範，不送出成績、不列入排名
+    if (this.isAdmin) {
+      if (buzzCircle) {
+        buzzCircle.textContent = '老師不計分';
+        clearTimeout(this._buzzDemoTimer);
+        this._buzzDemoTimer = setTimeout(() => { if (this.isAdmin) buzzCircle.textContent = '快點我'; }, 1500);
+      }
+      return;
+    }
     if (buzzCircle) {
       buzzCircle.disabled = true;
       buzzCircle.textContent = '已搶答';
