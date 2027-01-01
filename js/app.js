@@ -17151,6 +17151,12 @@ class App {
       if (adminSel) adminSel.value = this.wheelMode;
     }
 
+    // 色系只影響經典轉盤，其他模式不顯示
+    for (const id of ['wheelColorGroup', 'adminWheelColorGroup']) {
+      const group = document.getElementById(id);
+      if (group) group.style.display = this.wheelMode === 'wheel' ? '' : 'none';
+    }
+
     // 3. 切換展示面板 (5 個面板)
     const modePanelMap = {
       wheel: 'pickerDisplayWheel',
@@ -17341,7 +17347,7 @@ class App {
 
     const hint = document.getElementById('pickerCardHint');
     if (hint) {
-      hint.textContent = '🃏 共有 ' + totalCards + ' 張命運撲克牌已分 ' + numRows + ' 列開扇就緒，點擊任一張牌或按開始抽人';
+      hint.textContent = '🃏 共有 ' + totalCards + ' 張命運撲克牌已分 ' + numRows + ' 列開扇就緒，點擊任一張牌開始抽人';
     }
   }
 
@@ -17458,7 +17464,36 @@ class App {
 
     // 按繁體中文排序
     onlineNames.sort((a, b) => a.localeCompare(b, 'zh-TW'));
-    const namesStr = onlineNames.join('\n');
+    this.applyWheelNameList(onlineNames);
+    this.showNotification('成功', `已匯入 ${onlineNames.length} 位線上同學！`);
+  }
+
+  // 載入本班所有同學（含不在線上的同學）；抽人名單會同步給全班，因此只用顯示名稱，不用真實姓名
+  async importClassStudentsToWheel() {
+    if (!this.isAdmin || this.wheelSpinning) return;
+    let students;
+    try {
+      students = (await db.ref('quiz/students').once('value')).val() || {};
+    } catch (error) {
+      this.showNotification('載入失敗', '無法讀取全班名單，請檢查網路後再試。');
+      return;
+    }
+    const names = Object.values(students)
+      .filter(student => student && !student.deletedAt && String(student.name || '').trim())
+      .map(student => ({ name: String(student.name).trim(), number: String(student.studentNumber || '').trim() }))
+      .sort((a, b) => (!a.number - !b.number) || a.number.localeCompare(b.number, 'zh-TW', { numeric: true }) || a.name.localeCompare(b.name, 'zh-TW'))
+      .map(student => student.name);
+    if (names.length === 0) {
+      this.showNotification('提示', '這個班級還沒有同學資料，請先匯入名冊，或等同學登入後再載入。');
+      return;
+    }
+    this.applyWheelNameList(names);
+    this.showNotification('成功', `已載入全班 ${names.length} 位同學！`);
+  }
+
+  // 以新名單取代抽人名單，更新前後台畫面並同步給全班
+  applyWheelNameList(names) {
+    const namesStr = names.join('\n');
 
     // 更新輸入框與本地狀態
     const txt = document.getElementById('wheelNamesInput');
@@ -17466,14 +17501,14 @@ class App {
     const adminTxt = document.getElementById('adminWheelNamesInput');
     if (adminTxt) adminTxt.value = namesStr;
 
-    this.wheelNames = [...onlineNames];
-    this.wheelOriginalNames = [...onlineNames];
+    this.wheelNames = [...names];
+    this.wheelOriginalNames = [...names];
     this.pendingRemoveWinner = null;
 
     const lblCount = document.getElementById('lblWheelCount');
-    if (lblCount) lblCount.textContent = `${onlineNames.length} 人`;
+    if (lblCount) lblCount.textContent = `${names.length} 人`;
     const adminLblCount = document.getElementById('adminLblWheelCount');
-    if (adminLblCount) adminLblCount.textContent = `${onlineNames.length} 人`;
+    if (adminLblCount) adminLblCount.textContent = `${names.length} 人`;
 
     if (!this.wheelSpinning) {
       this.wheelAngle = 0;
@@ -17483,7 +17518,6 @@ class App {
     // 同步至 Firebase
     db.ref('quiz/luckyWheel/originalNames').set(namesStr);
     db.ref('quiz/luckyWheel/names').set(namesStr);
-    this.showNotification('成功', `已匯入 ${onlineNames.length} 位線上同學名單至轉盤！`);
   }
 
   toggleRemoveWinner(checked) {
@@ -17605,6 +17639,7 @@ class App {
       mode: mode,
       targetIndex: targetIndex,
       winnerName: winnerName,
+      winnerUid: this.findWheelWinnerUid(winnerName),
       cardIndex: cardIndex,
       namesSnapshot: this.wheelNames,
       startAngle: startAngle,
@@ -17617,6 +17652,7 @@ class App {
   startWheelAnimation(event) {
     if (this.wheelSpinning) return;
     this.wheelSpinning = true;
+    this._wheelWinnerUid = event.winnerUid || null;
 
     const mode = event.mode || this.wheelMode || 'wheel';
     this.applyWheelMode(mode, false);
@@ -18015,11 +18051,52 @@ class App {
     if (winnerName) {
       this.addWheelHistory(winnerName);
     }
+
+    // 被抽中的同學：自己的畫面撒花並顯示提醒
+    if (this.isPickedByWheel(winnerName)) this.showPickedCelebration();
     
     // 若開啟自動移除：抽中後先留在轉盤上，暫存為待刪除，等下一次抽人時再移除
     if (this.isAdmin && this.wheelRemoveWinner && winnerName) {
       this.pendingRemoveWinner = winnerName;
     }
+  }
+
+  // 名單文字可能是顯示名稱、真實姓名、座號，或「王小明 01」；由老師的裝置找出是哪位同學
+  findWheelWinnerUid(winnerName) {
+    const clean = value => String(value || '').trim().toLowerCase();
+    const students = Object.entries(this.registeredStudents || {}).filter(([, student]) => student && !student.deletedAt);
+    const parts = clean(winnerName).split(/\s+/);
+    const targets = [clean(winnerName), parts.filter(part => !/^\d+$/.test(part)).join(' ')].filter(Boolean);
+    for (const target of targets) {
+      for (const field of ['name', 'note', 'studentNumber']) {
+        const found = students.find(([, student]) => clean(student[field]) === target);
+        if (found) return found[0];
+      }
+    }
+    return null;
+  }
+
+  isPickedByWheel(winnerName) {
+    if (this.isAdmin || !winnerName) return false;
+    if (this._wheelWinnerUid) return this._wheelWinnerUid === this.getUserId();
+    const ownName = String(this.getCurrentUserName() || '').trim().toLowerCase();
+    return !!ownName && ownName === String(winnerName).trim().toLowerCase();
+  }
+
+  showPickedCelebration() {
+    document.getElementById('wheelPickedNotice')?.remove();
+    const notice = document.createElement('div');
+    notice.id = 'wheelPickedNotice';
+    notice.className = 'wheel-picked-notice';
+    notice.setAttribute('role', 'alert');
+    notice.innerHTML = '<div class="wheel-picked-icon">🎉</div><div class="wheel-picked-title">恭喜，你被抽中了！</div>';
+    document.body.appendChild(notice);
+    this.playRewardChime();
+    this.launchConfettiRibbons();
+    clearTimeout(this._pickedNoticeTimer);
+    clearTimeout(this._pickedConfettiTimer);
+    this._pickedConfettiTimer = setTimeout(() => this.launchConfettiRibbons(), 1800);
+    this._pickedNoticeTimer = setTimeout(() => notice.remove(), 5000);
   }
 
   addWheelHistory(winnerName) {

@@ -428,7 +428,7 @@
               <!-- 3. 翻牌抽卡 (開扇撲克牌) -->
               <div id="pickerDisplayCard" class="picker-display-panel" style="display: none;">
                 <div class="card-picker-cabinet">
-                  <div class="card-picker-hint" id="pickerCardHint">🃏 命運撲克牌已開扇就緒，點擊任一張牌或按開始抽人</div>
+                  <div class="card-picker-hint" id="pickerCardHint">🃏 命運撲克牌已開扇就緒，點擊任一張牌開始抽人</div>
                   <div class="card-fan-stage" id="pickerCardFanStage">
                     <div class="card-fan-deck" id="pickerCardGrid">
                       <!-- 撲克卡牌由 JS 動態開扇生成 -->
@@ -457,7 +457,7 @@
                     <div class="fortune-stick-label">🎋 大吉 ‧ 幸運之籤</div>
                     <div class="fortune-stick-winner" id="fortuneStickWinnerName">-</div>
                   </div>
-                  <div class="stick-hint">🎋 點擊籤筒或下方按鈕開始搖籤</div>
+                  <div class="stick-hint">🎋 點擊籤筒開始搖籤</div>
                 </div>
               </div>
 
@@ -500,29 +500,16 @@
                 <span class="badge" id="lblWheelCount">0 人</span>
               </div>
 
-              <!-- 抽籤模式下拉切換 -->
-              <div class="control-group" style="margin-bottom: 12px;">
-                <label for="selWheelMode" style="font-weight: bold; font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 6px;">🎮 抽籤類型模式：</label>
-                <select id="selWheelMode" class="presentation-tool-btn" onchange="window.app.changeWheelMode(this.value)" style="width: 100%; justify-content: flex-start;">
-                  <option value="wheel">🎡 經典大轉盤</option>
-                  <option value="slot">🎰 老虎機滾輪</option>
-                  <option value="card">🃏 翻牌抽卡</option>
-                  <option value="stick">🎋 幸運抽籤筒</option>
-                  <option value="flash">⚡ 閃電極速抽</option>
-                </select>
-              </div>
-              
               <div class="control-group">
-                <label for="wheelNamesInput" style="font-weight: bold; font-size: 14px;">名單列表 (每行一人)：</label>
-                <div style="display: flex; gap: 6px; margin-top: 6px; margin-bottom: 6px;">
-                  <button type="button" class="presentation-tool-btn" onclick="window.app.importOnlineUsersToWheel()" style="flex: 1;" title="自動匯入目前線上的所有同學名稱">
-                    👥 匯入線上名單
-                  </button>
-                  <button type="button" class="presentation-tool-btn danger" onclick="document.getElementById('wheelNamesInput').value=''; document.getElementById('wheelNamesInput').dispatchEvent(new Event('input'));" style="flex: 1;" title="清空名單列表重新輸入">
-                    🗑️ 清空名單
-                  </button>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                  <label for="wheelNamesInput" style="font-weight: bold; font-size: 14px; color: var(--text-secondary);">名單列表 (每行一人)：</label>
+                  <button type="button" class="presentation-tool-btn danger" onclick="document.getElementById('wheelNamesInput').value=''; document.getElementById('wheelNamesInput').dispatchEvent(new Event('input'));" title="清空名單列表重新輸入">🗑️ 清空名單</button>
                 </div>
-                <textarea id="wheelNamesInput" rows="8" placeholder="請貼上或輸入學生名單，每行一人&#10;&#10;例：&#10;王小明 01&#10;李小花 02&#10;張大偉 03&#10;&#10;💡 也可以點選上方「👥 匯入線上名單」自動匯入目前登入平台的同學名單" style="width: 100%; box-sizing: border-box; resize: vertical; margin-top: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-family: monospace; font-size: 14px;"></textarea>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 6px;">
+                  <button type="button" class="presentation-tool-btn" onclick="window.app.importClassStudentsToWheel()" style="flex: 1; white-space: nowrap;" title="載入本班所有同學的顯示名稱，包含目前不在線上的同學">📋 載入全班名單</button>
+                  <button type="button" class="presentation-tool-btn" onclick="window.app.importOnlineUsersToWheel()" style="flex: 1; white-space: nowrap;" title="自動匯入目前線上的所有同學名稱">👥 匯入線上名單</button>
+                </div>
+                <textarea id="wheelNamesInput" rows="8" placeholder="請貼上或輸入學生名單，每行一人&#10;&#10;例：&#10;王小明 01&#10;李小花 02&#10;張大偉 03" style="width: 100%; box-sizing: border-box; resize: vertical; margin-top: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-family: monospace; font-size: 14px;"></textarea>
               </div>
               
               <div class="control-actions" style="display: flex; gap: 8px; margin-top: 8px;">
@@ -537,7 +524,7 @@
                 </label>
               </div>
 
-              <div class="control-group" style="margin: 12px 0;">
+              <div class="control-group" id="wheelColorGroup" style="margin: 12px 0;">
                 <label for="selWheelColor" style="font-weight: bold; font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 6px;">🎨 轉盤色系風格：</label>
                 <select id="selWheelColor" class="presentation-tool-btn" onchange="window.app.changeWheelColor(parseInt(this.value))" style="width: 100%; justify-content: flex-start;">
                   <option value="0">🍭 馬卡龍 Macaron</option>
@@ -565,8 +552,6 @@
                   <option value="6">⚔️ 英雄出征 (Heroic Victory)</option>
                 </select>
               </div>
-              
-              <button type="button" class="presentation-tool-btn purple" id="btnSpinWheel" onclick="window.app.triggerWheelSpin()" style="width: 100%; margin-top: 10px; font-size: 15px; padding: 10px 14px;">🔥 開始抽人 (或按 Ctrl+Enter)</button>
               
               <div class="results-history" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -4612,6 +4597,9 @@
                 </div>
 
                 <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                  <button type="button" class="presentation-tool-btn" onclick="window.app.importClassStudentsToWheel()" style="padding: 6px 12px; font-size: 14px; border-radius: 10px; cursor: pointer;" title="載入本班所有同學的顯示名稱，包含目前不在線上的同學">
+                    📋 載入全班名單
+                  </button>
                   <button type="button" class="presentation-tool-btn" onclick="window.app.importOnlineUsersToWheel()" style="padding: 6px 12px; font-size: 14px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" title="自動匯入目前線上的所有同學名稱">
                     👥 匯入線上名單
                   </button>
@@ -4626,7 +4614,7 @@
                   </button>
                 </div>
 
-                <textarea id="adminWheelNamesInput" rows="8" placeholder="請貼上或輸入學生名單，每行一人&#10;&#10;例：&#10;王小明 01&#10;李小花 02&#10;張大偉 03&#10;&#10;💡 也可以點選上方「👥 匯入線上名單」自動匯入目前登入平台的同學名單" style="width: 100%; box-sizing: border-box; resize: vertical; margin-top: 0; padding: 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-family: monospace; font-size: 14px; line-height: 1.5;"></textarea>
+                <textarea id="adminWheelNamesInput" rows="8" placeholder="請貼上或輸入學生名單，每行一人&#10;&#10;例：&#10;王小明 01&#10;李小花 02&#10;張大偉 03" style="width: 100%; box-sizing: border-box; resize: vertical; margin-top: 0; padding: 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-family: monospace; font-size: 14px; line-height: 1.5;"></textarea>
               </div>
 
               <!-- 模式與風格設定 -->
@@ -4653,7 +4641,7 @@
                 </div>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
-                  <div>
+                  <div id="adminWheelColorGroup">
                     <label for="adminSelWheelColor" style="font-weight: bold; font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 6px;">🎨 轉盤色系風格：</label>
                     <select id="adminSelWheelColor" onchange="window.app.changeWheelColor(parseInt(this.value))" class="question-input" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 14px; cursor: pointer; margin: 0;">
                       <option value="0">🍭 馬卡龍 Macaron</option>

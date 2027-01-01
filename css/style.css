@@ -2744,6 +2744,38 @@ body:has(.video-quiz-overlay:not(#vqQuestionOverlay)[style*="display: flex"]) .t
   box-shadow: 0 6px 16px rgba(141, 110, 99, 0.25);
 }
 
+/* 隨機抽人：被抽中同學畫面上的提醒 */
+.wheel-picked-notice {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 29990;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 24px 36px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #b45309, #9a3412);
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: wheelPickedPop 0.4s ease-out;
+}
+.wheel-picked-icon {
+  font-size: 56px;
+  line-height: 1.2;
+}
+.wheel-picked-title {
+  font-size: 28px;
+  font-weight: 800;
+}
+@keyframes wheelPickedPop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
 /* 搶答：老師前台畫面的圓圈移動區縮短，下方留給即時排行榜 */
 #buzzGameOverlayContent.is-teacher-view {
   padding: 16px 24px !important;
