@@ -1,7 +1,4 @@
-// 成語與佳句名言典故專注力選擇題題庫
-// 每筆題目均提供：中讀網優先導讀連結、原典全文連結與延伸介紹連結。
-(function (global) {
-  const poetryRows = `
+(function(p){const $=`
 滿江紅·寫懷|岳飛|宋|八千里路雲和月，三十功名塵與土。
 滿江紅·寫懷|岳飛|宋|莫等閒、白了少年頭，空悲切！
 定風波·莫聽穿林打葉聲|蘇軾|宋|回首向來蕭瑟處，歸去，也無風雨也無晴。
@@ -49,12 +46,8 @@
 中庸|子思|先秦|擇善固執。
 易經·乾卦|周文王|先秦|上九：亢龍有悔。
 易經·乾卦|周文王|先秦|初九：潛龍勿用。
-易經·乾卦|周文王|先秦|九五：飛龍在天，利見大人。`.trim().split('\n').map((line) => {
-    const [title, author, dynasty, quote] = line.split('|')
-    return { title, author, dynasty, quote, label: `${author}－〈${title}〉` }
-  })
-
-  const idiomRows = `
+易經·乾卦|周文王|先秦|九五：飛龍在天，利見大人。`.trim().split(`
+`).map(o=>{const[n,r,e,s]=o.split("|");return{title:n,author:r,dynasty:e,quote:s,label:`${r}－〈${n}〉`}}),d=`
 完璧歸趙|藺相如|《戰國策·趙策》|藺相如奉命把和氏璧完整帶回趙國。
 負荊請罪|廉頗|《史記·廉頗藺相如列傳》|廉頗背著荊條向藺相如請罪。
 紙上談兵|趙括|《史記·廉頗藺相如列傳》|趙括只會談論兵法，實戰卻失敗。
@@ -204,143 +197,5 @@
 東窗事發|秦檜|《西湖遊覽志餘》|秦檜謀害岳飛於東窗下策劃，死後陰謀敗露。
 金玉其外|劉基|《賣柑者言》|外表光鮮如金玉，內在卻敗壞如破絮。
 吳下阿蒙|呂蒙|《三國志·吳書·呂蒙傳》|魯肅讚呂蒙學問大進，不再是當年的吳下阿蒙。
-指腹為婚|賈逵|《魏書·賈逵傳》|雙方父母在胎兒出生前便指著腹部訂立婚約。`.trim().split('\n').map((line) => {
-    const [idiom, person, origin, story] = line.split('|')
-    return { idiom, person, origin, story, label: `${person}－${idiom}` }
-  })
-
-  function hash(text) {
-    let value = 0
-    for (let i = 0; i < text.length; i++) value = ((value << 5) - value) + text.charCodeAt(i) | 0
-    return Math.abs(value)
-  }
-
-  function stableOptions(correct, candidates, seed) {
-    const uniqueCandidates = [...new Set(candidates)]
-    const seen = new Set([correct])
-    const distractors = uniqueCandidates
-      .filter((item) => item !== correct && !seen.has(item))
-      .sort((a, b) => (hash(`${seed}:${a}`) - hash(`${seed}:${b}`)))
-      .slice(0, 3)
-    const options = [correct, ...distractors]
-    return options.sort((a, b) => hash(`${seed}:option:${a}`) - hash(`${seed}:option:${b}`))
-  }
-
-  function linksFor(keyword, original, readcDirectUrl) {
-    const readcSearch = `https://readc.info/?s=${encodeURIComponent(keyword)}`
-    return {
-      readcKeyword: keyword,
-      readcUrl: readcDirectUrl || readcSearch,
-      fullTextUrl: `https://zh.wikisource.org/w/index.php?search=${encodeURIComponent(original)}&title=Special%3ASearch`,
-      introUrl: `https://zh.wikipedia.org/w/index.php?search=${encodeURIComponent(keyword)}&title=Special%3ASearch`
-    }
-  }
-
-  const poetryLabels = [...new Set(poetryRows.map((item) => item.label))]
-  const poetryAuthors = [...new Set(poetryRows.map((item) => item.author))]
-  const idiomPeople = [...new Set(idiomRows.map((item) => item.person))]
-  const personPromptOverrides = {
-    '東施效顰': '有人盲目模仿西施皺眉，結果反而更難看；典故主角是？',
-    '毛遂自薦': '平原君的一名食客主動請纓，隨使團出使；典故主角是？',
-    '伯樂相馬': '古人善於辨識千里馬，後用以比喻善於發掘人才者；典故主角是？',
-    '亢龍有悔': '「亢龍有悔」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？',
-    '潛龍勿用': '「潛龍勿用」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？',
-    '飛龍在天': '「飛龍在天」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？'
-  }
-  const idiomOrigins = [...new Set(idiomRows.map((item) => item.origin))]
-  const pool = []
-
-  poetryRows.forEach((item, index) => {
-    const workSearchTitle = item.title.split('·')[0]
-    const reference = linksFor(workSearchTitle, workSearchTitle, item.title === '將進酒' ? 'https://readc.info/poem/drink/' : '')
-    const sourceOptions = stableOptions(item.label, poetryLabels, `poetry-source-${index}`)
-    pool.push({
-      id: `poetry-source-${index + 1}`,
-      category: '名句典故',
-      prompt: `「${item.quote}」是出自？`,
-      options: sourceOptions,
-      correctOption: item.label,
-      explanation: `這句出自${item.dynasty}代${item.author}〈${item.title}〉。`,
-      work: `${item.author}〈${item.title}〉`,
-      quote: item.quote,
-      reference
-    })
-    pool.push({
-      id: `poetry-author-${index + 1}`,
-      category: '名句典故',
-      prompt: `「${item.quote}」的作者是？`,
-      options: stableOptions(item.author, poetryAuthors, `poetry-author-${index}`),
-      correctOption: item.author,
-      explanation: `「${item.quote}」出自${item.dynasty}代${item.author}〈${item.title}〉。`,
-      work: `${item.author}〈${item.title}〉`,
-      quote: item.quote,
-      reference
-    })
-  })
-
-  idiomRows.forEach((item, index) => {
-    const reference = linksFor(item.idiom, item.origin)
-    pool.push({
-      id: `idiom-person-${index + 1}`,
-      category: '成語典故',
-      prompt: personPromptOverrides[item.idiom] || `成語「${item.idiom}」的典故主角是？`,
-      options: stableOptions(item.person, idiomPeople, `idiom-person-${index}`),
-      correctOption: item.person,
-      explanation: `${item.story}典故常見出處為${item.origin}。`,
-      work: `${item.idiom}典故`,
-      quote: item.story,
-      reference
-    })
-    pool.push({
-      id: `idiom-origin-${index + 1}`,
-      category: '成語典故',
-      prompt: `成語「${item.idiom}」最常見的典故出處是？`,
-      options: stableOptions(item.origin, idiomOrigins, `idiom-origin-${index}`),
-      correctOption: item.origin,
-      explanation: `${item.idiom}：${item.story}`, 
-      work: `${item.idiom}典故`,
-      quote: item.story,
-      reference
-    })
-  })
-
-  const quizPool = pool
-  global.CLASSICS_QUIZ_POOL = Object.freeze(quizPool)
-  global.createClassicsQuizQuestions = function createClassicsQuizQuestions(count, customPool = null) {
-    const activePool = (customPool && Array.isArray(customPool) && customPool.length > 0)
-      ? customPool
-      : ((global.focusQB && typeof global.focusQB.getPool === 'function') ? global.focusQB.getPool('classicsQuiz') : quizPool);
-    
-    // Normalize custom items so they have correctOption and reference
-    const normalized = activePool.map((item, idx) => {
-      const workSearchTitle = (item.title || item.work || '').split('·')[0];
-      const correctOption = item.correctOption || item.answer;
-      const options = item.options || [correctOption, '李白', '杜甫', '蘇軾'];
-      const reference = item.reference || {
-        readcKeyword: workSearchTitle,
-        readcUrl: item.links?.sinoreading || `https://www.google.com/search?q=${encodeURIComponent(workSearchTitle + ' 中讀網')}`,
-        fullTextUrl: item.links?.wikisource || `https://zh.wikisource.org/wiki/${encodeURIComponent(workSearchTitle)}`,
-        introUrl: item.links?.wikipedia || `https://zh.wikipedia.org/wiki/${encodeURIComponent(workSearchTitle)}`
-      };
-      return {
-        id: item.id || `custom-classics-${idx + 1}`,
-        category: item.category || '成語與佳句名言典故',
-        prompt: item.prompt || `「${item.quote || item.title}」的作者／出處是？`,
-        options,
-        correctOption,
-        explanation: item.explanation || item.fullPoem || `正解為：${correctOption}`,
-        work: item.work || item.title || '',
-        quote: item.quote || item.title || '',
-        reference
-      };
-    });
-
-    const amount = Math.max(1, Math.min(normalized.length, Number(count) || 5));
-    const shuffled = [...normalized];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled.slice(0, amount);
-  }
-})(window)
+指腹為婚|賈逵|《魏書·賈逵傳》|雙方父母在胎兒出生前便指著腹部訂立婚約。`.trim().split(`
+`).map(o=>{const[n,r,e,s]=o.split("|");return{idiom:n,person:r,origin:e,story:s,label:`${r}－${n}`}});function l(o){let n=0;for(let r=0;r<o.length;r++)n=(n<<5)-n+o.charCodeAt(r)|0;return Math.abs(n)}function u(o,n,r){const e=[...new Set(n)],s=new Set([o]),w=e.filter(t=>t!==o&&!s.has(t)).sort((t,i)=>l(`${r}:${t}`)-l(`${r}:${i}`)).slice(0,3);return[o,...w].sort((t,i)=>l(`${r}:option:${t}`)-l(`${r}:option:${i}`))}function y(o,n,r){const e=`https://readc.info/?s=${encodeURIComponent(o)}`;return{readcKeyword:o,readcUrl:r||e,fullTextUrl:`https://zh.wikisource.org/w/index.php?search=${encodeURIComponent(n)}&title=Special%3ASearch`,introUrl:`https://zh.wikipedia.org/w/index.php?search=${encodeURIComponent(o)}&title=Special%3ASearch`}}const k=[...new Set($.map(o=>o.label))],q=[...new Set($.map(o=>o.author))],S=[...new Set(d.map(o=>o.person))],O={東施效顰:"有人盲目模仿西施皺眉，結果反而更難看；典故主角是？",毛遂自薦:"平原君的一名食客主動請纓，隨使團出使；典故主角是？",伯樂相馬:"古人善於辨識千里馬，後用以比喻善於發掘人才者；典故主角是？",亢龍有悔:"「亢龍有悔」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？",潛龍勿用:"「潛龍勿用」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？",飛龍在天:"「飛龍在天」出自《易經·乾卦》，傳統記載《易經》六十四卦卦爻辭作者是？"},U=[...new Set(d.map(o=>o.origin))],a=[];$.forEach((o,n)=>{const r=o.title.split("·")[0],e=y(r,r,o.title==="將進酒"?"https://readc.info/poem/drink/":""),s=u(o.label,k,`poetry-source-${n}`);a.push({id:`poetry-source-${n+1}`,category:"名句典故",prompt:`「${o.quote}」是出自？`,options:s,correctOption:o.label,explanation:`這句出自${o.dynasty}代${o.author}〈${o.title}〉。`,work:`${o.author}〈${o.title}〉`,quote:o.quote,reference:e}),a.push({id:`poetry-author-${n+1}`,category:"名句典故",prompt:`「${o.quote}」的作者是？`,options:u(o.author,q,`poetry-author-${n}`),correctOption:o.author,explanation:`「${o.quote}」出自${o.dynasty}代${o.author}〈${o.title}〉。`,work:`${o.author}〈${o.title}〉`,quote:o.quote,reference:e})}),d.forEach((o,n)=>{const r=y(o.idiom,o.origin);a.push({id:`idiom-person-${n+1}`,category:"成語典故",prompt:O[o.idiom]||`成語「${o.idiom}」的典故主角是？`,options:u(o.person,S,`idiom-person-${n}`),correctOption:o.person,explanation:`${o.story}典故常見出處為${o.origin}。`,work:`${o.idiom}典故`,quote:o.story,reference:r}),a.push({id:`idiom-origin-${n+1}`,category:"成語典故",prompt:`成語「${o.idiom}」最常見的典故出處是？`,options:u(o.origin,U,`idiom-origin-${n}`),correctOption:o.origin,explanation:`${o.idiom}：${o.story}`,work:`${o.idiom}典故`,quote:o.story,reference:r})});const g=a;p.CLASSICS_QUIZ_POOL=Object.freeze(g),p.createClassicsQuizQuestions=function(n,r=null){const s=(r&&Array.isArray(r)&&r.length>0?r:p.focusQB&&typeof p.focusQB.getPool=="function"?p.focusQB.getPool("classicsQuiz"):g).map((t,i)=>{const h=(t.title||t.work||"").split("·")[0],f=t.correctOption||t.answer,C=t.options||[f,"李白","杜甫","蘇軾"],z=t.reference||{readcKeyword:h,readcUrl:t.links?.sinoreading||`https://www.google.com/search?q=${encodeURIComponent(h+" 中讀網")}`,fullTextUrl:t.links?.wikisource||`https://zh.wikisource.org/wiki/${encodeURIComponent(h)}`,introUrl:t.links?.wikipedia||`https://zh.wikipedia.org/wiki/${encodeURIComponent(h)}`};return{id:t.id||`custom-classics-${i+1}`,category:t.category||"成語與佳句名言典故",prompt:t.prompt||`「${t.quote||t.title}」的作者／出處是？`,options:C,correctOption:f,explanation:t.explanation||t.fullPoem||`正解為：${f}`,work:t.work||t.title||"",quote:t.quote||t.title||"",reference:z}}),w=Math.max(1,Math.min(s.length,Number(n)||5)),c=[...s];for(let t=c.length-1;t>0;t--){const i=Math.floor(Math.random()*(t+1));[c[t],c[i]]=[c[i],c[t]]}return c.slice(0,w)}})(window);

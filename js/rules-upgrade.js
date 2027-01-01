@@ -1,73 +1,4 @@
-/**
- * rules-upgrade.js - 把使用中的安全模式白板換成新版資料庫規則
- * 只在老師開啟「教師身分與密碼安全設定」時載入。規則由老師自行到 Firebase 發布，這裡負責檢查與整理資料。
- */
-(function (window) {
-  'use strict';
-
-  const auth = window.teacherAuthManager;
-  const ONLINE_MS = 2 * 60 * 1000;
-  const requireTeacher = () => { if (!window.app?.isAdmin) throw new Error('請先登入教師管理後台。'); };
-  const read = async path => (await window.rawRef(path).once('value')).val();
-  const isOthersOnline = (person, now) => person && now - person.timestamp < ONLINE_MS && person.userId !== window.app.getUserId();
-
-  const rulesUpgrade = {
-    /** 檢查更新前的狀態，只讀取、不修改 */
-    async check() {
-      requireTeacher();
-      const me = auth.getActiveTeacherId();
-      const [active, classes, teachers] = await Promise.all([auth.dbAuth.isActive(true), read('registered_classes'), auth.loadTeachers()]);
-      const codes = Object.keys(classes || {});
-      const owner = code => classes[code]?.ownerTeacherId || '';
-      const state = {
-        active,
-        hasPassword: auth.isCustomPasswordProfile(teachers[me]),
-        classCount: codes.length,
-        unowned: codes.filter(code => owner(code) !== me && auth.canManageOwner(owner(code), teachers))
-      };
-      if (active) return state;
-      const now = Date.now(), prepared = async id => Boolean(teachers[id]?.passwordSalt && await read(`teacher_secrets/${id}`));
-      const others = Object.keys(teachers).filter(id => id !== me && auth.isCustomPasswordProfile(teachers[id]));
-      const ready = await Promise.all(others.map(prepared));
-      state.waitingTeachers = others.filter((id, index) => !ready[index]).map(id => teachers[id].name || '未命名的老師');
-      state.prepared = await prepared(me);
-      const rooms = await Promise.all(['', ...codes].map(code => read(code ? `classes/${code}/quiz/presence` : 'quiz/presence')));
-      state.online = rooms.reduce((total, room) => total + Object.values(room || {}).filter(person => isOthersOnline(person, now)).length, 0);
-      return state;
-    },
-
-    /** 把尚未綁定老師的班級設為自己的班級 */
-    async claimClasses(codes) {
-      requireTeacher();
-      const teachers = await auth.loadTeachers(), me = auth.getActiveTeacherId(), updates = {};
-      for (const code of codes) {
-        const owner = await read(`registered_classes/${code}/ownerTeacherId`);
-        if (owner !== me && auth.canManageOwner(owner, teachers)) updates[`registered_classes/${code}/ownerTeacherId`] = me;
-      }
-      if (Object.keys(updates).length) await window.rawRef('/').update(updates);
-      return Object.keys(updates).length;
-    },
-
-    /** 建立密碼證明，並把各班的真實姓名與備註移到只有老師能讀的位置；可重複執行 */
-    async prepare(password, onProgress = () => {}) {
-      requireTeacher();
-      const me = await auth.dbAuth.prepare(password);
-      const classes = await read('registered_classes') || {}, teachers = await auth.loadTeachers();
-      const codes = ['', ...Object.keys(classes).filter(code => auth.canManageOwner(classes[code]?.ownerTeacherId, teachers) || classes[code]?.ownerTeacherId === me)];
-      let moved = 0;
-      for (const [index, code] of codes.entries()) {
-        onProgress(index + 1, codes.length);
-        moved += await window.app.migrateStudentPrivacy(code);
-      }
-      return { classes: codes.length - 1, moved };
-    },
-
-    async render(host) {
-      if (host.dataset.ready) return this.refresh(host);
-      window.BoardConnection.loadSecureRules().catch(() => {}); // 先下載，按下複製時才能立即寫入剪貼簿
-      host.dataset.ready = 'true';
-      const projectId = window.boardTarget?.config?.projectId || '';
-      host.innerHTML = `
+(function(o){"use strict";const l=o.teacherAuthManager,m=120*1e3,g=()=>{if(!o.app?.isAdmin)throw new Error("請先登入教師管理後台。")},p=async t=>(await o.rawRef(t).once("value")).val(),f=(t,s)=>t&&s-t.timestamp<m&&t.userId!==o.app.getUserId(),w={async check(){g();const t=l.getActiveTeacherId(),[s,n,e]=await Promise.all([l.dbAuth.isActive(!0),p("registered_classes"),l.loadTeachers()]),i=Object.keys(n||{}),a=c=>n[c]?.ownerTeacherId||"",r={active:s,hasPassword:l.isCustomPasswordProfile(e[t]),classCount:i.length,unowned:i.filter(c=>a(c)!==t&&l.canManageOwner(a(c),e))};if(s)return r;const d=Date.now(),u=async c=>!!(e[c]?.passwordSalt&&await p(`teacher_secrets/${c}`)),h=Object.keys(e).filter(c=>c!==t&&l.isCustomPasswordProfile(e[c])),y=await Promise.all(h.map(u));r.waitingTeachers=h.filter((c,b)=>!y[b]).map(c=>e[c].name||"未命名的老師"),r.prepared=await u(t);const v=await Promise.all(["",...i].map(c=>p(c?`classes/${c}/quiz/presence`:"quiz/presence")));return r.online=v.reduce((c,b)=>c+Object.values(b||{}).filter(k=>f(k,d)).length,0),r},async claimClasses(t){g();const s=await l.loadTeachers(),n=l.getActiveTeacherId(),e={};for(const i of t){const a=await p(`registered_classes/${i}/ownerTeacherId`);a!==n&&l.canManageOwner(a,s)&&(e[`registered_classes/${i}/ownerTeacherId`]=n)}return Object.keys(e).length&&await o.rawRef("/").update(e),Object.keys(e).length},async prepare(t,s=()=>{}){g();const n=await l.dbAuth.prepare(t),e=await p("registered_classes")||{},i=await l.loadTeachers(),a=["",...Object.keys(e).filter(d=>l.canManageOwner(e[d]?.ownerTeacherId,i)||e[d]?.ownerTeacherId===n)];let r=0;for(const[d,u]of a.entries())s(d+1,a.length),r+=await o.app.migrateStudentPrivacy(u);return{classes:a.length-1,moved:r}},async render(t){if(t.dataset.ready)return this.refresh(t);o.BoardConnection.loadSecureRules().catch(()=>{}),t.dataset.ready="true";const s=o.boardTarget?.config?.projectId||"";t.innerHTML=`
         <h4>🔒 更新資料庫規則</h4>
         <p>新版規則會由資料庫檢查老師密碼，同學只能新增或修改自己的內容。請在課後進行，約需 10 分鐘。</p>
         <p class="rules-upgrade-status" role="status" data-state>正在檢查…</p>
@@ -76,7 +7,7 @@
             <button type="button" class="presentation-tool-btn" data-claim hidden></button>
             <button type="button" class="presentation-tool-btn" data-recheck>重新檢查</button></li>
           <li><strong>備份</strong>
-            <p>在 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 主控台</a>開啟這個白板的專案${projectId ? `（專案 ID：<strong>${window.app.escapeHtml(projectId)}</strong>）` : ''}，從左側選單進入 Realtime Database，分別存成兩個檔案：</p>
+            <p>在 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 主控台</a>開啟這個白板的專案${s?`（專案 ID：<strong>${o.app.escapeHtml(s)}</strong>）`:""}，從左側選單進入 Realtime Database，分別存成兩個檔案：</p>
             <details class="board-guide"><summary>匯出資料</summary><ol>
               <li>停在上方的「資料」頁籤，確認清單最上層是資料庫網址，沒有點進某個項目。</li>
               <li>按清單右上角的「⋮」（三個點），選擇「匯出 JSON」，位置如下圖。
@@ -102,79 +33,4 @@
             <p role="status" data-verify-status></p></li>
         </ol>
         <p data-active hidden>重新發布規則時，請先複製目前的規則存檔。<br><button type="button" class="presentation-tool-btn" data-copy>📋 複製最新規則</button> <span role="status" data-copy-status></span></p>
-        <details class="board-guide"><summary>需要還原時</summary><p>到 Firebase「規則」頁籤貼回備份的舊規則並發布，再重新整理白板。資料與密碼都會保留，可以繼續上課。</p></details>`;
-      const find = name => host.querySelector(`[data-${name}]`);
-      const say = (name, text) => { find(name).textContent = text; };
-      const busy = async (button, task, statusName) => {
-        if (button.disabled) return;
-        button.disabled = true;
-        try { await task(); } catch (error) { console.warn('更新規則:', error); say(statusName, error.message || '處理失敗，請檢查網路後再試一次。'); } finally { button.disabled = false; this.updateButtons(host); }
-      };
-      find('recheck').addEventListener('click', () => this.refresh(host));
-      find('backup').addEventListener('change', () => this.updateButtons(host));
-      find('claim').addEventListener('click', event => busy(event.currentTarget, async () => { await this.claimClasses(host.upgradeState.unowned); await this.refresh(host); }, 'state'));
-      find('prepare').addEventListener('submit', event => {
-        event.preventDefault();
-        const input = event.currentTarget.querySelector('input');
-        const password = input.value.trim();
-        if (!password) { say('prepare-status', '請輸入目前的老師密碼。'); input.focus(); return; }
-        busy(event.currentTarget.querySelector('button'), async () => {
-          say('prepare-status', '正在確認密碼…');
-          const result = await this.prepare(password, (done, total) => say('prepare-status', `正在整理資料（${done}／${total}）…`));
-          input.value = '';
-          await this.refresh(host);
-          say('prepare-status', `整理完成：已檢查 ${result.classes} 個班級${result.moved ? `，移動 ${result.moved} 位同學的資料` : '，沒有需要移動的資料'}。`);
-        }, 'prepare-status');
-      });
-      host.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', () => {
-        const status = button.parentElement.querySelector('[data-copy-status]');
-        button.disabled = true;
-        window.BoardConnection.copySecureRules().then(() => { status.textContent = '已複製，請到 Firebase 貼上並發布。'; }, error => { status.textContent = error.message; }).finally(() => { button.disabled = false; this.updateButtons(host); });
-      }));
-      find('verify').addEventListener('click', event => busy(event.currentTarget, async () => {
-        say('verify-status', '正在檢查…');
-        if (!(await auth.dbAuth.isActive(true))) { say('verify-status', '目前仍是舊規則。請確認已按下「發布」，再檢查一次。'); return; }
-        say('verify-status', '新版規則已生效，正在重新整理頁面，請用原本的密碼登入。');
-        window.setTimeout(() => window.location.reload(), 2500);
-      }, 'verify-status'));
-      await this.refresh(host);
-    },
-
-    async refresh(host) {
-      const find = name => host.querySelector(`[data-${name}]`);
-      const status = find('state');
-      try {
-        const state = host.upgradeState = await this.check();
-        status.textContent = state.active ? '✅ 這個白板已使用新版規則。' : '目前使用舊規則：拿到白板連結的人都能讀寫資料，資料庫不區分老師與同學。';
-        find('steps').hidden = state.active;
-        find('active').hidden = !state.active;
-        if (!state.active) {
-          const checks = [
-            [state.hasPassword, state.hasPassword ? '已設定老師專屬密碼' : '請先在上方設定老師專屬密碼'],
-            [!state.unowned.length, state.unowned.length ? `${state.unowned.length} 個班級尚未綁定老師：${state.unowned.join('、')}` : `${state.classCount} 個班級都有所屬老師`],
-            [!state.online, state.online ? `目前還有 ${state.online} 台裝置在線上，請在課後更新` : '目前沒有其他人在線上']
-          ];
-          if (state.waitingTeachers.length) checks.push([false, `還有其他老師未完成整理：${state.waitingTeachers.join('、')}。請他們先登入並完成步驟 3，更新後才能用原本的密碼登入`]);
-          find('checks').replaceChildren(...checks.map(([ok, text]) => Object.assign(document.createElement('li'), { textContent: `${ok ? '✅' : '⚠️'} ${text}` })));
-          find('claim').hidden = !state.unowned.length;
-          find('claim').textContent = `將 ${state.unowned.length} 個班級設為我的班級`;
-          if (state.prepared) find('prepare-status').textContent = '✅ 已整理過。之後若有匯入名冊或新增班級，請再執行一次。';
-        }
-      } catch (error) {
-        console.warn('檢查資料庫規則失敗:', error);
-        host.upgradeState = null;
-        status.textContent = '目前無法檢查，請檢查網路後再試一次。';
-      }
-      this.updateButtons(host);
-    },
-
-    // 依序完成前面的步驟，才能複製規則
-    updateButtons(host) {
-      const state = host.upgradeState, backup = host.querySelector('[data-backup]').checked;
-      host.querySelector('[data-prepare] button').disabled = !(state?.hasPassword && backup);
-      host.querySelector('[data-steps] [data-copy]').disabled = !(state?.prepared && backup);
-    }
-  };
-
-  window.rulesUpgrade = rulesUpgrade;
-})(window);
+        <details class="board-guide"><summary>需要還原時</summary><p>到 Firebase「規則」頁籤貼回備份的舊規則並發布，再重新整理白板。資料與密碼都會保留，可以繼續上課。</p></details>`;const n=a=>t.querySelector(`[data-${a}]`),e=(a,r)=>{n(a).textContent=r},i=async(a,r,d)=>{if(!a.disabled){a.disabled=!0;try{await r()}catch(u){console.warn("更新規則:",u),e(d,u.message||"處理失敗，請檢查網路後再試一次。")}finally{a.disabled=!1,this.updateButtons(t)}}};n("recheck").addEventListener("click",()=>this.refresh(t)),n("backup").addEventListener("change",()=>this.updateButtons(t)),n("claim").addEventListener("click",a=>i(a.currentTarget,async()=>{await this.claimClasses(t.upgradeState.unowned),await this.refresh(t)},"state")),n("prepare").addEventListener("submit",a=>{a.preventDefault();const r=a.currentTarget.querySelector("input"),d=r.value.trim();if(!d){e("prepare-status","請輸入目前的老師密碼。"),r.focus();return}i(a.currentTarget.querySelector("button"),async()=>{e("prepare-status","正在確認密碼…");const u=await this.prepare(d,(h,y)=>e("prepare-status",`正在整理資料（${h}／${y}）…`));r.value="",await this.refresh(t),e("prepare-status",`整理完成：已檢查 ${u.classes} 個班級${u.moved?`，移動 ${u.moved} 位同學的資料`:"，沒有需要移動的資料"}。`)},"prepare-status")}),t.querySelectorAll("[data-copy]").forEach(a=>a.addEventListener("click",()=>{const r=a.parentElement.querySelector("[data-copy-status]");a.disabled=!0,o.BoardConnection.copySecureRules().then(()=>{r.textContent="已複製，請到 Firebase 貼上並發布。"},d=>{r.textContent=d.message}).finally(()=>{a.disabled=!1,this.updateButtons(t)})})),n("verify").addEventListener("click",a=>i(a.currentTarget,async()=>{if(e("verify-status","正在檢查…"),!await l.dbAuth.isActive(!0)){e("verify-status","目前仍是舊規則。請確認已按下「發布」，再檢查一次。");return}e("verify-status","新版規則已生效，正在重新整理頁面，請用原本的密碼登入。"),o.setTimeout(()=>o.location.reload(),2500)},"verify-status")),await this.refresh(t)},async refresh(t){const s=e=>t.querySelector(`[data-${e}]`),n=s("state");try{const e=t.upgradeState=await this.check();if(n.textContent=e.active?"✅ 這個白板已使用新版規則。":"目前使用舊規則：拿到白板連結的人都能讀寫資料，資料庫不區分老師與同學。",s("steps").hidden=e.active,s("active").hidden=!e.active,!e.active){const i=[[e.hasPassword,e.hasPassword?"已設定老師專屬密碼":"請先在上方設定老師專屬密碼"],[!e.unowned.length,e.unowned.length?`${e.unowned.length} 個班級尚未綁定老師：${e.unowned.join("、")}`:`${e.classCount} 個班級都有所屬老師`],[!e.online,e.online?`目前還有 ${e.online} 台裝置在線上，請在課後更新`:"目前沒有其他人在線上"]];e.waitingTeachers.length&&i.push([!1,`還有其他老師未完成整理：${e.waitingTeachers.join("、")}。請他們先登入並完成步驟 3，更新後才能用原本的密碼登入`]),s("checks").replaceChildren(...i.map(([a,r])=>Object.assign(document.createElement("li"),{textContent:`${a?"✅":"⚠️"} ${r}`}))),s("claim").hidden=!e.unowned.length,s("claim").textContent=`將 ${e.unowned.length} 個班級設為我的班級`,e.prepared&&(s("prepare-status").textContent="✅ 已整理過。之後若有匯入名冊或新增班級，請再執行一次。")}}catch(e){console.warn("檢查資料庫規則失敗:",e),t.upgradeState=null,n.textContent="目前無法檢查，請檢查網路後再試一次。"}this.updateButtons(t)},updateButtons(t){const s=t.upgradeState,n=t.querySelector("[data-backup]").checked;t.querySelector("[data-prepare] button").disabled=!(s?.hasPassword&&n),t.querySelector("[data-steps] [data-copy]").disabled=!(s?.prepared&&n)}};o.rulesUpgrade=w})(window);

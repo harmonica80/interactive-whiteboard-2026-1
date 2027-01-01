@@ -1,10 +1,4 @@
-(() => {
-  const host = document.querySelector('[data-board-setup]');
-  if (!host) return;
-  const newRules = BoardConnection.usesNewRules();
-  // 說明文件依目前提供的規則顯示對應內容
-  document.querySelectorAll('[data-rules-version]').forEach(el => { el.hidden = (el.dataset.rulesVersion === 'new') !== newRules; });
-  host.innerHTML = `
+(()=>{const a=document.querySelector("[data-board-setup]");if(!a)return;const u=BoardConnection.usesNewRules();document.querySelectorAll("[data-rules-version]").forEach(e=>{e.hidden=e.dataset.rulesVersion==="new"!==u}),a.innerHTML=`
     <h3 class="board-substep-title"><span class="board-substep-marker">B</span>建立修正版白板連結</h3>
     <form>
       <div class="board-mode-row">
@@ -14,7 +8,7 @@
         </select></label>
         <div class="board-mode-summary">
         <p><strong>簡易模式</strong>　只需資料庫網址，約 3 分鐘完成，適合研習、體驗與一般課堂互動。知道資料庫網址的人，都可能讀取、修改或刪除資料。</p>
-        <p><strong>安全模式</strong>　多兩個步驟：啟用匿名登入、貼上 Firebase 網頁應用程式設定。${newRules ? '可擋下只知道資料庫網址的人；老師密碼由資料庫檢查，同學只能新增或修改自己的內容。' : '可擋下只知道資料庫網址的人；但拿到白板連結的人仍能讀寫，資料庫不區分老師與同學。'}</p>
+        <p><strong>安全模式</strong>　多兩個步驟：啟用匿名登入、貼上 Firebase 網頁應用程式設定。${u?"可擋下只知道資料庫網址的人；老師密碼由資料庫檢查，同學只能新增或修改自己的內容。":"可擋下只知道資料庫網址的人；但拿到白板連結的人仍能讀寫，資料庫不區分老師與同學。"}</p>
         </div>
       </div>
       <div class="board-data-notice" role="note">
@@ -127,157 +121,4 @@
       </div>
       <p data-short-status role="status"></p>
       <a data-open class="presentation-tool-btn">開啟修正版白板</a>
-    </section>`;
-  const steps = Array.from(document.querySelectorAll('.board-step-disclosure'));
-  steps.forEach((step) => {
-    step.setAttribute('name', 'board-setup-steps');
-    step.addEventListener('toggle', () => {
-      if (step.open) steps.forEach(other => { if (other !== step) other.open = false; });
-    });
-    const button = step.querySelector('.board-collapse-btn');
-    if (!button) return;
-    button.addEventListener('click', () => {
-      step.open = false;
-      const summary = step.querySelector('summary');
-      summary.focus({ preventScroll: true });
-      summary.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-  const form = host.querySelector('form');
-  const { mode, config, database } = form.elements;
-  const result = host.querySelector('[data-result]');
-  const status = host.querySelector('[data-status]');
-  const shortInput = host.querySelector('[data-short-url]');
-  const shortButton = host.querySelector('[data-copy-short]');
-  const shortStatus = host.querySelector('[data-short-status]');
-  const shortQr = host.querySelector('[data-short-qr]');
-  const shortCache = new Map();
-  let generation = 0;
-
-  function drawQr(container, text) {
-    container.replaceChildren();
-    try {
-      new QRCode(container, { text, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.L });
-    } catch {
-      container.textContent = '無法顯示 QR Code，請使用連結。';
-    }
-  }
-
-  async function createShortUrl(url) {
-    if (shortCache.has(url)) return shortCache.get(url);
-    const response = await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(url));
-    if (!response.ok) throw new Error('無法建立短網址');
-    const data = await response.json();
-    const shortUrl = new URL(data.shorturl);
-    if (shortUrl.protocol !== 'https:' || shortUrl.hostname !== 'is.gd') throw new Error('短網址格式有誤');
-    const lookup = await fetch('https://is.gd/forward.php?format=json&shorturl=' + encodeURIComponent(shortUrl.href));
-    if (!lookup.ok) throw new Error('無法核對短網址');
-    const resolved = await lookup.json();
-    if (!resolved.url || new URL(resolved.url).href !== new URL(url).href) throw new Error('短網址的目標不一致');
-    shortCache.set(url, shortUrl.href);
-    return shortUrl.href;
-  }
-  // 簡易模式與舊版安全模式的規則很短，直接產生；新版規則較長，選擇安全模式時才下載
-  async function showRules(secure) {
-    const field = host.querySelector('[data-rules]'), copy = host.querySelector('[data-copy-rules]');
-    const access = secure ? 'auth != null' : true;
-    if (!secure || !newRules) {
-      delete field.dataset.secure;
-      field.value = JSON.stringify({ rules: { '$node': { '.read': access, '.write': access } } }, null, 2);
-      copy.disabled = false;
-      return;
-    }
-    if (field.dataset.secure) return;
-    copy.disabled = true;
-    field.value = '正在讀取規則…';
-    let text = '';
-    try { text = await BoardConnection.loadSecureRules(); } catch (error) { if (mode.value === 'secure') field.value = error.message; }
-    if (mode.value !== 'secure' || !text) return;
-    field.value = text;
-    field.dataset.secure = 'true';
-    copy.disabled = false;
-  }
-
-  function refresh() {
-    const secure = mode.value === 'secure';
-    host.querySelectorAll('[data-secure-step]').forEach(el => { el.hidden = !secure; });
-    host.querySelector('[data-guide-secure-rule]').hidden = !secure;
-    config.required = secure;
-    config.disabled = !secure;
-    if (!secure) host.querySelectorAll('[data-secure-guide]').forEach(el => { el.open = false; });
-    host.querySelector('[data-step-rules]').textContent = secure ? '4' : '2';
-    host.querySelector('[data-step-generate]').textContent = secure ? '5' : '3';
-    host.querySelector('[data-step-done]').textContent = secure ? '步驟 1～4' : '步驟 1、2';
-    host.querySelectorAll('[data-new-rules]').forEach(el => { el.hidden = !(secure && newRules); });
-    showRules(secure);
-    generation += 1;
-    status.textContent = '';
-    shortStatus.textContent = '';
-    shortInput.value = '';
-    shortButton.disabled = true;
-    shortQr.replaceChildren();
-    result.hidden = true;
-  }
-  form.addEventListener('input', refresh);
-  mode.addEventListener('change', refresh);
-  refresh();
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    try {
-      const url = BoardConnection.makeLink(mode.value, database.value, config.value);
-      host.querySelector('[data-url]').value = url;
-      host.querySelector('[data-open]').href = url;
-      result.hidden = false;
-      status.textContent = '已產生連結。請開啟白板驗證連線。';
-      drawQr(host.querySelector('[data-qr]'), url);
-      const requestId = ++generation;
-      shortInput.value = '';
-      shortButton.disabled = true;
-      shortQr.replaceChildren();
-      shortStatus.textContent = '正在透過 is.gd 產生短網址…';
-      try {
-        const shortUrl = await createShortUrl(url);
-        if (requestId !== generation) return;
-        shortInput.value = shortUrl;
-        shortButton.disabled = false;
-        shortStatus.textContent = '';
-        drawQr(shortQr, shortUrl);
-      } catch (error) {
-        if (requestId !== generation) return;
-        shortStatus.textContent = '短網址產生或驗證失敗，請使用上方完整連結。';
-      }
-    } catch (error) { result.hidden = true; status.textContent = error.message; }
-  });
-  // 看完取得設定的說明後，回到上方欄位並直接可以貼上
-  host.querySelectorAll('[data-back-config]').forEach(button => button.addEventListener('click', () => {
-    config.focus({ preventScroll: true });
-    config.closest('section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  }));
-  host.querySelector('[data-copy-rules]').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(host.querySelector('[data-rules]').value);
-      status.textContent = '已複製資料庫規則。';
-    } catch {
-      status.textContent = '複製失敗，請手動選取上方規則。';
-    }
-  });
-  shortButton.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(shortInput.value);
-      shortStatus.textContent = '已複製短網址。';
-    } catch {
-      shortInput.select();
-      shortStatus.textContent = '已選取短網址，請使用裝置的複製功能。';
-    }
-  });
-  host.querySelector('[data-copy]').addEventListener('click', async () => {
-    const input = host.querySelector('[data-url]');
-    try {
-      await navigator.clipboard.writeText(input.value);
-      status.textContent = '已複製白板連結。';
-    } catch {
-      input.select();
-      status.textContent = '已選取連結，請使用裝置的複製功能。';
-    }
-  });
-})();
+    </section>`;const w=Array.from(document.querySelectorAll(".board-step-disclosure"));w.forEach(e=>{e.setAttribute("name","board-setup-steps"),e.addEventListener("toggle",()=>{e.open&&w.forEach(s=>{s!==e&&(s.open=!1)})});const t=e.querySelector(".board-collapse-btn");t&&t.addEventListener("click",()=>{e.open=!1;const s=e.querySelector("summary");s.focus({preventScroll:!0}),s.scrollIntoView({behavior:"smooth",block:"start"})})});const h=a.querySelector("form"),{mode:n,config:d,database:C}=h.elements,f=a.querySelector("[data-result]"),o=a.querySelector("[data-status]"),c=a.querySelector("[data-short-url]"),p=a.querySelector("[data-copy-short]"),i=a.querySelector("[data-short-status]"),m=a.querySelector("[data-short-qr]"),v=new Map;let b=0;function q(e,t){e.replaceChildren();try{new QRCode(e,{text:t,width:160,height:160,correctLevel:QRCode.CorrectLevel.L})}catch{e.textContent="無法顯示 QR Code，請使用連結。"}}async function S(e){if(v.has(e))return v.get(e);const t=await fetch("https://is.gd/create.php?format=json&url="+encodeURIComponent(e));if(!t.ok)throw new Error("無法建立短網址");const s=await t.json(),r=new URL(s.shorturl);if(r.protocol!=="https:"||r.hostname!=="is.gd")throw new Error("短網址格式有誤");const l=await fetch("https://is.gd/forward.php?format=json&shorturl="+encodeURIComponent(r.href));if(!l.ok)throw new Error("無法核對短網址");const g=await l.json();if(!g.url||new URL(g.url).href!==new URL(e).href)throw new Error("短網址的目標不一致");return v.set(e,r.href),r.href}async function k(e){const t=a.querySelector("[data-rules]"),s=a.querySelector("[data-copy-rules]"),r=e?"auth != null":!0;if(!e||!u){delete t.dataset.secure,t.value=JSON.stringify({rules:{$node:{".read":r,".write":r}}},null,2),s.disabled=!1;return}if(t.dataset.secure)return;s.disabled=!0,t.value="正在讀取規則…";let l="";try{l=await BoardConnection.loadSecureRules()}catch(g){n.value==="secure"&&(t.value=g.message)}n.value!=="secure"||!l||(t.value=l,t.dataset.secure="true",s.disabled=!1)}function y(){const e=n.value==="secure";a.querySelectorAll("[data-secure-step]").forEach(t=>{t.hidden=!e}),a.querySelector("[data-guide-secure-rule]").hidden=!e,d.required=e,d.disabled=!e,e||a.querySelectorAll("[data-secure-guide]").forEach(t=>{t.open=!1}),a.querySelector("[data-step-rules]").textContent=e?"4":"2",a.querySelector("[data-step-generate]").textContent=e?"5":"3",a.querySelector("[data-step-done]").textContent=e?"步驟 1～4":"步驟 1、2",a.querySelectorAll("[data-new-rules]").forEach(t=>{t.hidden=!(e&&u)}),k(e),b+=1,o.textContent="",i.textContent="",c.value="",p.disabled=!0,m.replaceChildren(),f.hidden=!0}h.addEventListener("input",y),n.addEventListener("change",y),y(),h.addEventListener("submit",async e=>{e.preventDefault();try{const t=BoardConnection.makeLink(n.value,C.value,d.value);a.querySelector("[data-url]").value=t,a.querySelector("[data-open]").href=t,f.hidden=!1,o.textContent="已產生連結。請開啟白板驗證連線。",q(a.querySelector("[data-qr]"),t);const s=++b;c.value="",p.disabled=!0,m.replaceChildren(),i.textContent="正在透過 is.gd 產生短網址…";try{const r=await S(t);if(s!==b)return;c.value=r,p.disabled=!1,i.textContent="",q(m,r)}catch{if(s!==b)return;i.textContent="短網址產生或驗證失敗，請使用上方完整連結。"}}catch(t){f.hidden=!0,o.textContent=t.message}}),a.querySelectorAll("[data-back-config]").forEach(e=>e.addEventListener("click",()=>{d.focus({preventScroll:!0}),d.closest("section").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})})),a.querySelector("[data-copy-rules]").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(a.querySelector("[data-rules]").value),o.textContent="已複製資料庫規則。"}catch{o.textContent="複製失敗，請手動選取上方規則。"}}),p.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(c.value),i.textContent="已複製短網址。"}catch{c.select(),i.textContent="已選取短網址，請使用裝置的複製功能。"}}),a.querySelector("[data-copy]").addEventListener("click",async()=>{const e=a.querySelector("[data-url]");try{await navigator.clipboard.writeText(e.value),o.textContent="已複製白板連結。"}catch{e.select(),o.textContent="已選取連結，請使用裝置的複製功能。"}})})();
