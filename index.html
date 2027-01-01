@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=483">
   <link rel="shortcut icon" href="favicon.ico?v=483">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=483">
-  <link rel="stylesheet" href="css/style.css?v=542">
+  <link rel="stylesheet" href="css/style.css?v=543">
   <script src="js/board-dialog.js?v=c1"></script>
   <link rel="stylesheet" href="css/presentation.css?v=c10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -4203,6 +4203,7 @@
                   <div class="activity-scoring-actions">
                     <button type="button" class="presentation-tool-btn success" onclick="window.app && window.app.rewardBuzzGameBatch('top1')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;" title="依計分模式一鍵獎勵搶答第一名的同學或所屬小組；會同時停止搶答">🥇 獎勵第一名</button>
                     <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardBuzzGameBatch('top3')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;" title="依計分模式一鍵獎勵搶答前三名的同學或所屬小組；會同時停止搶答">🏆 獎勵前三名</button>
+                    <button type="button" class="presentation-tool-btn" onclick="window.app && window.app.rewardBuzzGameBatch('all')" style="font-size: 14px; padding: 4px 12px; height: 32px; border-radius: 8px;" title="依計分模式一鍵獎勵所有按下搶答的同學或所屬小組；會同時停止搶答">🎁 獎勵全部搶答者</button>
                   </div>
                 </div>
               </div>
@@ -6802,7 +6803,7 @@ Python</pre>
   <script type="application/x-board-script" data-admin-only data-src="js/timer_music_manager.js?v=c5"></script>
   <script type="application/x-board-script" data-src="js/matching_quiz.js?v=c1"></script>
   <script type="application/x-board-script" data-src="js/quiz.js?v=c25"></script>
-  <script type="application/x-board-script" data-src="js/app.js?v=c116"></script>
+  <script type="application/x-board-script" data-src="js/app.js?v=c117"></script>
   <script type="application/x-board-script" data-src="js/classroom-practice.js?v=c18"></script>
   <script type="application/x-board-script" data-src="js/system-faq.js?v=c6"></script>
   <script type="application/x-board-script" data-src="js/classics_quiz.js?v=c3"></script>
@@ -6814,7 +6815,7 @@ Python</pre>
   <script type="application/x-board-script" data-src="js/word_cloud.js?v=c9"></script>
   <script type="application/x-board-script" data-src="js/presentation-draft.js?v=c3"></script>
   <script type="application/x-board-script" data-src="js/presentation_core.js?v=c20"></script>
-  <script type="application/x-board-script" data-src="js/group_manager.js?v=c6"></script>
+  <script type="application/x-board-script" data-src="js/group_manager.js?v=c7"></script>
   
   <!-- 問題彈出視窗 -->
   <div id="questionModal" class="modal-overlay question-modal">
@@ -7529,6 +7530,12 @@ Python</pre>
             <!-- 實時排名清單 -->
           </div>
         </div>
+      </div>
+
+      <!-- 老師前台畫面下方的即時排行榜，僅對教師顯示 -->
+      <div id="buzzTeacherRankSection" style="display: none; width: 100%; border-top: 1px solid var(--border-color); margin-top: 14px; padding-top: 14px; text-align: left; box-sizing: border-box;">
+        <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--text-primary); display: flex; align-items: center; gap: 6px; font-weight: bold;">🏆 搶答即時排行榜</h3>
+        <div id="buzzTeacherRankList" style="display: flex; flex-direction: column;"></div>
       </div>
 
     </div>

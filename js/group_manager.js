@@ -149,7 +149,7 @@
         if (this.app) {
           if (this.app.buzzGame && this.app.buzzGame.results && typeof this.app.renderBuzzGameLeaderboard === 'function') {
             this.app.renderBuzzGameLeaderboard('adminBuzzGameRankList', this.app.buzzGame.results);
-            this.app.renderBuzzGameLeaderboard('studentBuzzGameRankList', this.app.buzzGame.results);
+            this.app.renderBuzzGameLeaderboard('buzzTeacherRankList', this.app.buzzGame.results);
           }
           if (this.app.focusGame && this.app.focusGame.results && typeof this.app.handleFocusGameSync === 'function') {
             this.app.handleFocusGameSync(this.app.focusGame);

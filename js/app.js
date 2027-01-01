@@ -14893,6 +14893,17 @@ class App {
       }
     }
 
+    // 前台老師畫面下方的即時排行榜；老師自己也搶答或活動結束時，結果畫面已有排行榜，不重複顯示
+    const teacherRankSection = document.getElementById('buzzTeacherRankSection');
+    if (teacherRankSection) {
+      const hasOwnRankList = !!game && (game.status === 'ended' || (game.status === 'playing' && game.results && game.results[this.getUserId()]));
+      const showTeacherRank = this.isAdmin && !!game && !hasOwnRankList;
+      teacherRankSection.style.display = showTeacherRank ? 'block' : 'none';
+      if (showTeacherRank) this.renderBuzzGameLeaderboard('buzzTeacherRankList', game.results);
+    }
+    // 老師畫面的圓圈移動區較矮，讓排行榜不必捲動就看得到
+    document.getElementById('buzzGameOverlayContent')?.classList.toggle('is-teacher-view', !!this.isAdmin);
+
     if (!game || game.status === 'idle') {
       this.adminPreviewingBuzz = false;
       if (overlay) {
@@ -14999,6 +15010,8 @@ class App {
       results: null
     }).then(() => {
       this.showNotification('成功', '搶答挑戰已發起！');
+      // 發起後自動切換至前台搶答畫面
+      this.previewStudentActivity('gameBuzz');
     }).catch(err => {
       this.showNotification('錯誤', '發起失敗: ' + err.message);
     });
@@ -22013,8 +22026,12 @@ class App {
       return;
     }
 
-    const selected = targetType === 'top1' ? entries.slice(0, 1) : entries.slice(0, 3);
-    const reason = targetType === 'top1' ? '課堂搶答第一名獎勵' : '課堂搶答前三名獎勵';
+    const [limit, reason] = {
+      top1: [1, '課堂搶答第一名獎勵'],
+      top3: [3, '課堂搶答前三名獎勵'],
+      all: [entries.length, '課堂搶答參與獎勵']
+    }[targetType] || [1, '課堂搶答第一名獎勵'];
+    const selected = entries.slice(0, limit);
     this._rewardingBuzzGame = true;
     try {
       // 給點時同時停止搶答，老師不必再按一次停止；成績保留在後台排行榜，下次發起時才清除

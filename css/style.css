@@ -2744,6 +2744,25 @@ body:has(.video-quiz-overlay:not(#vqQuestionOverlay)[style*="display: flex"]) .t
   box-shadow: 0 6px 16px rgba(141, 110, 99, 0.25);
 }
 
+/* 搶答：老師前台畫面的圓圈移動區縮短，下方留給即時排行榜 */
+#buzzGameOverlayContent.is-teacher-view {
+  padding: 16px 24px !important;
+}
+.is-teacher-view #buzzMoveArea {
+  height: clamp(160px, 24vh, 260px) !important;
+  margin: 0 !important;
+}
+.is-teacher-view #buzzPlayArea > div:first-child {
+  margin-bottom: 8px !important;
+}
+.is-teacher-view #buzzPlayArea > div:last-child {
+  display: none;
+}
+#buzzTeacherRankList > div {
+  padding: 5px 12px !important;
+  margin-bottom: 5px !important;
+}
+
 /* 長選項：直排、等寬、靠左並加編號 */
 .answer-options-container.is-long {
   display: grid;
